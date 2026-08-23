@@ -1,25 +1,25 @@
 {
   "name": "HTML Artifact Collaboration Checklist 2026",
-  "version": "1.7",
+  "version": "1.8",
   "canonical_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-04",
-  "date_modified": "2026-08-21",
+  "date_modified": "2026-08-23",
   "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
   "audit_schema_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
   "audit_example_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json",
   "score": {
-    "maximum": 28,
+    "maximum": 30,
     "per_criterion": {
       "2": "Reproducible pass",
       "1": "Documented workaround",
       "0": "Missing or unverified"
     },
     "interpretation": [
-      { "range": "24-28", "label": "Collaboration-ready" },
-      { "range": "16-23", "label": "Shareable with gaps" },
-      { "range": "0-15", "label": "Fragile handoff" }
+      { "range": "26-30", "label": "Collaboration-ready" },
+      { "range": "17-25", "label": "Shareable with gaps" },
+      { "range": "0-16", "label": "Fragile handoff" }
     ]
   },
   "methodology": [
@@ -109,6 +109,15 @@
       "evidence_test": "Compare identifiers before and after an update and record any remapping.",
       "score_max": 2,
       "source_url": null
+    },
+    {
+      "id": "G4",
+      "category": "Agent continuity",
+      "criterion": "Concurrent update safety",
+      "pass_signal": "Parallel edits merge safely or a stale write is rejected before it overwrites newer work.",
+      "evidence_test": "Open two clients at the same revision, save independent edits, then attempt one stale write and confirm the system preserves both accepted changes or surfaces an explicit conflict.",
+      "score_max": 2,
+      "source_url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-13"
     },
     {
       "id": "P1",

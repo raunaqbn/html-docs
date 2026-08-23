@@ -50,7 +50,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "next_action": "Glama listing is live and the required score badge was added in commit 7be5118; monitor maintainer review."
     },
     {
@@ -60,7 +60,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -70,8 +70,9 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-22",
-      "next_action": "Monitor maintainer review and respond to requested changes."
+      "checked_at": "2026-08-23",
+      "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
+      "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
     {
       "destination": "appcypher/awesome-mcp-servers",
@@ -134,7 +135,7 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-04",
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile."
@@ -188,13 +189,13 @@
       "status": "submitted",
       "type": "ai-tool-directory-email-submission",
       "submitted_at": "2026-08-09",
-      "checked_at": "2026-08-17",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "contact_email": "info@allthingsai.work",
       "outreach_subject": "Free directory submission: HTML Docs",
       "blocker": "none",
       "next_action": "Await manual review; on 2026-08-24, check the existing submission thread and public directory again, then replace this submission URL with the exact public HTML Docs card if approved or mark the submission stale if no reply or listing exists.",
-      "notes": "The 2026-08-17 due check found no approval, rejection, or editorial reply in the existing Gmail thread. The live directory returned HTTP 200 but contained no HTML Docs or html-docs.com match, and current indexed exact-name and domain searches found no public profile."
+      "notes": "Checks on 2026-08-17 and 2026-08-23 found no approval, rejection, or editorial reply in the existing Gmail thread. The live 104-item directory returned HTTP 200 but contained no HTML Docs or html-docs.com match, and current indexed exact-name and domain searches found no public profile."
     },
     {
       "destination": "Ezeafk/awesome-agent-skills",
@@ -203,7 +204,7 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
@@ -238,7 +239,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-27",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; after merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
@@ -251,12 +252,12 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-08-20",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-25",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Retain the non-duplicate submission as pending review without resubmitting; check the authorized Gmail account and catalog again on 2026-08-25, then record the exact public profile if approved or close the stale submission if no receipt or listing exists.",
-      "notes": "MCP.Directory publishes a free moderated agent-skill submission workflow for Claude Code, Codex, Copilot, and other AI clients and states that submitted skills are fetched, parsed, reviewed for quality and accuracy, then published as searchable and installable profiles. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry before submission. The accepted payload used skill source https://github.com/raunaqbn/html-docs-skill/blob/main/html-docs/SKILL.md, name HTML Docs, category Developer Tools, the factual 293-character description recorded in the 2026-08-20 run, and raunaq.naidu@gmail.com. The success screen said the skill was submitted for review, should publish within 24 hours, and would trigger an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks on 2026-08-21 and 2026-08-22 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on both checks. No duplicate submission was made."
+      "notes": "MCP.Directory publishes a free moderated agent-skill submission workflow for Claude Code, Codex, Copilot, and other AI clients and states that submitted skills are fetched, parsed, reviewed for quality and accuracy, then published as searchable and installable profiles. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry before submission. The accepted payload used skill source https://github.com/raunaqbn/html-docs-skill/blob/main/html-docs/SKILL.md, name HTML Docs, category Developer Tools, the factual 293-character description recorded in the 2026-08-20 run, and raunaq.naidu@gmail.com. The success screen said the skill was submitted for review, should publish within 24 hours, and would trigger an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks on 2026-08-21 through 2026-08-23 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on every check. No duplicate submission was made."
     },
     {
       "destination": "agentscli marketplace",
@@ -298,7 +299,7 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "submitted",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution."
     },
@@ -310,11 +311,11 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
-      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. The 2026-08-17 due check found the issue still open without comments or a maintainer request, so no duplicate follow-up was posted."
+      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. Checks through 2026-08-23 found the issue still open without comments or a maintainer request, so no duplicate follow-up was posted."
     },
     {
       "name": "Smithery",
@@ -388,8 +389,8 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-08-21",
-      "version": "1.7",
+      "updated_at": "2026-08-23",
+      "version": "1.8",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
@@ -399,7 +400,7 @@
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the checklist, audit template, JSON Schema, valid example, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 14-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.7 adds authorship and revision provenance as a scored criterion grounded in the W3C PROV-O Recommendation: each tested revision must expose a stable identifier, generation time, and responsible human or software agent. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states."
+      "notes": "A standards-linked, reproducible 15-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.8 adds concurrent update safety as a scored criterion grounded in IETF RFC 9110 conditional requests: parallel edits must merge safely or a stale write must be rejected before it overwrites newer work. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -478,13 +479,13 @@
       "status": "submitted",
       "target": "https://www.html-docs.com/",
       "submitted_at": "2026-08-09",
-      "checked_at": "2026-08-17",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "contact_email": "info@allthingsai.work",
       "outreach_subject": "Free directory submission: HTML Docs",
       "blocker": "none",
       "next_action": "Await manual review; on 2026-08-24, check the existing submission thread and public directory again, then replace this submission URL with the exact public HTML Docs card if approved or mark the submission stale if no reply or listing exists.",
-      "notes": "AllThingsAI.work publishes a free-submission policy with manual quality review and asks applicants to email tool name, homepage, category, pricing, starting price, description, and founded year. The submission used the public homepage, AI document publishing and collaboration category, freemium pricing with a $10 monthly starting price, founded year 2026, a factual two-sentence description, and verification links for pricing, agent/MCP workflow, and the API. It explicitly requested the free directory listing only. The 2026-08-17 due check found no reply and no HTML Docs or html-docs.com match in the public directory or current indexed results."
+      "notes": "AllThingsAI.work publishes a free-submission policy with manual quality review and asks applicants to email tool name, homepage, category, pricing, starting price, description, and founded year. The submission used the public homepage, AI document publishing and collaboration category, freemium pricing with a $10 monthly starting price, founded year 2026, a factual two-sentence description, and verification links for pricing, agent/MCP workflow, and the API. It explicitly requested the free directory listing only. Checks on 2026-08-17 and 2026-08-23 found no reply and no HTML Docs or html-docs.com match in the public directory or current indexed results."
     },
     {
       "name": "Clauday Super User Daily mention",
@@ -610,6 +611,7 @@
       "status": "sent",
       "target": "https://www.html-docs.com/agents",
       "sent_at": "2026-08-17",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "contact_email": "contact@openaitoolshub.org",
       "outreach_subject": "A concrete skill + MCP example for your 349-skills guide",
@@ -723,11 +725,11 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-27",
       "blocker": "none",
       "next_action": "Monitor maintainer review; if merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
-      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. The 2026-08-20 due check found pull request 566 still open and mergeable with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted."
+      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. Checks through 2026-08-23 found pull request 566 still open and mergeable with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted."
     },
     {
       "name": "MCP.Directory",
@@ -737,12 +739,12 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill/blob/main/html-docs/SKILL.md",
       "submitted_at": "2026-08-20",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-25",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Retain the non-duplicate submission as pending review without resubmitting; check the authorized Gmail account and catalog again on 2026-08-25, then record the exact public profile if approved or close the stale submission if no receipt or listing exists.",
-      "notes": "Qualified as a relevant free, moderated directory with 9,291 skills and explicit Codex support. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry. The accepted 2026-08-20 form payload used the precise public SKILL.md URL, name HTML Docs, category Developer Tools, a factual 293-character description of the workflows and safety boundary, and the authorized email. The success screen said manual review and publication should complete within 24 hours with an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks on 2026-08-21 and 2026-08-22 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on both checks. No duplicate submission was made."
+      "notes": "Qualified as a relevant free, moderated directory with 9,291 skills and explicit Codex support. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry. The accepted 2026-08-20 form payload used the precise public SKILL.md URL, name HTML Docs, category Developer Tools, a factual 293-character description of the workflows and safety boundary, and the authorized email. The success screen said manual review and publication should complete within 24 hours with an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks on 2026-08-21 through 2026-08-23 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on every check. No duplicate submission was made."
     },
     {
       "name": "agentscli marketplace",
@@ -862,7 +864,7 @@
       "subject": "Free directory submission: HTML Docs",
       "status": "sent",
       "sent_at": "2026-08-09",
-      "checked_at": "2026-08-17",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "target": "https://www.html-docs.com/",
       "article_url": "https://allthingsai.work/directory/submit/",
@@ -915,6 +917,7 @@
       "subject": "A concrete skill + MCP example for your 349-skills guide",
       "status": "sent",
       "sent_at": "2026-08-17",
+      "checked_at": "2026-08-23",
       "follow_up_on": "2026-08-24",
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://www.openaitoolshub.org/en/blog/best-claude-code-skills-2026",
@@ -924,8 +927,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-22T16:01:22-07:00",
-    "summary": "Sent one final personalized follow-up to Karl Wirth and the Nimbalyst editorial team at support@nimbalyst.com in the existing Gmail thread for subject Re: A concrete skill + MCP example for your Claude Code guide. Before acting, Gmail contained no new campaign approval, rejection, maintainer, or editorial reply after the morning run; the only new matching message was the successful Vercel deployment notice for commit dec6fc1. Nimbalyst's live Best Claude Code Skills in 2026 guide still contained no HTML Docs or html-docs entry. The final reply supplied a concrete private, source-grounded repository-onboarding document plus narrated-explainer test prompt, repeated the pinned skills@1.5.7 install command, explained the skill-versus-MCP production and review split, restated that no paid placement or affiliate arrangement is requested, and closed further follow-up unless useful. Gmail message 1a02bb66c9805834 was sent in thread 1a00661b9f825d7a. Pull requests 11189, 384, 119, and 566 remain open and mergeable without a new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact brand, domain, repository, source-URL, MCP.Directory, and Nimbalyst searches found no additional external placement or duplicate; MCP.Directory remains pending without resubmission. Newly live this run: none; the morning run's DeepYard profile remains live. Pending submissions and contributions remain MCP.Directory, ListAi.cc, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests. No actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor reply; otherwise recheck OpenAIToolsHub, AllThingsAI.work, and issue 17 on 2026-08-24, then MCP.Directory on 2026-08-25."
+    "at": "2026-08-23T16:01:07-07:00",
+    "summary": "Improved the live HTML Artifact Collaboration Checklist from version 1.7 to 1.8 as this run's single highest-value action. The guide now adds concurrent update safety as a fifteenth scored criterion grounded in IETF RFC 9110 conditional requests: two clients must preserve accepted parallel edits or reject a stale write before it overwrites newer work. The guide, 30-point scoring bands, CSV, JSON dataset, draft 2020-12 audit schema, valid zero-state audit example, Markdown worksheet, BibTeX record, Article metadata, and Dataset metadata are synchronized and dated 2026-08-23. Before acting, Gmail contained no new campaign approval, rejection, maintainer, or editorial reply; matching messages were the Search Console indexing alert and prior successful Vercel deployments. Pull requests 11189, 384, 119, and 566 remain open and mergeable without a new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact brand, domain, repository, source-URL, MCP.Directory, AllThingsAI.work, and OpenAIToolsHub searches found no additional external placement or duplicate. MCP.Directory's likely public profile still returns HTTP 404, AllThingsAI.work's live 104-item directory has no HTML Docs match, and the OpenAIToolsHub guide still has no HTML Docs entry. Newly live this run: none. Pending submissions and contributions remain MCP.Directory, ListAi.cc, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests. No actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor reply; otherwise complete the due checks for OpenAIToolsHub, AllThingsAI.work, and issue 17 on 2026-08-24, then MCP.Directory on 2026-08-25."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

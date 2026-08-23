@@ -15,7 +15,7 @@ import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
 const title = 'HTML Artifact Collaboration Checklist 2026 | HTML Docs'
 const description =
-  'A reproducible 14-point checklist for evaluating HTML artifact sharing, review, versioning, provenance, agent access, search controls, accessibility, and security.'
+  'A reproducible 15-point checklist for evaluating HTML artifact sharing, review, versioning, provenance, concurrent updates, agent access, search controls, accessibility, and security.'
 const path = '/guides/html-artifact-collaboration-checklist'
 
 export const metadata: Metadata = createPageMetadata({
@@ -97,6 +97,17 @@ const checklist = [
     evidence: 'Compare identifiers before and after an update and record any remapping.',
   },
   {
+    id: 'G4',
+    category: 'Agent continuity',
+    criterion: 'Concurrent update safety',
+    passSignal: 'Parallel edits merge safely or a stale write is rejected before it overwrites newer work.',
+    evidence: 'Open two clients at the same revision, save independent edits, then attempt one stale write and confirm the system preserves both accepted changes or surfaces an explicit conflict.',
+    source: {
+      label: 'RFC 9110 conditional requests',
+      url: 'https://www.rfc-editor.org/rfc/rfc9110.html#section-13',
+    },
+  },
+  {
     id: 'P1',
     category: 'Provenance',
     criterion: 'Authorship and revision provenance',
@@ -174,6 +185,11 @@ const sourceLinks = [
     use: 'Interoperable attribution of entities and revisions to human or software agents.',
   },
   {
+    label: 'IETF RFC 9110: Conditional Requests',
+    url: 'https://www.rfc-editor.org/rfc/rfc9110.html#section-13',
+    use: 'Preconditions and validators that prevent one client from overwriting another client’s parallel update.',
+  },
+  {
     label: 'OWASP Content Security Policy Cheat Sheet',
     url: 'https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html',
     use: 'Security boundaries for active HTML content.',
@@ -201,7 +217,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-21',
+            dateModified: '2026-08-23',
             inLanguage: 'en-US',
             citation,
           },
@@ -228,7 +244,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-21',
+            dateModified: '2026-08-23',
             distribution: [
               {
                 '@type': 'DataDownload',
@@ -281,7 +297,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               HTML Artifact Collaboration Checklist
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
-              Fourteen reproducible checks for deciding whether a live HTML artifact is merely
+              Fifteen reproducible checks for deciding whether a live HTML artifact is merely
               shareable—or ready for review, revision, automation, and responsible discovery.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-white/55">
@@ -289,7 +305,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.7 · updated August 21</span>
+              <span>Version 1.8 · updated August 23</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -348,9 +364,9 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <FileCheck2 className="size-5 text-accent" aria-hidden="true" />
               <h2 className="mt-4 font-serif text-2xl font-semibold">Score interpretation</h2>
               <dl className="mt-5 space-y-4 text-sm">
-                <div><dt className="font-semibold">24–28 · Collaboration-ready</dt><dd className="mt-1 text-muted-foreground">The workflow survives review and revision with little manual handoff.</dd></div>
-                <div><dt className="font-semibold">16–23 · Shareable with gaps</dt><dd className="mt-1 text-muted-foreground">The artifact works, but feedback or automation still depends on side channels.</dd></div>
-                <div><dt className="font-semibold">0–15 · Fragile handoff</dt><dd className="mt-1 text-muted-foreground">Treat the link as a preview, not a durable collaboration record.</dd></div>
+                <div><dt className="font-semibold">26–30 · Collaboration-ready</dt><dd className="mt-1 text-muted-foreground">The workflow survives review and revision with little manual handoff.</dd></div>
+                <div><dt className="font-semibold">17–25 · Shareable with gaps</dt><dd className="mt-1 text-muted-foreground">The artifact works, but feedback or automation still depends on side channels.</dd></div>
+                <div><dt className="font-semibold">0–16 · Fragile handoff</dt><dd className="mt-1 text-muted-foreground">Treat the link as a preview, not a durable collaboration record.</dd></div>
               </dl>
               <a
                 href="/research/html-artifact-collaboration-audit-example-2026.json"
@@ -380,7 +396,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
           <div className="mx-auto max-w-6xl px-6 py-14 sm:px-8 md:py-20">
             <div className="max-w-3xl">
               <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">The checklist</p>
-              <h2 className="mt-3 font-serif text-3xl font-semibold">Fourteen checks. Twenty-eight possible points.</h2>
+              <h2 className="mt-3 font-serif text-3xl font-semibold">Fifteen checks. Thirty possible points.</h2>
               <p className="mt-4 leading-7 text-muted-foreground">Apply the same evidence threshold to every platform. A polished demo is not a pass unless the behavior can be reproduced.</p>
             </div>
             <div className="mt-9 grid gap-4 md:grid-cols-2">

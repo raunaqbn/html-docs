@@ -14,7 +14,7 @@ npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 \
   -d your-audit.json
 ```
 
-The schema requires all 14 result IDs exactly once. A score of 2 must use `pass` and include evidence; a score of 1 must use `workaround` and include evidence; a score of 0 must use `unverified`.
+The schema requires all 15 result IDs exactly once. A score of 2 must use `pass` and include evidence; a score of 1 must use `workaround` and include evidence; a score of 0 must use `unverified`.
 
 ## Audit metadata
 
@@ -46,18 +46,19 @@ The schema requires all 14 result IDs exactly once. A score of 2 must use `pass`
 | G1 | Machine-readable state |  |  |  |
 | G2 | Scoped updates |  |  |  |
 | G3 | Durable identifiers |  |  |  |
+| G4 | Concurrent update safety |  |  |  |
 | P1 | Authorship and revision provenance |  |  |  |
 | T1 | Indexing intent |  |  |  |
 | T2 | Share preview metadata |  |  |  |
 | T3 | Accessible reading path |  |  |  |
 | T4 | Active content boundary |  |  |  |
-|  | **Total** | **/ 28** |  |  |
+|  | **Total** | **/ 30** |  |  |
 
 ## Interpretation
 
-- **24–28 — Collaboration-ready:** the workflow survives review and revision with little manual handoff.
-- **16–23 — Shareable with gaps:** the artifact works, but feedback or automation still depends on side channels.
-- **0–15 — Fragile handoff:** treat the link as a preview, not a durable collaboration record.
+- **26–30 — Collaboration-ready:** the workflow survives review and revision with little manual handoff.
+- **17–25 — Shareable with gaps:** the artifact works, but feedback or automation still depends on side channels.
+- **0–16 — Fragile handoff:** treat the link as a preview, not a durable collaboration record.
 
 ## Reproduction notes
 
@@ -77,4 +78,4 @@ Record the exact steps another evaluator should follow, including any account st
 
 ## Attribution
 
-Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.7, updated 2026-08-21.
+Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.8, updated 2026-08-23.
