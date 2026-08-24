@@ -41,7 +41,7 @@ type Outreach = {
   subject: string
   status: string
   sent_at?: string
-  follow_up_on?: string
+  follow_up_on?: string | null
   target: string
 }
 
@@ -151,6 +151,15 @@ function statusStyle(status: string) {
   }
 }
 
+function isTerminalStatus(status: string) {
+  return (
+    status === 'stale' ||
+    status === 'bounced' ||
+    status.includes('blocked') ||
+    status.includes('failed')
+  )
+}
+
 function StatusBadge({ status }: { status: string }) {
   const style = statusStyle(status)
   const Icon = style.icon
@@ -175,7 +184,12 @@ export default function AdminBacklinksPage() {
   const progress = Math.min((verifiedDomains / targetDomains) * 100, 100)
   const actionQueue = [
     ...placements
-      .filter((item) => item.next_action && !VERIFIED_STATUSES.has(item.status))
+      .filter(
+        (item) =>
+          item.next_action &&
+          !VERIFIED_STATUSES.has(item.status) &&
+          !isTerminalStatus(item.status),
+      )
       .map((item) => ({
         name: item.destination,
         href: item.url,
