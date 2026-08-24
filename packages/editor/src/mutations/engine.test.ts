@@ -710,6 +710,19 @@ test('delete: removes element + queues row delete', () => {
   assert.deepEqual(r.deleteRegionKeys, ['region-bbbb2222'])
 })
 
+test('delete: removes the empty list wrapper after deleting its last item', () => {
+  const r = expectOk(
+    applyStructuralOp(
+      '<body><p data-editable-region="region-head">{{region-head}}</p><ul><li data-editable-region="region-list">{{region-list}}</li></ul></body>',
+      { kind: 'delete', regionKey: 'region-list' },
+    ),
+  )
+
+  assert.doesNotMatch(r.newHtml, /region-list|<ul>/)
+  assert.match(r.newHtml, /region-head/)
+  assert.deepEqual(r.deleteRegionKeys, ['region-list'])
+})
+
 test('delete: removes a foster-parented legacy table placeholder', () => {
   const r = expectOk(
     applyStructuralOp(

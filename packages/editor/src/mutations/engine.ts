@@ -1086,7 +1086,15 @@ function applyDelete(
     })
   }
 
+  const parent = target.parent()
   target.remove()
+  if (
+    parent.length > 0 &&
+    parent.is('ul, ol') &&
+    parent.children('li').length === 0
+  ) {
+    parent.remove()
+  }
   // Old table shells could have their {{region-key}} text foster-parented
   // immediately outside the table. Remove any matching orphan alongside
   // the region element so deleting a repaired legacy table stays clean.

@@ -1,3 +1,5 @@
+import type { BlockType } from '../blocks/block-types'
+
 /**
  * Canonical serialization for a document shell.
  *
@@ -52,4 +54,76 @@ export function normalizeShellHtml(html: string): string {
  */
 export function shellHtmlEquivalent(a: string, b: string): boolean {
   return a === b || normalizeShellHtml(a) === normalizeShellHtml(b)
+}
+
+/**
+ * Rewrite a region wrapper synchronously for the structural conversions that
+ * do not need a server-generated region key. The caller can paint this shell
+ * immediately and persist the equivalent mutation in the background.
+ */
+export function optimisticConvertShell(
+  currentHtml: string,
+  regionKey: string,
+  blockType: BlockType,
+): { newHtml: string; newRowContent: string } | null {
+  if (blockType.insertOnly || typeof DOMParser === 'undefined') return null
+  try {
+    const parsed = new DOMParser().parseFromString(currentHtml, 'text/html')
+    const target = Array.from(
+      parsed.querySelectorAll<HTMLElement>('[data-editable-region]'),
+    ).find((element) => element.getAttribute('data-editable-region') === regionKey)
+    if (!target) return null
+
+    const targetTag = target.tagName.toLowerCase()
+    const targetIsLi = targetTag === 'li'
+    const parentList = target.parentElement
+    const inList =
+      !!parentList && (parentList.tagName === 'UL' || parentList.tagName === 'OL')
+
+    const buildNew = (): HTMLElement => {
+      const element = parsed.createElement(blockType.tag)
+      if (blockType.className) element.setAttribute('class', blockType.className)
+      element.setAttribute('data-editable-region', regionKey)
+      element.innerHTML = `{{${regionKey}}}`
+      return element
+    }
+
+    const newRowContent = blockType.initialContent ?? ''
+
+    if (targetIsLi && blockType.wrap) {
+      if (
+        inList &&
+        parentList!.tagName.toLowerCase() === blockType.wrap
+      ) {
+        target.replaceWith(buildNew())
+      } else if (inList && parentList!.children.length === 1) {
+        const wrapper = parsed.createElement(blockType.wrap)
+        wrapper.appendChild(buildNew())
+        parentList!.replaceWith(wrapper)
+      } else {
+        return null
+      }
+      return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+    }
+
+    if (targetIsLi && !blockType.wrap) {
+      if (inList && parentList!.children.length === 1) {
+        parentList!.replaceWith(buildNew())
+        return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+      }
+      return null
+    }
+
+    if (!targetIsLi && blockType.wrap) {
+      const wrapper = parsed.createElement(blockType.wrap)
+      wrapper.appendChild(buildNew())
+      target.replaceWith(wrapper)
+      return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+    }
+
+    target.replaceWith(buildNew())
+    return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+  } catch {
+    return null
+  }
 }

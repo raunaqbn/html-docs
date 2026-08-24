@@ -1888,6 +1888,19 @@ export function ShadowDomViewer({
     const contentHost = shadowRoot.querySelector(
       'article[data-blank-doc], .shadow-content',
     ) as HTMLElement | null
+
+    // A legacy single-block delete could remove the last <li> while leaving
+    // its <ul>/<ol> shell behind. Because the shared wrapper below is the
+    // editing host, Chrome lets the caret land inside that empty shell even
+    // though it has no region key and therefore cannot be edited or deleted.
+    // Drop only truly empty wrappers at render time; the mutation engine also
+    // removes them canonically so repaired documents stay clean after reload.
+    contentHost?.querySelectorAll('ul, ol').forEach((list) => {
+      if (list.children.length === 0 && !(list.textContent ?? '').trim()) {
+        list.remove()
+      }
+    })
+
     if (contentHost && !readOnly) {
       contentHost.contentEditable = 'true'
 

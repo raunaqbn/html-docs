@@ -64,6 +64,7 @@ interface UseBlockKeymapOpts {
   onMarkdownTransform?: (
     regionKey: string,
     blockTypeId: BlockTypeId,
+    markerHtml: string,
   ) => void | Promise<void>
 }
 
@@ -391,9 +392,10 @@ export function useBlockKeymap({
       if (!blockTypeId) return
       e.preventDefault()
       e.stopPropagation()
+      const markerHtml = regionEl.innerHTML
       regionEl.innerHTML = ''
       const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
-      void onMarkdownTransform?.(regionKey, blockTypeId)
+      void onMarkdownTransform?.(regionKey, blockTypeId, markerHtml)
     }
 
     const onKeyDown = (e: KeyboardEvent) => {

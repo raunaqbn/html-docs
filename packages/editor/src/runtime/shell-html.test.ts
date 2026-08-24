@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { JSDOM } from 'jsdom'
+import { BLOCK_TYPES } from '../blocks/block-types'
 import { applyStructuralOp } from '../mutations/engine'
-import { normalizeShellHtml, shellHtmlEquivalent } from './shell-html'
+import {
+  normalizeShellHtml,
+  optimisticConvertShell,
+  shellHtmlEquivalent,
+} from './shell-html'
 
 // The client half of a structural edit runs in the browser. Give the module a
 // real DOMParser so the round-trip under test is the one that ships.
@@ -90,4 +95,27 @@ test('shellHtmlEquivalent still detects a real structural difference', () => {
 
 test('normalizeShellHtml returns the input unchanged when it cannot parse', () => {
   assert.equal(normalizeShellHtml(''), '')
+})
+
+test('optimistic markdown bullet conversion is synchronous and matches the server shell', () => {
+  const blockType = BLOCK_TYPES.find((candidate) => candidate.id === 'bullet')
+  assert.ok(blockType)
+
+  const client = optimisticConvertShell(SHELL, 'region-aaaaaaaa', blockType)
+  assert.ok(client)
+  assert.equal(client instanceof Promise, false)
+  assert.match(
+    client.newHtml,
+    /<ul><li data-editable-region="region-aaaaaaaa">\{\{region-aaaaaaaa\}\}<\/li><\/ul>/,
+  )
+
+  const server = applyStructuralOp(SHELL, {
+    kind: 'convertType',
+    regionKey: 'region-aaaaaaaa',
+    blockTypeId: 'bullet',
+    sourceContent: '',
+  })
+  assert.equal(server.ok, true)
+  if (!server.ok) return
+  assert.equal(shellHtmlEquivalent(client.newHtml, server.newHtml), true)
 })

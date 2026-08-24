@@ -26,6 +26,7 @@ import type {
 import { resolveSplitBlockTags } from '@html-docs/editor/runtime/split-block'
 import {
   normalizeShellHtml,
+  optimisticConvertShell,
   shellHtmlEquivalent,
 } from '@html-docs/editor/runtime/shell-html'
 import { useBlockHover } from '@/hooks/use-block-hover'
@@ -3435,111 +3436,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     })
   }, [blockMenu, document.id, reloadDoc])
 
-  // Optimistic delete: rewrite html_content client-side via DOMParser,
-  // Optimistic block-type conversion. Mirrors the server-side
-  // convertRegionType logic for the COMMON cases (simple tag swaps,
-  // wrap-to-list, unwrap-from-list when the li is alone in its list).
-  // Returns { newHtml, newRowContent } if the rewrite succeeded, or
-  // null to signal the caller should fall back to the synchronous
-  // server call.
-  //
-  // Punts on insertOnly types (divider/image/embed) because they need
-  // a trail-paragraph key generated server-side; punts on li → non-list
-  // when the li has siblings (the manual unwrap is fragile to get
-  // identical to cheerio's output).
-  const optimisticConvertShell = useCallback(
-    (
-      currentHtml: string,
-      regionKey: string,
-      blockType: BlockType,
-    ): { newHtml: string; newRowContent: string } | null => {
-      if (blockType.insertOnly) return null
-      try {
-        const parser = new window.DOMParser()
-        const parsed = parser.parseFromString(currentHtml, 'text/html')
-        const target = parsed.querySelector(
-          `[data-editable-region="${CSS.escape(regionKey)}"]`,
-        ) as HTMLElement | null
-        if (!target) return null
-
-        const targetTag = target.tagName.toLowerCase()
-        const targetIsLi = targetTag === 'li'
-        const parentList = target.parentElement
-        const inList =
-          !!parentList && (parentList.tagName === 'UL' || parentList.tagName === 'OL')
-
-        // Build the new element with placeholder (matches the shape the
-        // shell renderer expects — actual content comes from the row).
-        const buildNew = (): HTMLElement => {
-          const el = parsed.createElement(blockType.tag)
-          if (blockType.className) el.setAttribute('class', blockType.className)
-          el.setAttribute('data-editable-region', regionKey)
-          el.innerHTML = `{{${regionKey}}}`
-          return el
-        }
-
-        // Row content: for todo/code (initialContent types), write the
-        // initialContent so the rendered block has the checkbox/code
-        // element. Other types get empty content (text carries over via
-        // the existing row).
-        const newRowContent = blockType.initialContent ?? ''
-
-        // Case 1: target is li, converting to a list type with same wrap.
-        // Just swap the li (no wrap change). If wrap differs (bullet →
-        // numbered), retag the parent list. Punt on numbered → bullet
-        // when there are sibling lis to keep things simple.
-        if (targetIsLi && blockType.wrap) {
-          if (
-            inList &&
-            parentList!.tagName.toLowerCase() === blockType.wrap
-          ) {
-            // Same list type — just swap the li (which is what we'd do
-            // for plain text anyway). New el is also <li>.
-            target.replaceWith(buildNew())
-          } else if (inList && parentList!.children.length === 1) {
-            // Different list type, but this is the only li — replace the
-            // whole list with a fresh wrapper of the new type.
-            const wrapper = parsed.createElement(blockType.wrap)
-            wrapper.appendChild(buildNew())
-            parentList!.replaceWith(wrapper)
-          } else {
-            return null // sibling-aware retag, punt
-          }
-          return { newHtml: parsed.documentElement.outerHTML, newRowContent }
-        }
-
-        // Case 2: target is li, converting to a non-list type.
-        // Simple case: li is alone in its list — replace the whole list
-        // with the new element.
-        if (targetIsLi && !blockType.wrap) {
-          if (inList && parentList!.children.length === 1) {
-            parentList!.replaceWith(buildNew())
-            return { newHtml: parsed.documentElement.outerHTML, newRowContent }
-          }
-          return null // sibling-aware unwrap, punt
-        }
-
-        // Case 3: target is non-li, converting TO a list type. Wrap the
-        // new <li> in a fresh <ul>/<ol>.
-        if (!targetIsLi && blockType.wrap) {
-          const wrapper = parsed.createElement(blockType.wrap)
-          wrapper.appendChild(buildNew())
-          target.replaceWith(wrapper)
-          return { newHtml: parsed.documentElement.outerHTML, newRowContent }
-        }
-
-        // Case 4: simple swap (p ↔ h1/h2/h3, p ↔ blockquote, p ↔ aside,
-        // p ↔ pre, p ↔ div.todo, etc.). Direct replace.
-        target.replaceWith(buildNew())
-        return { newHtml: parsed.documentElement.outerHTML, newRowContent }
-      } catch (e) {
-        console.warn('[document-viewer] optimisticConvertShell failed:', e)
-        return null
-      }
-    },
-    [],
-  )
-
   // Background image upload: takes the data-URL <img> we wrote
   // optimistically and swaps the src with the real Supabase Storage
   // public URL once the upload completes. Updates both local state
@@ -4889,43 +4785,121 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   )
 
   const handleMarkdownTransform = useCallback(
-    async (regionKey: string, blockTypeId: BlockTypeId) => {
-      await regionSaveControllerRef.current?.flush()
-      regionSaveControllerRef.current?.discard([regionKey])
-      const result = await commitMarkdownTransform(
-        document.id,
-        regionKey,
-        blockTypeId,
-      )
-      if (!result.ok) {
-        toast.error(`Couldn't transform block: ${result.error}`)
-        const fresh = await getDocument(document.id)
-        if (fresh) setDocument(fresh)
+    (regionKey: string, blockTypeId: BlockTypeId, markerHtml: string) => {
+      const blockType = BLOCK_TYPES.find((candidate) => candidate.id === blockTypeId)
+      const optimistic = blockType
+        ? optimisticConvertShell(document.html_content, regionKey, blockType)
+        : null
+
+      // All text-like markdown shortcuts can be represented with the existing
+      // region key, so paint the converted block before doing any network work.
+      // Previously this path awaited the save queue and then a structural
+      // server action, leaving the marker blank for multiple seconds.
+      if (optimistic) {
+        perf.start('markdown-transform')
+        const undoEntry = captureUndoEntry(document.html_content)
+        undoEntry.regions = undoEntry.regions.map((row) =>
+          row.region_key === regionKey ? { ...row, content: markerHtml } : row,
+        )
+
+        // The structural commit below writes the marker-free row atomically.
+        // Drop a queued "-" / "1." save now so it cannot arrive afterward
+        // and resurrect the shortcut text inside the converted block.
+        regionSaveControllerRef.current?.discard([regionKey])
+        void reloadDoc(
+          regionKey,
+          {
+            newHtml: optimistic.newHtml,
+            newRegions: [
+              { region_key: regionKey, content: optimistic.newRowContent },
+            ],
+          },
+          'end',
+          { undoEntry },
+        )
+        perf.mark('markdown-transform', 'optimistic-applied')
+
+        void (async () => {
+          // Flush unrelated regions first; the transformed target was removed
+          // from the queue above and is committed by this structural action.
+          await regionSaveControllerRef.current?.flush()
+          regionSaveControllerRef.current?.discard([regionKey])
+          return commitMarkdownTransform(document.id, regionKey, blockTypeId)
+        })()
+          .then((result) => {
+            if (!result.ok) {
+              toast.error(`Couldn't transform block: ${result.error}`)
+              regionSaveControllerRef.current?.restore({
+                [regionKey]: markerHtml,
+              })
+              void refetchPreservingLocalEdits().catch((error) =>
+                console.error('[document-viewer] markdown transform repair failed:', error),
+              )
+              perf.cancel('markdown-transform')
+              return
+            }
+            applyServerShell(result.newHtml)
+            perf.end('markdown-transform', 'server-confirmed')
+          })
+          .catch((error) => {
+            console.error('[document-viewer] markdown transform failed:', error)
+            toast.error("Couldn't transform block — restoring your text")
+            regionSaveControllerRef.current?.restore({ [regionKey]: markerHtml })
+            void refetchPreservingLocalEdits().catch((repairError) =>
+              console.error('[document-viewer] markdown transform repair failed:', repairError),
+            )
+            perf.cancel('markdown-transform')
+          })
         return
       }
-      const rows = new Map<string, string>()
-      rows.set(
-        regionKey,
-        result.mediaRegionKey === regionKey
-          ? result.mediaRegionContent ?? ''
-          : result.newRegionContent ?? '',
-      )
-      if (result.newRegionKey && result.newRegionKey !== regionKey) {
-        rows.set(result.newRegionKey, result.newRegionContent ?? '')
-      }
-      await reloadDoc(
-        result.newRegionKey ?? regionKey,
-        {
-          newHtml: result.newHtml,
-          newRegions: Array.from(rows, ([region_key, content]) => ({
-            region_key,
-            content,
-          })),
-        },
-        'end',
-      )
+
+      // Insert-only shortcuts (currently the divider) need a server-generated
+      // trailing paragraph key, so keep the existing synchronous fallback.
+      void (async () => {
+        await regionSaveControllerRef.current?.flush()
+        regionSaveControllerRef.current?.discard([regionKey])
+        const result = await commitMarkdownTransform(
+          document.id,
+          regionKey,
+          blockTypeId,
+        )
+        if (!result.ok) {
+          toast.error(`Couldn't transform block: ${result.error}`)
+          const fresh = await getDocument(document.id)
+          if (fresh) setDocument(fresh)
+          return
+        }
+        const rows = new Map<string, string>()
+        rows.set(
+          regionKey,
+          result.mediaRegionKey === regionKey
+            ? result.mediaRegionContent ?? ''
+            : result.newRegionContent ?? '',
+        )
+        if (result.newRegionKey && result.newRegionKey !== regionKey) {
+          rows.set(result.newRegionKey, result.newRegionContent ?? '')
+        }
+        await reloadDoc(
+          result.newRegionKey ?? regionKey,
+          {
+            newHtml: result.newHtml,
+            newRegions: Array.from(rows, ([region_key, content]) => ({
+              region_key,
+              content,
+            })),
+          },
+          'end',
+        )
+      })()
     },
-    [document.id, reloadDoc],
+    [
+      applyServerShell,
+      captureUndoEntry,
+      document.html_content,
+      document.id,
+      refetchPreservingLocalEdits,
+      reloadDoc,
+    ],
   )
 
   useBlockKeymap({
