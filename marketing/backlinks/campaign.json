@@ -291,6 +291,21 @@
       "blocker": "none",
       "next_action": "Monitor the public item, its repository-derived content, and referral traffic; revisit only if the listing disappears, becomes materially inaccurate, or agentscli adds a correction workflow.",
       "notes": "Discovered as an earned repository-ingestion placement; no outreach, submission, account, payment, link exchange, or permission grant produced it. The exact public item returned HTTP 200 on 2026-08-20, identified raunaqbn/html-docs-skill/html-docs, reproduced the current SKILL.md description and full skill content, supplied the correct npx skills installation command, linked the canonical GitHub repository and bundled source files, and included direct links to https://www.html-docs.com/agents, https://www.html-docs.com/developers, and https://www.html-docs.com/showcase. The item is filed under Docs & writing and Explainers. Its page declares robots noindex, follow, and all outbound links use rel=\"nofollow ugc noopener noreferrer\", so this is a relevant discovery and referral backlink rather than a followed editorial SEO placement."
+    },
+    {
+      "destination": "Agentic Awesome Skills",
+      "url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254",
+      "target": "https://www.html-docs.com/agents",
+      "status": "open",
+      "type": "agent-skill-curated-catalog-pull-request",
+      "submitted_at": "2026-08-25",
+      "checked_at": "2026-08-25",
+      "follow_up_on": "2026-09-01",
+      "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/1455810d384c42c8bf1ba5f3ad0a930c900066e2",
+      "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
+      "blocker": "Initial Snyk security and license checks are pending; maintainer and automated skill review are required before merge.",
+      "next_action": "Monitor pull request 1254 for a maintainer request or automated skill-review finding and respond in-thread; if merged, replace this pull-request URL with the exact public catalog or skill URL and verify its HTML Docs links.",
+      "notes": "Submitted one source-only, policy-compliant contribution to the active 45,383-star Agentic Awesome Skills catalog after repository-tree, open-pull-request, issue, campaign-ledger, Gmail, and indexed-result checks found no HTML Docs duplicate. Pull request 1254 is open, mergeable, and allows maintainer edits. It imports the complete 18-file public skill bundle from raunaqbn/html-docs-skill, declares exact community provenance, author, MIT license, and critical operational risk, and includes explicit private-preview, publication-consent, credential-redaction, repository-exclusion, and ETag concurrency safeguards. The bundle contains direct HTML Docs product and documentation links, including https://www.html-docs.com/agents. Contributor validation, reference validation, documentation security scanning, manual logic review, and maintainer preflight completed; generated catalog artifacts were excluded as required. The pull-request description discloses Codex assistance and the expected local generated-registry count mismatch. No account purchase, CAPTCHA, payment, link exchange, OAuth grant, mass outreach, or new permission was involved."
     }
   ],
   "prospects": [
@@ -843,6 +858,22 @@
       "blocker": "none",
       "next_action": "Monitor the public item, its repository-derived content, and referral traffic; revisit only if the listing disappears, becomes materially inaccurate, or agentscli adds a correction workflow.",
       "notes": "Earned automatically from the public repository without campaign outreach or submission. The live item returned HTTP 200, identifies the precise HTML Docs skill path, reproduces the current description and full SKILL.md, lists the correct install command and 17 bundled files, links the canonical source, and exposes direct /agents, /developers, and /showcase URLs. It is categorized under Docs & writing and Explainers. The page declares robots noindex, follow, while outbound links are marked nofollow and ugc; treat it as a relevant ecosystem referral and discovery placement, not a followed editorial link."
+    },
+    {
+      "name": "Agentic Awesome Skills",
+      "url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254",
+      "channel": "agent-skill-curated-catalog",
+      "priority": 1,
+      "status": "open",
+      "target": "https://www.html-docs.com/agents",
+      "submitted_at": "2026-08-25",
+      "checked_at": "2026-08-25",
+      "follow_up_on": "2026-09-01",
+      "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/1455810d384c42c8bf1ba5f3ad0a930c900066e2",
+      "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
+      "blocker": "Initial Snyk security and license checks are pending; maintainer and automated skill review are required before merge.",
+      "next_action": "Monitor pull request 1254 for a maintainer request or automated skill-review finding and respond in-thread; if merged, replace this pull-request URL with the exact public catalog or skill URL and verify its HTML Docs links.",
+      "notes": "Qualified as a relevant, free, actively maintained agent-skill catalog with 45,383 GitHub stars, explicit support for Codex and other coding agents, source provenance and license requirements, automated validation and security review, and a source-only community pull-request path. HTML Docs was absent from the repository tree, open pull requests, issues, campaign ledger, Gmail, and indexed results before submission. Pull request 1254 contributes the complete upstream HTML Docs bundle with exact provenance, MIT license, critical risk classification, direct HTML Docs links, explicit publication consent and credential safeguards, and agent-assistance disclosure. It is open, mergeable, and maintainer-editable. No payment, reciprocal link, account purchase, CAPTCHA, OAuth grant, or new permission was required."
     }
   ],
   "outreach": [
@@ -1032,8 +1063,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-25T09:02:10-07:00",
-    "summary": "Sent one personalized editorial pitch to hello@doxbrix.com, the contact address published on doxbrix's official About page, about Maya Sterling's 2026-08-06 comparison of seven AI documentation platforms. The pitch identified a specific unrepresented workflow—publishing a finished interactive HTML artifact produced by a coding agent, collecting inline comments on the rendered page, and revising the same stable URL—positioned HTML Docs as an adjacent artifact-review workflow rather than a replacement platform, linked the public Agent Compatibility Matrix and MIT-licensed integration source, offered a fact-checked row or compact test scenario, and requested no paid placement or affiliate arrangement. Gmail and ledger searches confirmed no prior doxbrix outreach or reply before send; Gmail message and thread ID 1a039c30d3d62404 is recorded. Gmail contained no new campaign approval, rejection, maintainer, or editorial reply. MCP.Directory still contained no HTML Docs skill or server profile: both likely profile URLs returned HTTP 404, catalog and indexed-result checks found no match, and no duplicate submission was made. The five-day-old skill submission is now closed as stale; the 2026-08-24 server submission remains pending for one final check on 2026-08-26. Pull requests 11189, 384, and 566 remain open and mergeable without a maintainer request; pull request 119 remains open with mergeability temporarily unknown and no comment; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current brand, domain, repository, package, and source-URL searches found only known placements; a forked TensorBlock README reproduced the already-tracked upstream HTML Docs entry and was not counted as a new referring-domain win. Newly live backlink this run: none. Pending submissions and contributions are the MCP.Directory server review, issue 17, pull request 566, and the four earlier pull requests. Newly pending outreach: doxbrix. No actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor reply; otherwise verify the MCP.Directory server review on 2026-08-26 and the doxbrix article or Gmail thread on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-25T16:01:11-07:00",
+    "summary": "Submitted one source-only HTML Docs skill contribution to Agentic Awesome Skills, an active 45,383-star curated catalog, at https://github.com/sickn33/agentic-awesome-skills/pull/1254. Exact repository-tree, pull-request, issue, campaign-ledger, Gmail, and indexed-result checks found no duplicate before submission. Pull request 1254 is open, mergeable, allows maintainer edits, and points at exact fork commit 1455810d384c42c8bf1ba5f3ad0a930c900066e2; initial Snyk security and license checks are pending. The contribution imports the complete 18-file public bundle, carries exact provenance and MIT license metadata, declares critical operational risk, includes direct HTML Docs links and explicit publication-consent, credential-redaction, repository-exclusion, and ETag safeguards, excludes generated registry artifacts as required, and discloses Codex assistance. Contributor validation, reference validation, documentation security scanning, manual logic review, and maintainer preflight completed. Gmail contained no new campaign approval, rejection, maintainer, or editorial reply. Pull requests 11189, 384, and 566 remain open and mergeable without a maintainer request; pull request 119 remains open with mergeability temporarily unknown and no comment; pull request 67 remains open and conflicting; issue 17 remains open without comments. The MCP.Directory server submission remains pending for its 2026-08-26 final check, while the earlier skill submission remains stale. Current brand, domain, repository, package, and source-URL searches found only known placements, so no duplicate submission was made. Newly live backlink this run: none. Pending submissions and contributions are Agentic Awesome Skills pull request 1254, the MCP.Directory server review, issue 17, pull request 566, and the four earlier pull requests. Pending outreach remains doxbrix; no actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor request; otherwise verify the MCP.Directory server review on 2026-08-26, monitor pull request 1254, and check the doxbrix article or Gmail thread on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
