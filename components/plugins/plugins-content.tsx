@@ -31,6 +31,69 @@ const CLAUDE_PLUGIN_REPO_URL =
 const AGENT_INSTALL_COMMAND = 'npx @html-docs/cli install'
 const SKILL_INSTALL_COMMAND =
   'npx skills add raunaqbn/html-docs-skill --skill html-docs -g'
+const COMPATIBILITY_DATA_URL =
+  '/research/html-docs-agent-compatibility-matrix-2026.json'
+const COMPATIBILITY_BIBTEX_URL =
+  '/research/html-docs-agent-compatibility-matrix-2026.bib'
+
+const COMPATIBILITY_ROWS = [
+  {
+    client: 'Claude',
+    path: 'Hosted custom connector',
+    connection: MCP_URL,
+    auth: 'Browser OAuth',
+    status: 'Direct setup',
+    note: 'The connector dialog opens with the name and endpoint prefilled.',
+  },
+  {
+    client: 'Claude Code',
+    path: 'Claude plugin or hosted MCP',
+    connection: CLAUDE_PLUGIN_COMMAND,
+    auth: 'Browser OAuth',
+    status: 'Direct setup',
+    note: 'Subscription sessions can inherit the Claude connector; other sessions can install the public plugin.',
+  },
+  {
+    client: 'ChatGPT',
+    path: 'Custom MCP app',
+    connection: MCP_URL,
+    auth: 'Browser OAuth',
+    status: 'Plan-dependent',
+    note: 'Developer mode and workspace policy determine whether a custom app can be created and published.',
+  },
+  {
+    client: 'Codex',
+    path: 'HTML Docs installer',
+    connection: AGENT_INSTALL_COMMAND,
+    auth: 'HTML Docs account',
+    status: 'Installer-supported',
+    note: 'The installer detects Codex and adds the HTML Docs MCP configuration.',
+  },
+  {
+    client: 'Cursor',
+    path: 'HTML Docs installer',
+    connection: AGENT_INSTALL_COMMAND,
+    auth: 'HTML Docs account',
+    status: 'Installer-supported',
+    note: 'The installer detects Cursor and adds the HTML Docs MCP configuration.',
+  },
+  {
+    client: 'Gemini CLI',
+    path: 'Manual settings.json entry',
+    connection: `"httpUrl": "${MCP_URL}"`,
+    auth: 'Browser OAuth',
+    status: 'Protocol-compatible',
+    note: 'Gemini CLI documents Streamable HTTP and automatic OAuth discovery; confirm with /mcp auth after adding the endpoint.',
+  },
+  {
+    client: 'Other MCP clients',
+    path: 'Manual remote-server setup',
+    connection: MCP_URL,
+    auth: 'Client-dependent',
+    status: 'Protocol-compatible',
+    note: 'Requires Streamable HTTP plus MCP OAuth support for the hosted, account-scoped connection.',
+  },
+]
 
 async function copyText(value: string) {
   try {
@@ -385,6 +448,121 @@ export function PluginsContent() {
                   </Link>
                 </div>
               </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="compatibility-matrix" className="scroll-mt-24 border-b bg-card" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 md:py-20">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-3xl">
+              <p className="eyebrow">Compatibility matrix · 2026</p>
+              <h2 className="mt-3 text-balance font-serif text-4xl font-semibold tracking-tight">
+                The shortest verified route for each AI client.
+              </h2>
+              <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
+                A practical reference for teams comparing hosted MCP, plugins,
+                and local installers. Product paths were checked on August 24,
+                2026; plan availability and client policy can still change.
+              </p>
+              <p className="mt-3 text-sm font-medium text-foreground">
+                Maintained by Raunaq Naidu · Version 1.0 · Updated August 24, 2026
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={COMPATIBILITY_DATA_URL}
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+              >
+                Download JSON <ArrowUpRight className="size-4" />
+              </a>
+              <a
+                href="/research/html-docs-agent-compatibility-matrix-2026.csv"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+              >
+                Download CSV <ArrowUpRight className="size-4" />
+              </a>
+              <a
+                href={COMPATIBILITY_BIBTEX_URL}
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted"
+              >
+                BibTeX <ArrowUpRight className="size-4" />
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-10 overflow-x-auto rounded-xl border border-border bg-background">
+            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+              <caption className="sr-only">
+                HTML Docs compatibility and installation paths by AI client
+              </caption>
+              <thead className="border-b border-border bg-muted/70 text-xs uppercase tracking-[.1em] text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Client</th>
+                  <th className="px-4 py-3 font-semibold">Recommended path</th>
+                  <th className="px-4 py-3 font-semibold">Connection</th>
+                  <th className="px-4 py-3 font-semibold">Authentication</th>
+                  <th className="px-4 py-3 font-semibold">Support level</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {COMPATIBILITY_ROWS.map((row) => (
+                  <tr key={row.client} className="align-top">
+                    <th className="px-4 py-4 font-serif text-lg font-semibold text-foreground">
+                      {row.client}
+                    </th>
+                    <td className="px-4 py-4 font-medium text-foreground">{row.path}</td>
+                    <td className="max-w-xs px-4 py-4">
+                      <code className="break-all font-mono text-xs text-accent">{row.connection}</code>
+                    </td>
+                    <td className="px-4 py-4 text-muted-foreground">{row.auth}</td>
+                    <td className="max-w-sm px-4 py-4">
+                      <span className="inline-flex rounded-full bg-citron-wash px-2.5 py-1 text-xs font-semibold text-foreground">
+                        {row.status}
+                      </span>
+                      <p className="mt-2 text-xs leading-5 text-muted-foreground">{row.note}</p>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-6 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-[1fr_auto] md:items-start">
+            <div className="space-y-3">
+              <p>
+                <strong className="text-foreground">Methodology.</strong> “Direct
+                setup” and “installer-supported” describe an HTML Docs product
+                path. “Protocol-compatible” means the client documents the required
+                transport and authentication, but HTML Docs does not control that
+                client&apos;s release, workspace policy, or confirmation UI.
+              </p>
+              <p className="text-xs">
+                Cite as: Raunaq Naidu, “HTML Docs Agent Compatibility Matrix
+                2026,” version 1.0, HTML Docs, August 24, 2026.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
+              <Link href="/developers#mcp-server" className="text-accent hover:underline">
+                HTML Docs MCP reference
+              </Link>
+              <a
+                href="https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline"
+              >
+                Gemini CLI MCP docs
+              </a>
+              <a
+                href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline"
+              >
+                ChatGPT app requirements
+              </a>
             </div>
           </div>
         </div>

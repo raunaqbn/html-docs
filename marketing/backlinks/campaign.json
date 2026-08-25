@@ -8,6 +8,7 @@
       "https://www.html-docs.com/",
       "https://www.html-docs.com/agents",
       "https://www.html-docs.com/developers",
+      "https://www.html-docs.com/plugins",
       "https://www.html-docs.com/showcase"
     ],
     "rules": [
@@ -256,12 +257,12 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-08-20",
-      "checked_at": "2026-08-23",
+      "checked_at": "2026-08-24",
       "follow_up_on": "2026-08-25",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Retain the non-duplicate submission as pending review without resubmitting; check the authorized Gmail account and catalog again on 2026-08-25, then record the exact public profile if approved or close the stale submission if no receipt or listing exists.",
-      "notes": "MCP.Directory publishes a free moderated agent-skill submission workflow for Claude Code, Codex, Copilot, and other AI clients and states that submitted skills are fetched, parsed, reviewed for quality and accuracy, then published as searchable and installable profiles. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry before submission. The accepted payload used skill source https://github.com/raunaqbn/html-docs-skill/blob/main/html-docs/SKILL.md, name HTML Docs, category Developer Tools, the factual 293-character description recorded in the 2026-08-20 run, and raunaq.naidu@gmail.com. The success screen said the skill was submitted for review, should publish within 24 hours, and would trigger an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks on 2026-08-21 through 2026-08-23 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on every check. No duplicate submission was made."
+      "notes": "MCP.Directory publishes a free moderated agent-skill submission workflow for Claude Code, Codex, Copilot, and other AI clients and states that submitted skills are fetched, parsed, reviewed for quality and accuracy, then published as searchable and installable profiles. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry before submission. The accepted payload used skill source https://github.com/raunaqbn/html-docs-skill/blob/main/html-docs/SKILL.md, name HTML Docs, category Developer Tools, the factual 293-character description recorded in the 2026-08-20 run, and raunaq.naidu@gmail.com. The success screen said the skill was submitted for review, should publish within 24 hours, and would trigger an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks through 2026-08-24 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on every check. No duplicate submission was made."
     },
     {
       "destination": "MCP.Directory server catalog",
@@ -275,7 +276,7 @@
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Await manual review; on 2026-08-25, check Gmail and the server catalog once, then replace this submission URL with the exact public server profile if approved.",
-      "notes": "Submitted once through the published POST https://mcp.directory/api/submit-server endpoint after exact-name, npm-package, repository, domain, campaign-ledger, and indexed site checks found no existing HTML Docs server entry. This is the server catalog, distinct from the pending 2026-08-20 agent-skill submission. The accepted payload used GitHub repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, description 'Publish and collaborate on HTML documents, videos, and courses from AI agents.', and raunaq.naidu@gmail.com. The API returned HTTP 200 with {\"ok\":true,\"message\":\"Server submitted for review!\"}. The public form states that metadata and tools are auto-detected, entries receive quality and accuracy review, and publication completes within 24 hours. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required."
+      "notes": "Submitted once through the published POST https://mcp.directory/api/submit-server endpoint after exact-name, npm-package, repository, domain, campaign-ledger, and indexed site checks found no existing HTML Docs server entry. This is the server catalog, distinct from the pending 2026-08-20 agent-skill submission. The accepted payload used GitHub repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, description 'Publish and collaborate on HTML documents, videos, and courses from AI agents.', and raunaq.naidu@gmail.com. The API returned HTTP 200 with {\"ok\":true,\"message\":\"Server submitted for review!\"}. The public form states that metadata and tools are auto-detected, entries receive quality and accuracy review, and publication completes within 24 hours. The 2026-08-24 afternoon catalog, indexed-result, and likely-profile checks found no published server entry yet. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required."
     },
     {
       "destination": "agentscli marketplace",
@@ -423,6 +424,25 @@
       "blocker": "none",
       "next_action": "Use the checklist, audit template, JSON Schema, valid example, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
       "notes": "A standards-linked, reproducible 15-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.8 adds concurrent update safety as a scored criterion grounded in IETF RFC 9110 conditional requests: parallel edits must merge safely or a stale write must be rejected before it overwrites newer work. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states."
+    },
+    {
+      "name": "HTML Docs Agent Compatibility Matrix 2026",
+      "url": "https://www.html-docs.com/plugins#compatibility-matrix",
+      "channel": "linkable-asset",
+      "priority": 1,
+      "status": "live",
+      "target": "https://www.html-docs.com/plugins",
+      "published_at": "2026-08-24",
+      "verified_at": "2026-08-24",
+      "updated_at": "2026-08-24",
+      "version": "1.0",
+      "data_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv",
+      "json_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json",
+      "bibtex_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Use the matrix and downloadable data only when they directly answer an editor or curator's cross-client compatibility question; update it when an official client path or availability requirement materially changes.",
+      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, and generic Streamable HTTP MCP clients. The page visibly identifies the author, date, version, methodology, and citation; distinguishes direct setup, installer-supported, plan-dependent, and protocol-compatible claims; links HTML Docs, Gemini CLI, and ChatGPT primary documentation; and publishes synchronized JSON, CSV, and BibTeX downloads. Gemini CLI compatibility is narrowly grounded in its official Streamable HTTP and automatic OAuth discovery documentation, while ChatGPT is explicitly marked plan- and workspace-policy-dependent."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -770,12 +790,12 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill/blob/main/html-docs/SKILL.md",
       "submitted_at": "2026-08-20",
-      "checked_at": "2026-08-23",
+      "checked_at": "2026-08-24",
       "follow_up_on": "2026-08-25",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Retain the non-duplicate submission as pending review without resubmitting; check the authorized Gmail account and catalog again on 2026-08-25, then record the exact public profile if approved or close the stale submission if no receipt or listing exists.",
-      "notes": "Qualified as a relevant free, moderated directory with 9,291 skills and explicit Codex support. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry. The accepted 2026-08-20 form payload used the precise public SKILL.md URL, name HTML Docs, category Developer Tools, a factual 293-character description of the workflows and safety boundary, and the authorized email. The success screen said manual review and publication should complete within 24 hours with an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks on 2026-08-21 through 2026-08-23 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on every check. No duplicate submission was made."
+      "notes": "Qualified as a relevant free, moderated directory with 9,291 skills and explicit Codex support. Exact-name, domain, repository, source-URL, campaign-ledger, and indexed site searches found no existing HTML Docs entry. The accepted 2026-08-20 form payload used the precise public SKILL.md URL, name HTML Docs, category Developer Tools, a factual 293-character description of the workflows and safety boundary, and the authorized email. The success screen said manual review and publication should complete within 24 hours with an email notification. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. Gmail and exact-name, domain, repository, and indexed site checks through 2026-08-24 found no approval, rejection, or public profile; the likely canonical URL https://mcp.directory/skills/html-docs returned HTTP 404 on every check. No duplicate submission was made."
     },
     {
       "name": "MCP.Directory server catalog",
@@ -790,7 +810,7 @@
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Await manual review; on 2026-08-25, check Gmail and the server catalog once, then replace this submission URL with the exact public server profile if approved.",
-      "notes": "Qualified as a relevant free, human-reviewed MCP server directory. Exact-name, npm-package, repository, domain, campaign-ledger, and indexed site searches found no HTML Docs server entry before the one accepted submission. The public form requires only a GitHub repository, accepts optional npm package, short description, and notification email, and states that server metadata and tools are auto-detected before quality and accuracy review. The published API returned HTTP 200 and 'Server submitted for review!' for repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, the recorded 78-character factual description, and raunaq.naidu@gmail.com. This server-catalog submission is distinct from the pending agent-skill catalog submission. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required."
+      "notes": "Qualified as a relevant free, human-reviewed MCP server directory. Exact-name, npm-package, repository, domain, campaign-ledger, and indexed site searches found no HTML Docs server entry before the one accepted submission. The public form requires only a GitHub repository, accepts optional npm package, short description, and notification email, and states that server metadata and tools are auto-detected before quality and accuracy review. The published API returned HTTP 200 and 'Server submitted for review!' for repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, the recorded 78-character factual description, and raunaq.naidu@gmail.com. This server-catalog submission is distinct from the pending agent-skill catalog submission. The 2026-08-24 afternoon catalog, indexed-result, and likely-profile checks found no published server entry yet. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required."
     },
     {
       "name": "agentscli marketplace",
@@ -977,8 +997,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-24T09:01:48-07:00",
-    "summary": "Submitted the open-source HTML Docs MCP server to MCP.Directory's distinct server catalog as this run's single highest-value action. Before submission, the public repository and @html-docs/cli package were verified, and exact-name, npm-package, repository, domain, campaign-ledger, and indexed site searches found no existing server entry. The published POST https://mcp.directory/api/submit-server endpoint accepted repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, a 78-character factual description, and raunaq.naidu@gmail.com, returning HTTP 200 with Server submitted for review. The form promises metadata and tool detection plus human quality and accuracy review within 24 hours; no account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required. This server submission is separate from the pending 2026-08-20 agent-skill catalog submission. Gmail contained no new campaign approval, rejection, maintainer, or editorial reply. The due thread audit found that the 2026-08-17 OpenAIToolsHub pitch had never been delivered: Gmail recorded a permanent 550 5.1.1 recipient rejected response, so the outreach is now closed as bounced with no retry or guessed address. AllThingsAI.work and ListAi.cc are closed as stale after fresh directory, indexed-result, and email checks found no listing or response. Pull requests 11189, 384, 119, and 566 remain open and mergeable without a maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments and received no duplicate reminder. Quiver was not submitted because direct and in-app browser checks failed DNS resolution, preventing current policy and destination verification. Current brand, domain, repository, and source-URL searches found no additional external placement. Newly live this run: none. Pending submissions and contributions are MCP.Directory's server and skill reviews, issue 17, pull request 566, and the four earlier pull requests. No actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor reply; otherwise check both MCP.Directory reviews and Gmail on 2026-08-25 and replace any approved submission URL with its exact public profile."
+    "at": "2026-08-24T16:17:27-07:00",
+    "summary": "Published version 1.0 of the HTML Docs Agent Compatibility Matrix at https://www.html-docs.com/plugins#compatibility-matrix as this run's single highest-value action after no approval, reply, or non-duplicate external placement was available. The citation-ready asset compares the shortest setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, and generic Streamable HTTP MCP clients; visibly identifies its author, date, version, methodology, and citation; distinguishes direct setup, installer-supported, plan-dependent, and protocol-compatible claims; links primary HTML Docs, Gemini CLI, and ChatGPT documentation; and includes synchronized downloadable JSON, CSV, and BibTeX data. Gemini CLI claims are limited to its official Streamable HTTP and automatic OAuth discovery documentation, and ChatGPT is explicitly marked plan- and workspace-policy-dependent. Gmail contained no new campaign approval, rejection, maintainer, or editorial reply. MCP.Directory's skill and server catalogs still contained no HTML Docs profile: both likely public profile URLs returned HTTP 404, current catalog and indexed-result checks found no match, and no duplicate submission was made. Pull requests 11189, 384, 119, and 566 remain open and mergeable without a maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current brand, domain, repository, and source-URL searches found only known or owned placements and no additional external backlink. Newly live backlink this run: none. Pending submissions and contributions are MCP.Directory's server and skill reviews, issue 17, pull request 566, and the four earlier pull requests. No actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor reply; otherwise check both MCP.Directory reviews and Gmail on 2026-08-25 and replace any approved submission URL with its exact public profile."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

@@ -2,15 +2,18 @@ import { PluginsContent } from '@/components/plugins/plugins-content'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Plugins for ChatGPT, Claude, Codex, and MCP',
+  title: 'AI Agent Compatibility Matrix: ChatGPT, Claude, Codex, Cursor & Gemini',
   description:
-    'Connect HTML Docs to Claude, ChatGPT, Codex, Claude Code, and other MCP clients so your AI can search company knowledge and publish collaborative artifacts.',
+    'Compare verified HTML Docs setup paths for Claude, ChatGPT, Codex, Cursor, Gemini CLI, and other Streamable HTTP MCP clients.',
   path: '/plugins',
   keywords: [
     'HTML Docs plugin',
     'ChatGPT MCP app',
     'Claude connector',
     'Codex plugin',
+    'Cursor MCP server',
+    'Gemini CLI MCP server',
+    'AI agent compatibility matrix',
     'AI artifact workspace',
   ],
 })

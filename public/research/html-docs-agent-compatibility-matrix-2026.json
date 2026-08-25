@@ -1,0 +1,83 @@
+{
+  "name": "HTML Docs Agent Compatibility Matrix 2026",
+  "version": "1.0",
+  "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
+  "author": "Raunaq Naidu",
+  "publisher": "HTML Docs",
+  "date_published": "2026-08-24",
+  "date_modified": "2026-08-24",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.0, HTML Docs, August 24, 2026.",
+  "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
+  "sources": [
+    "https://www.html-docs.com/developers#mcp-server",
+    "https://github.com/raunaqbn/html-docs-skill",
+    "https://www.npmjs.com/package/@html-docs/cli",
+    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
+    "https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt"
+  ],
+  "clients": [
+    {
+      "client": "Claude",
+      "recommended_path": "Hosted custom connector",
+      "connection": "https://www.html-docs.com/mcp",
+      "transport": "Streamable HTTP",
+      "authentication": "Browser OAuth",
+      "support_level": "direct-setup",
+      "note": "The connector dialog opens with the name and endpoint prefilled."
+    },
+    {
+      "client": "Claude Code",
+      "recommended_path": "Claude plugin or hosted MCP",
+      "connection": "claude plugin marketplace add raunaqbn/html-docs-claude-plugin && claude plugin install html-docs@html-docs",
+      "transport": "Streamable HTTP",
+      "authentication": "Browser OAuth",
+      "support_level": "direct-setup",
+      "note": "Subscription sessions can inherit the Claude connector; other sessions can install the public plugin."
+    },
+    {
+      "client": "ChatGPT",
+      "recommended_path": "Custom MCP app",
+      "connection": "https://www.html-docs.com/mcp",
+      "transport": "Streamable HTTP",
+      "authentication": "Browser OAuth",
+      "support_level": "plan-dependent",
+      "note": "Developer mode and workspace policy determine whether a custom app can be created and published."
+    },
+    {
+      "client": "Codex",
+      "recommended_path": "HTML Docs installer",
+      "connection": "npx @html-docs/cli install",
+      "transport": "Installer-managed MCP configuration",
+      "authentication": "HTML Docs account",
+      "support_level": "installer-supported",
+      "note": "The installer detects Codex and adds the HTML Docs MCP configuration."
+    },
+    {
+      "client": "Cursor",
+      "recommended_path": "HTML Docs installer",
+      "connection": "npx @html-docs/cli install",
+      "transport": "Installer-managed MCP configuration",
+      "authentication": "HTML Docs account",
+      "support_level": "installer-supported",
+      "note": "The installer detects Cursor and adds the HTML Docs MCP configuration."
+    },
+    {
+      "client": "Gemini CLI",
+      "recommended_path": "Manual settings.json entry",
+      "connection": "\"httpUrl\": \"https://www.html-docs.com/mcp\"",
+      "transport": "Streamable HTTP",
+      "authentication": "Browser OAuth",
+      "support_level": "protocol-compatible",
+      "note": "Gemini CLI documents Streamable HTTP and automatic OAuth discovery; confirm with /mcp auth after adding the endpoint."
+    },
+    {
+      "client": "Other MCP clients",
+      "recommended_path": "Manual remote-server setup",
+      "connection": "https://www.html-docs.com/mcp",
+      "transport": "Streamable HTTP",
+      "authentication": "Client-dependent",
+      "support_level": "protocol-compatible",
+      "note": "Requires Streamable HTTP plus MCP OAuth support for the hosted, account-scoped connection."
+    }
+  ]
+}

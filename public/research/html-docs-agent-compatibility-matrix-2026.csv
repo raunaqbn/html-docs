@@ -1,0 +1,8 @@
+client,recommended_path,connection,transport,authentication,support_level,note
+Claude,Hosted custom connector,https://www.html-docs.com/mcp,Streamable HTTP,Browser OAuth,direct-setup,"The connector dialog opens with the name and endpoint prefilled."
+Claude Code,Claude plugin or hosted MCP,"claude plugin marketplace add raunaqbn/html-docs-claude-plugin && claude plugin install html-docs@html-docs",Streamable HTTP,Browser OAuth,direct-setup,"Subscription sessions can inherit the Claude connector; other sessions can install the public plugin."
+ChatGPT,Custom MCP app,https://www.html-docs.com/mcp,Streamable HTTP,Browser OAuth,plan-dependent,"Developer mode and workspace policy determine whether a custom app can be created and published."
+Codex,HTML Docs installer,npx @html-docs/cli install,Installer-managed MCP configuration,HTML Docs account,installer-supported,"The installer detects Codex and adds the HTML Docs MCP configuration."
+Cursor,HTML Docs installer,npx @html-docs/cli install,Installer-managed MCP configuration,HTML Docs account,installer-supported,"The installer detects Cursor and adds the HTML Docs MCP configuration."
+Gemini CLI,Manual settings.json entry,"""httpUrl"": ""https://www.html-docs.com/mcp""",Streamable HTTP,Browser OAuth,protocol-compatible,"Gemini CLI documents Streamable HTTP and automatic OAuth discovery; confirm with /mcp auth after adding the endpoint."
+Other MCP clients,Manual remote-server setup,https://www.html-docs.com/mcp,Streamable HTTP,Client-dependent,protocol-compatible,"Requires Streamable HTTP plus MCP OAuth support for the hosted, account-scoped connection."
