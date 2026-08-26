@@ -268,15 +268,15 @@
       "destination": "MCP.Directory server catalog",
       "url": "https://mcp.directory/submit",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "submitted",
+      "status": "stale",
       "type": "mcp-directory-server-submission",
       "submitted_at": "2026-08-24",
-      "checked_at": "2026-08-25",
-      "follow_up_on": "2026-08-26",
+      "checked_at": "2026-08-26",
+      "follow_up_on": null,
       "contact_email": "raunaq.naidu@gmail.com",
-      "blocker": "none",
-      "next_action": "Await manual review; on 2026-08-26, check Gmail and the server catalog once, then replace this submission URL with the exact public server profile if approved or close it as stale if no receipt or listing exists.",
-      "notes": "Submitted once through the published POST https://mcp.directory/api/submit-server endpoint after exact-name, npm-package, repository, domain, campaign-ledger, and indexed site checks found no existing HTML Docs server entry. This is the server catalog, distinct from the 2026-08-20 agent-skill submission. The accepted payload used GitHub repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, description 'Publish and collaborate on HTML documents, videos, and courses from AI agents.', and raunaq.naidu@gmail.com. The API returned HTTP 200 with {\"ok\":true,\"message\":\"Server submitted for review!\"}. The public form states that metadata and tools are auto-detected, entries receive quality and accuracy review, and publication completes within 24 hours. Gmail, catalog, indexed-result, and likely-profile checks through 2026-08-25 found no review decision or published server entry; https://mcp.directory/servers/html-docs returned HTTP 404. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required, and no duplicate submission was made."
+      "blocker": "No receipt, approval, rejection, or public server profile was found by 2026-08-26, two days after a success response and after the directory's stated 24-hour review window.",
+      "next_action": "Close as stale without resubmitting. Reopen only if MCP.Directory sends a review decision or publishes a canonical server profile.",
+      "notes": "Submitted once through the published POST https://mcp.directory/api/submit-server endpoint after exact-name, npm-package, repository, domain, campaign-ledger, and indexed site checks found no existing HTML Docs server entry. This is the server catalog, distinct from the 2026-08-20 agent-skill submission. The accepted payload used GitHub repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, description 'Publish and collaborate on HTML documents, videos, and courses from AI agents.', and raunaq.naidu@gmail.com. The API returned HTTP 200 with {\"ok\":true,\"message\":\"Server submitted for review!\"}. The public form states that metadata and tools are auto-detected, entries receive quality and accuracy review, and publication completes within 24 hours. The final scheduled Gmail, catalog, indexed-result, and likely-profile checks on 2026-08-26 found no review decision or published server entry; https://mcp.directory/servers/html-docs returned HTTP 404. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required, and no duplicate submission was made."
     },
     {
       "destination": "agentscli marketplace",
@@ -296,16 +296,18 @@
       "destination": "Agentic Awesome Skills",
       "url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254",
       "target": "https://www.html-docs.com/agents",
-      "status": "open",
+      "status": "closed",
       "type": "agent-skill-curated-catalog-pull-request",
       "submitted_at": "2026-08-25",
-      "checked_at": "2026-08-25",
-      "follow_up_on": "2026-09-01",
-      "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/1455810d384c42c8bf1ba5f3ad0a930c900066e2",
+      "checked_at": "2026-08-26",
+      "follow_up_on": "2026-08-28",
+      "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/c4f0396a17f43211b5283ba72e0baccaceb20525",
       "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
-      "blocker": "Socket project and pull-request checks plus Snyk security and license checks passed; the repository's automated skill review and maintainer review are still required before merge.",
-      "next_action": "Monitor pull request 1254 for a maintainer request or automated skill-review finding and respond in-thread; if merged, replace this pull-request URL with the exact public catalog or skill URL and verify its HTML Docs links.",
-      "notes": "Submitted one source-only, policy-compliant contribution to the active 45,383-star Agentic Awesome Skills catalog after repository-tree, open-pull-request, issue, campaign-ledger, Gmail, and indexed-result checks found no HTML Docs duplicate. Pull request 1254 is open, mergeable, and allows maintainer edits. It imports the complete 18-file public skill bundle from raunaqbn/html-docs-skill, declares exact community provenance, author, MIT license, and critical operational risk, and includes explicit private-preview, publication-consent, credential-redaction, repository-exclusion, and ETag concurrency safeguards. The bundle contains direct HTML Docs product and documentation links, including https://www.html-docs.com/agents. Contributor validation, reference validation, documentation security scanning, manual logic review, and maintainer preflight completed; generated catalog artifacts were excluded as required. Socket project and pull-request checks and both Snyk checks passed on exact head 1455810d384c42c8bf1ba5f3ad0a930c900066e2; automated skill review and maintainer review remain pending. The pull-request description discloses Codex assistance and the expected local generated-registry count mismatch. No account purchase, CAPTCHA, payment, link exchange, OAuth grant, mass outreach, or new permission was involved."
+      "maintainer_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5427655330",
+      "response_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5432067283",
+      "blocker": "The owner closed pull request 1254 because the protected external-fork gate rejected executable shell files, agents/openai.yaml, and references/NOTICE. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes every rejected path and mode; only the owner can reopen the closed review.",
+      "next_action": "Await the owner's response to the docs-only repair through 2026-08-28. Do not open a duplicate pull request; if reopened, monitor the exact repaired head and address any remaining canonical-content review, and if declined, close the prospect.",
+      "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The remaining skill declares exact community provenance, author, MIT license, critical operational risk, direct HTML Docs links, publication-consent and credential safeguards, and Codex assistance. No account purchase, CAPTCHA, payment, link exchange, OAuth grant, mass outreach, or new permission was involved."
     }
   ],
   "prospects": [
@@ -817,15 +819,15 @@
       "url": "https://mcp.directory/submit",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "submitted",
+      "status": "stale",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-24",
-      "checked_at": "2026-08-25",
-      "follow_up_on": "2026-08-26",
+      "checked_at": "2026-08-26",
+      "follow_up_on": null,
       "contact_email": "raunaq.naidu@gmail.com",
-      "blocker": "none",
-      "next_action": "Await manual review; on 2026-08-26, check Gmail and the server catalog once, then replace this submission URL with the exact public server profile if approved or close it as stale if no receipt or listing exists.",
-      "notes": "Qualified as a relevant free, human-reviewed MCP server directory. Exact-name, npm-package, repository, domain, campaign-ledger, and indexed site searches found no HTML Docs server entry before the one accepted submission. The public form requires only a GitHub repository, accepts optional npm package, short description, and notification email, and states that server metadata and tools are auto-detected before quality and accuracy review. The published API returned HTTP 200 and 'Server submitted for review!' for repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, the recorded 78-character factual description, and raunaq.naidu@gmail.com. This server-catalog submission is distinct from the 2026-08-20 agent-skill submission. Gmail, catalog, indexed-result, and likely-profile checks through 2026-08-25 found no review decision or published server entry; https://mcp.directory/servers/html-docs returned HTTP 404. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required, and no duplicate submission was made."
+      "blocker": "No receipt, approval, rejection, or public server profile was found by 2026-08-26, two days after a success response and after the directory's stated 24-hour review window.",
+      "next_action": "Close as stale without resubmitting. Reopen only if MCP.Directory sends a review decision or publishes a canonical server profile.",
+      "notes": "Qualified as a relevant free, human-reviewed MCP server directory. Exact-name, npm-package, repository, domain, campaign-ledger, and indexed site searches found no HTML Docs server entry before the one accepted submission. The public form requires only a GitHub repository, accepts optional npm package, short description, and notification email, and states that server metadata and tools are auto-detected before quality and accuracy review. The published API returned HTTP 200 and 'Server submitted for review!' for repository https://github.com/raunaqbn/html-docs-skill, npm package @html-docs/cli, the recorded 78-character factual description, and raunaq.naidu@gmail.com. This server-catalog submission is distinct from the 2026-08-20 agent-skill submission. The final scheduled Gmail, catalog, indexed-result, and likely-profile checks on 2026-08-26 found no review decision or published server entry; https://mcp.directory/servers/html-docs returned HTTP 404. No account, CAPTCHA, payment, link exchange, OAuth grant, or new permission was required, and no duplicate submission was made."
     },
     {
       "name": "doxbrix AI documentation tools comparison",
@@ -864,16 +866,18 @@
       "url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254",
       "channel": "agent-skill-curated-catalog",
       "priority": 1,
-      "status": "open",
+      "status": "closed",
       "target": "https://www.html-docs.com/agents",
       "submitted_at": "2026-08-25",
-      "checked_at": "2026-08-25",
-      "follow_up_on": "2026-09-01",
-      "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/1455810d384c42c8bf1ba5f3ad0a930c900066e2",
+      "checked_at": "2026-08-26",
+      "follow_up_on": "2026-08-28",
+      "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/c4f0396a17f43211b5283ba72e0baccaceb20525",
       "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
-      "blocker": "Socket project and pull-request checks plus Snyk security and license checks passed; the repository's automated skill review and maintainer review are still required before merge.",
-      "next_action": "Monitor pull request 1254 for a maintainer request or automated skill-review finding and respond in-thread; if merged, replace this pull-request URL with the exact public catalog or skill URL and verify its HTML Docs links.",
-      "notes": "Qualified as a relevant, free, actively maintained agent-skill catalog with 45,383 GitHub stars, explicit support for Codex and other coding agents, source provenance and license requirements, automated validation and security review, and a source-only community pull-request path. HTML Docs was absent from the repository tree, open pull requests, issues, campaign ledger, Gmail, and indexed results before submission. Pull request 1254 contributes the complete upstream HTML Docs bundle with exact provenance, MIT license, critical risk classification, direct HTML Docs links, explicit publication consent and credential safeguards, and agent-assistance disclosure. It is open, mergeable, and maintainer-editable; Socket project and pull-request checks plus Snyk security and license checks passed on the exact submitted head, while automated skill review and maintainer review remain pending. No payment, reciprocal link, account purchase, CAPTCHA, OAuth grant, or new permission was required."
+      "maintainer_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5427655330",
+      "response_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5432067283",
+      "blocker": "The owner closed pull request 1254 because the protected external-fork gate rejected executable shell files, agents/openai.yaml, and references/NOTICE. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes every rejected path and mode; only the owner can reopen the closed review.",
+      "next_action": "Await the owner's response to the docs-only repair through 2026-08-28. Do not open a duplicate pull request; if reopened, monitor the exact repaired head and address any remaining canonical-content review, and if declined, close the prospect.",
+      "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The remaining skill declares exact provenance, MIT license, critical risk classification, direct HTML Docs links, explicit publication consent and credential safeguards, and agent-assistance disclosure. No payment, reciprocal link, account purchase, CAPTCHA, OAuth grant, or new permission was required."
     }
   ],
   "outreach": [
@@ -1063,8 +1067,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-25T16:01:11-07:00",
-    "summary": "Submitted one source-only HTML Docs skill contribution to Agentic Awesome Skills, an active 45,383-star curated catalog, at https://github.com/sickn33/agentic-awesome-skills/pull/1254. Exact repository-tree, pull-request, issue, campaign-ledger, Gmail, and indexed-result checks found no duplicate before submission. Pull request 1254 is open, mergeable, allows maintainer edits, and points at exact fork commit 1455810d384c42c8bf1ba5f3ad0a930c900066e2; Socket project and pull-request checks plus Snyk security and license checks passed, while automated skill review and maintainer review remain pending. The contribution imports the complete 18-file public bundle, carries exact provenance and MIT license metadata, declares critical operational risk, includes direct HTML Docs links and explicit publication-consent, credential-redaction, repository-exclusion, and ETag safeguards, excludes generated registry artifacts as required, and discloses Codex assistance. Contributor validation, reference validation, documentation security scanning, manual logic review, and maintainer preflight completed. Gmail contained no new campaign approval, rejection, maintainer, or editorial reply. Pull requests 11189, 384, and 566 remain open and mergeable without a maintainer request; pull request 119 remains open with mergeability temporarily unknown and no comment; pull request 67 remains open and conflicting; issue 17 remains open without comments. The MCP.Directory server submission remains pending for its 2026-08-26 final check, while the earlier skill submission remains stale. Current brand, domain, repository, package, and source-URL searches found only known placements, so no duplicate submission was made. Newly live backlink this run: none. Pending submissions and contributions are Agentic Awesome Skills pull request 1254, the MCP.Directory server review, issue 17, pull request 566, and the four earlier pull requests. Pending outreach remains doxbrix; no actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor request; otherwise verify the MCP.Directory server review on 2026-08-26, monitor pull request 1254, and check the doxbrix article or Gmail thread on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-26T09:02:59-07:00",
+    "summary": "Responded to the owner of Agentic Awesome Skills after they closed pull request 1254 for protected external-fork policy violations. The owner specifically rejected the executable shell files, agents/openai.yaml, and references/NOTICE and requested canonical docs-only content. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes all four rejected files and modes, leaving SKILL.md plus 13 regular-mode Markdown references; wrapper invocations now use the published @html-docs/html-video CLI directly. Contributor validation, reference validation, documentation security scanning, and git diff checks passed. The PR body was updated and one concise response at https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5432067283 asked the owner to reopen the same PR if the docs-only repair satisfies the gate, explicitly avoiding a duplicate submission. The PR remains closed pending that owner decision. Gmail contained this maintainer closure but no editorial reply, directory approval, rejection, or campaign bounce. The final scheduled MCP.Directory server check found no email decision or public profile two days after submission; https://mcp.directory/servers/html-docs still returned HTTP 404, so the server submission is closed as stale without resubmission. Pull requests 384 and 566 remain open and mergeable without a maintainer request; pull requests 11189 and 119 remain open with mergeability temporarily unknown and no new maintainer comment; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, package, source-URL, and indexed-result searches found only known placements such as mcpservers.org, Glama, agentscli, and Clauday, so no duplicate submission was made. Newly live backlink this run: none. Pending contributions are the repaired-but-closed Agentic Awesome Skills review request, issue 17, pull request 566, and the four earlier pull requests; both MCP.Directory submissions are now stale. Pending outreach remains doxbrix, and no actionable editorial reply arrived. The next best action is to respond immediately if the Agentic Awesome Skills owner reopens or requests another change; otherwise monitor that repair through 2026-08-28 and check doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
