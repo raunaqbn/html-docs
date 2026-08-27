@@ -1,19 +1,20 @@
 {
   "name": "HTML Docs Agent Compatibility Matrix 2026",
-  "version": "1.0",
+  "version": "1.1",
   "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-24",
-  "date_modified": "2026-08-24",
-  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.0, HTML Docs, August 24, 2026.",
+  "date_modified": "2026-08-27",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.1, HTML Docs, August 27, 2026.",
   "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
   "sources": [
     "https://www.html-docs.com/developers#mcp-server",
     "https://github.com/raunaqbn/html-docs-skill",
     "https://www.npmjs.com/package/@html-docs/cli",
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
-    "https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt"
+    "https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt",
+    "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode"
   ],
   "clients": [
     {
@@ -69,6 +70,15 @@
       "authentication": "Browser OAuth",
       "support_level": "protocol-compatible",
       "note": "Gemini CLI documents Streamable HTTP and automatic OAuth discovery; confirm with /mcp auth after adding the endpoint."
+    },
+    {
+      "client": "GitHub Copilot (VS Code)",
+      "recommended_path": "Remote MCP server in mcp.json",
+      "connection": "\"url\": \"https://www.html-docs.com/mcp\"",
+      "transport": "Streamable HTTP",
+      "authentication": "Browser OAuth",
+      "support_level": "protocol-compatible",
+      "note": "Requires VS Code 1.99+ and an enabled MCP policy on managed plans. Copilot cloud agent is excluded because it does not support OAuth-authenticated remote MCP servers."
     },
     {
       "client": "Other MCP clients",

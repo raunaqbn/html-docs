@@ -86,6 +86,14 @@ const COMPATIBILITY_ROWS = [
     note: 'Gemini CLI documents Streamable HTTP and automatic OAuth discovery; confirm with /mcp auth after adding the endpoint.',
   },
   {
+    client: 'GitHub Copilot (VS Code)',
+    path: 'Remote MCP server in mcp.json',
+    connection: `"url": "${MCP_URL}"`,
+    auth: 'Browser OAuth',
+    status: 'Protocol-compatible',
+    note: 'Requires VS Code 1.99+ and an enabled MCP policy on managed plans. Copilot cloud agent is excluded because it does not support OAuth-authenticated remote MCP servers.',
+  },
+  {
     client: 'Other MCP clients',
     path: 'Manual remote-server setup',
     connection: MCP_URL,
@@ -463,11 +471,11 @@ export function PluginsContent() {
               </h2>
               <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
                 A practical reference for teams comparing hosted MCP, plugins,
-                and local installers. Product paths were checked on August 24,
+                and local installers. Product paths were checked on August 27,
                 2026; plan availability and client policy can still change.
               </p>
               <p className="mt-3 text-sm font-medium text-foreground">
-                Maintained by Raunaq Naidu · Version 1.0 · Updated August 24, 2026
+                Maintained by Raunaq Naidu · Version 1.1 · Updated August 27, 2026
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -540,7 +548,7 @@ export function PluginsContent() {
               </p>
               <p className="text-xs">
                 Cite as: Raunaq Naidu, “HTML Docs Agent Compatibility Matrix
-                2026,” version 1.0, HTML Docs, August 24, 2026.
+                2026,” version 1.1, HTML Docs, August 27, 2026.
               </p>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
@@ -562,6 +570,14 @@ export function PluginsContent() {
                 className="text-accent hover:underline"
               >
                 ChatGPT app requirements
+              </a>
+              <a
+                href="https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline"
+              >
+                GitHub Copilot MCP docs
               </a>
             </div>
           </div>

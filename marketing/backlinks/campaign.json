@@ -51,7 +51,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-27",
       "next_action": "Glama listing is live and the required score badge was added in commit 7be5118; monitor maintainer review."
     },
     {
@@ -209,11 +209,11 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-27",
       "follow_up_on": "2026-08-31",
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
-      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. Checks through 2026-08-24 found issue 17 still open without comments or a maintainer request, so no duplicate reminder was posted."
+      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. Checks through 2026-08-27 found issue 17 still open without comments or a maintainer request, so no duplicate reminder was posted."
     },
     {
       "destination": "Agent Skill Exchange",
@@ -244,11 +244,11 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-25",
-      "follow_up_on": "2026-08-27",
+      "checked_at": "2026-08-27",
+      "follow_up_on": "2026-09-03",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; after merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
-      "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. The 2026-08-20 due check found the pull request still open and mergeable with no maintainer comments, reviews, or requested changes. No reminder was posted because there was no maintainer request and a duplicate follow-up would add no editorial value."
+      "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. The 2026-08-27 due check found the pull request still open and mergeable with no maintainer comments, reviews, or requested changes. No reminder was posted because there was no maintainer request and a duplicate follow-up would add no editorial value; the next quiet check is 2026-09-03."
     },
     {
       "destination": "MCP.Directory",
@@ -299,7 +299,7 @@
       "status": "closed",
       "type": "agent-skill-curated-catalog-pull-request",
       "submitted_at": "2026-08-25",
-      "checked_at": "2026-08-26",
+      "checked_at": "2026-08-27",
       "follow_up_on": "2026-08-28",
       "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/c4f0396a17f43211b5283ba72e0baccaceb20525",
       "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
@@ -361,11 +361,11 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-27",
       "follow_up_on": "2026-08-31",
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
-      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. Checks through 2026-08-24 found the issue still open without comments or a maintainer request, so no duplicate follow-up was posted."
+      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. Checks through 2026-08-27 found the issue still open without comments or a maintainer request, so no duplicate follow-up was posted."
     },
     {
       "name": "Smithery",
@@ -464,16 +464,16 @@
       "status": "live",
       "target": "https://www.html-docs.com/plugins",
       "published_at": "2026-08-24",
-      "verified_at": "2026-08-24",
-      "updated_at": "2026-08-24",
-      "version": "1.0",
+      "verified_at": "2026-08-27",
+      "updated_at": "2026-08-27",
+      "version": "1.1",
       "data_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the matrix and downloadable data only when they directly answer an editor or curator's cross-client compatibility question; update it when an official client path or availability requirement materially changes.",
-      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, and generic Streamable HTTP MCP clients. The page visibly identifies the author, date, version, methodology, and citation; distinguishes direct setup, installer-supported, plan-dependent, and protocol-compatible claims; links HTML Docs, Gemini CLI, and ChatGPT primary documentation; and publishes synchronized JSON, CSV, and BibTeX downloads. Gemini CLI compatibility is narrowly grounded in its official Streamable HTTP and automatic OAuth discovery documentation, while ChatGPT is explicitly marked plan- and workspace-policy-dependent."
+      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, GitHub Copilot in VS Code, and generic Streamable HTTP MCP clients. Version 1.1 adds a source-verified Copilot row grounded in GitHub's official MCP documentation: remote mcp.json setup, Streamable HTTP, browser OAuth, VS Code 1.99 or later, and the managed-plan policy caveat. It explicitly excludes Copilot cloud agent because GitHub documents that OAuth-authenticated remote MCP servers are unsupported there. The visible page, primary-source links, JSON, CSV, BibTeX, version, date, and citation are synchronized."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -808,11 +808,11 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-25",
-      "follow_up_on": "2026-08-27",
+      "checked_at": "2026-08-27",
+      "follow_up_on": "2026-09-03",
       "blocker": "none",
       "next_action": "Monitor maintainer review; if merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
-      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. Checks through 2026-08-24 found pull request 566 still open and mergeable with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted."
+      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. The 2026-08-27 due check found pull request 566 still open and mergeable with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted and the next quiet check moved to 2026-09-03."
     },
     {
       "name": "MCP.Directory",
@@ -852,7 +852,7 @@
       "status": "sent",
       "target": "https://www.html-docs.com/plugins#compatibility-matrix",
       "sent_at": "2026-08-25",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-27",
       "follow_up_on": "2026-09-01",
       "contact_email": "hello@doxbrix.com",
       "outreach_subject": "A missing artifact-review workflow in your 7-tool comparison",
@@ -884,7 +884,7 @@
       "status": "closed",
       "target": "https://www.html-docs.com/agents",
       "submitted_at": "2026-08-25",
-      "checked_at": "2026-08-26",
+      "checked_at": "2026-08-27",
       "follow_up_on": "2026-08-28",
       "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/c4f0396a17f43211b5283ba72e0baccaceb20525",
       "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
@@ -1070,7 +1070,7 @@
       "subject": "A missing artifact-review workflow in your 7-tool comparison",
       "status": "sent",
       "sent_at": "2026-08-25T09:02:10-07:00",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-27",
       "follow_up_on": "2026-09-01",
       "target": "https://www.html-docs.com/plugins#compatibility-matrix",
       "article_url": "https://www.doxbrix.com/blog/best-ai-documentation-tools",
@@ -1083,8 +1083,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-26T17:09:01-07:00",
-    "summary": "Verified one previously untracked earned editorial backlink during the scheduled current-mention audit: https://htmlcapsule.org/precedents#raunaq-bhutoria-html-docs-com returned HTTP 200 and links the text html-docs.com directly to https://html-docs.com/ without a nofollow attribute. The independent HTML Capsule entry describes HTML Docs as the live editing and collaboration layer for the agent-to-human publish, comment, revise, and iterate loop and discusses the API, MCP server, version history, and inline review workflow. The citation predates this run and is newly discovered by the campaign rather than newly published; it is separate from the still-outdated F22 research table and was not produced by payment, exchange, or a directory submission. Gmail contained no new maintainer or editor response, directory approval, rejection, campaign bounce, or doxbrix reply. Agentic Awesome Skills pull request 1254 remains closed and mergeable with no owner response after the docs-only repair request; no duplicate pull request or reminder was sent. Current exact-name, domain, repository, source-URL, and indexed-result searches otherwise found known placements and no new public profile requiring a duplicate submission. Newly verified backlink this run: HTML Capsule Current voices in HTML-for-AI. Pending contributions remain the repaired-but-closed Agentic Awesome Skills review request, issue 17, pull request 566, and the four earlier pull requests. Pending outreach remains doxbrix; the HTML Capsule F22 correction is still awaiting a reply or source update and will receive no further follow-up. The next best action is to check BehiSecc pull request 566 on 2026-08-27 and respond only if a maintainer requests a change; otherwise monitor Agentic Awesome Skills through 2026-08-28 and doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-27T09:01:16-07:00",
+    "summary": "Improved the HTML Docs Agent Compatibility Matrix as the single highest-value non-duplicate action. Version 1.1 adds a GitHub Copilot in VS Code row grounded in GitHub's official MCP documentation: remote mcp.json configuration, Streamable HTTP, browser OAuth, VS Code 1.99 or later, and the managed-plan policy caveat. The row explicitly excludes Copilot cloud agent because GitHub documents that OAuth-authenticated remote MCP servers are unsupported there. The visible matrix, JSON, CSV, BibTeX, primary-source links, date, version, and citation were updated together. Gmail contained no new maintainer or editor reply, directory approval, rejection, campaign bounce, or doxbrix response. The 2026-08-27 due check found BehiSecc pull request 566 still open and mergeable with no comments, reviews, or requested changes, so no reminder was posted and its next quiet check moved to 2026-09-03. Agentic Awesome Skills pull request 1254 remains closed and mergeable without an owner response to the docs-only repair. Pull requests 11189 and 384 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; pull request 119 remains open with mergeability unknown; issue 17 remains open without comments. Current mention searches found one public GitHub fork reproducing the already logged TensorBlock entry, but it is the same referring domain and copied source, so it was not counted as a new placement. Newly live backlinks this run: none. Pending submissions remain issue 17, pull request 566, and pull requests 11189, 384, 67, and 119; the Agentic Awesome Skills repair remains closed pending an owner decision. Pending outreach remains doxbrix. The next best action is to respond immediately if a maintainer or editor replies; otherwise perform the final Agentic Awesome Skills decision check on 2026-08-28 and close it without a duplicate submission if the owner remains silent."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
