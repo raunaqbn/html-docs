@@ -308,6 +308,20 @@
       "blocker": "The owner closed pull request 1254 because the protected external-fork gate rejected executable shell files, agents/openai.yaml, and references/NOTICE. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes every rejected path and mode; only the owner can reopen the closed review.",
       "next_action": "Await the owner's response to the docs-only repair through 2026-08-28. Do not open a duplicate pull request; if reopened, monitor the exact repaired head and address any remaining canonical-content review, and if declined, close the prospect.",
       "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The remaining skill declares exact community provenance, author, MIT license, critical operational risk, direct HTML Docs links, publication-consent and credential safeguards, and Codex assistance. No account purchase, CAPTCHA, payment, link exchange, OAuth grant, mass outreach, or new permission was involved."
+    },
+    {
+      "destination": "HTML Capsule — Current voices in HTML-for-AI",
+      "url": "https://htmlcapsule.org/precedents#raunaq-bhutoria-html-docs-com",
+      "target": "https://html-docs.com/",
+      "status": "live",
+      "type": "earned-editorial-citation",
+      "discovered_at": "2026-08-26",
+      "checked_at": "2026-08-26",
+      "verified_at": "2026-08-26",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Monitor the public citation and referral traffic; do not request another link unless HTML Capsule asks for updated source material.",
+      "notes": "Discovered during the scheduled current-mention audit. The public HTML Capsule precedents page returned HTTP 200 and contains a direct followed link from the text html-docs.com to https://html-docs.com/ with no nofollow attribute. The surrounding independent editorial entry describes HTML Docs as the live editing and collaboration layer for an agent-to-human review loop, including publishing, inline comments, agent revisions, MCP, API, and version history. The linked citation predates this discovery and is separate from the still-outdated F22 research table; it was not produced by a directory submission, payment, link exchange, or this campaign's August source-correction email."
     }
   ],
   "prospects": [
@@ -469,6 +483,7 @@
       "status": "follow-up-sent",
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "followed_up_at": "2026-08-11",
+      "checked_at": "2026-08-26",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Await Luke's reply or an F22 source update; do not send another follow-up unless he responds.",
@@ -967,6 +982,7 @@
       "status": "followed-up",
       "sent_at": "2026-08-04",
       "followed_up_at": "2026-08-11",
+      "checked_at": "2026-08-26",
       "follow_up_on": null,
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "article_url": "https://htmlcapsule.org/research#f22-independent-convergence-on-the-live-editing-layer-html-docs--workplane",
@@ -1067,8 +1083,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-26T09:02:59-07:00",
-    "summary": "Responded to the owner of Agentic Awesome Skills after they closed pull request 1254 for protected external-fork policy violations. The owner specifically rejected the executable shell files, agents/openai.yaml, and references/NOTICE and requested canonical docs-only content. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes all four rejected files and modes, leaving SKILL.md plus 13 regular-mode Markdown references; wrapper invocations now use the published @html-docs/html-video CLI directly. Contributor validation, reference validation, documentation security scanning, and git diff checks passed. The PR body was updated and one concise response at https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5432067283 asked the owner to reopen the same PR if the docs-only repair satisfies the gate, explicitly avoiding a duplicate submission. The PR remains closed pending that owner decision. Gmail contained this maintainer closure but no editorial reply, directory approval, rejection, or campaign bounce. The final scheduled MCP.Directory server check found no email decision or public profile two days after submission; https://mcp.directory/servers/html-docs still returned HTTP 404, so the server submission is closed as stale without resubmission. Pull requests 384 and 566 remain open and mergeable without a maintainer request; pull requests 11189 and 119 remain open with mergeability temporarily unknown and no new maintainer comment; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, package, source-URL, and indexed-result searches found only known placements such as mcpservers.org, Glama, agentscli, and Clauday, so no duplicate submission was made. Newly live backlink this run: none. Pending contributions are the repaired-but-closed Agentic Awesome Skills review request, issue 17, pull request 566, and the four earlier pull requests; both MCP.Directory submissions are now stale. Pending outreach remains doxbrix, and no actionable editorial reply arrived. The next best action is to respond immediately if the Agentic Awesome Skills owner reopens or requests another change; otherwise monitor that repair through 2026-08-28 and check doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-26T17:09:01-07:00",
+    "summary": "Verified one previously untracked earned editorial backlink during the scheduled current-mention audit: https://htmlcapsule.org/precedents#raunaq-bhutoria-html-docs-com returned HTTP 200 and links the text html-docs.com directly to https://html-docs.com/ without a nofollow attribute. The independent HTML Capsule entry describes HTML Docs as the live editing and collaboration layer for the agent-to-human publish, comment, revise, and iterate loop and discusses the API, MCP server, version history, and inline review workflow. The citation predates this run and is newly discovered by the campaign rather than newly published; it is separate from the still-outdated F22 research table and was not produced by payment, exchange, or a directory submission. Gmail contained no new maintainer or editor response, directory approval, rejection, campaign bounce, or doxbrix reply. Agentic Awesome Skills pull request 1254 remains closed and mergeable with no owner response after the docs-only repair request; no duplicate pull request or reminder was sent. Current exact-name, domain, repository, source-URL, and indexed-result searches otherwise found known placements and no new public profile requiring a duplicate submission. Newly verified backlink this run: HTML Capsule Current voices in HTML-for-AI. Pending contributions remain the repaired-but-closed Agentic Awesome Skills review request, issue 17, pull request 566, and the four earlier pull requests. Pending outreach remains doxbrix; the HTML Capsule F22 correction is still awaiting a reply or source update and will receive no further follow-up. The next best action is to check BehiSecc pull request 566 on 2026-08-27 and respond only if a maintainer requests a change; otherwise monitor Agentic Awesome Skills through 2026-08-28 and doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
