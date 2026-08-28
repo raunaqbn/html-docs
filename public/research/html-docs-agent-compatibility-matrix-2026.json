@@ -1,12 +1,14 @@
 {
   "name": "HTML Docs Agent Compatibility Matrix 2026",
-  "version": "1.2",
+  "version": "1.3",
   "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-24",
   "date_modified": "2026-08-28",
-  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.2, HTML Docs, August 28, 2026.",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.3, HTML Docs, August 28, 2026.",
+  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.3, August 28, 2026.",
+  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.3, August 28, 2026.",
   "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
   "sources": [
     "https://www.html-docs.com/developers#mcp-server",

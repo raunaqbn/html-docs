@@ -35,6 +35,10 @@ const COMPATIBILITY_DATA_URL =
   '/research/html-docs-agent-compatibility-matrix-2026.json'
 const COMPATIBILITY_BIBTEX_URL =
   '/research/html-docs-agent-compatibility-matrix-2026.bib'
+const COMPATIBILITY_MARKDOWN_CITATION =
+  '[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.3, August 28, 2026.'
+const COMPATIBILITY_HTML_CITATION =
+  '<a href="https://www.html-docs.com/plugins#compatibility-matrix">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.3, August 28, 2026.'
 
 const COMPATIBILITY_ROWS = [
   {
@@ -129,7 +133,15 @@ async function copyText(value: string) {
   }
 }
 
-function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+function CopyButton({
+  value,
+  label = 'Copy',
+  tone = 'dark',
+}: {
+  value: string
+  label?: string
+  tone?: 'dark' | 'light'
+}) {
   const [copied, setCopied] = useState(false)
 
   return (
@@ -141,7 +153,11 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
           window.setTimeout(() => setCopied(false), 1_800)
         }
       }}
-      className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 text-xs font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+      className={`inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal ${
+        tone === 'light'
+          ? 'border-border bg-background text-foreground hover:bg-muted'
+          : 'border-white/15 bg-white/5 text-white hover:bg-white/10'
+      }`}
       aria-live="polite"
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -483,7 +499,7 @@ export function PluginsContent() {
                 2026; plan availability and client policy can still change.
               </p>
               <p className="mt-3 text-sm font-medium text-foreground">
-                Maintained by Raunaq Naidu · Version 1.2 · Updated August 28, 2026
+                Maintained by Raunaq Naidu · Version 1.3 · Updated August 28, 2026
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -556,8 +572,20 @@ export function PluginsContent() {
               </p>
               <p className="text-xs">
                 Cite as: Raunaq Naidu, “HTML Docs Agent Compatibility Matrix
-                2026,” version 1.2, HTML Docs, August 28, 2026.
+                2026,” version 1.3, HTML Docs, August 28, 2026.
               </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <CopyButton
+                  value={COMPATIBILITY_MARKDOWN_CITATION}
+                  label="Copy Markdown citation"
+                  tone="light"
+                />
+                <CopyButton
+                  value={COMPATIBILITY_HTML_CITATION}
+                  label="Copy HTML citation"
+                  tone="light"
+                />
+              </div>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
               <Link href="/developers#mcp-server" className="text-accent hover:underline">
