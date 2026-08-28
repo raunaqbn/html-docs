@@ -94,6 +94,14 @@ const COMPATIBILITY_ROWS = [
     note: 'Requires VS Code 1.99+ and an enabled MCP policy on managed plans. Copilot cloud agent is excluded because it does not support OAuth-authenticated remote MCP servers.',
   },
   {
+    client: 'Devin Desktop (legacy Cascade)',
+    path: 'Remote HTTP in mcp_config.json',
+    connection: `"serverUrl": "${MCP_URL}"`,
+    auth: 'Browser OAuth',
+    status: 'Protocol-compatible',
+    note: 'Official docs cover Streamable HTTP and OAuth; team policy can disable or allowlist MCP. This config applies to legacy Cascade, not the default Devin Local Agent.',
+  },
+  {
     client: 'Other MCP clients',
     path: 'Manual remote-server setup',
     connection: MCP_URL,
@@ -471,11 +479,11 @@ export function PluginsContent() {
               </h2>
               <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
                 A practical reference for teams comparing hosted MCP, plugins,
-                and local installers. Product paths were checked on August 27,
+                and local installers. Product paths were checked on August 28,
                 2026; plan availability and client policy can still change.
               </p>
               <p className="mt-3 text-sm font-medium text-foreground">
-                Maintained by Raunaq Naidu · Version 1.1 · Updated August 27, 2026
+                Maintained by Raunaq Naidu · Version 1.2 · Updated August 28, 2026
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -548,7 +556,7 @@ export function PluginsContent() {
               </p>
               <p className="text-xs">
                 Cite as: Raunaq Naidu, “HTML Docs Agent Compatibility Matrix
-                2026,” version 1.1, HTML Docs, August 27, 2026.
+                2026,” version 1.2, HTML Docs, August 28, 2026.
               </p>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
@@ -578,6 +586,14 @@ export function PluginsContent() {
                 className="text-accent hover:underline"
               >
                 GitHub Copilot MCP docs
+              </a>
+              <a
+                href="https://docs.devin.ai/desktop/cascade/mcp"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:underline"
+              >
+                Devin Desktop MCP docs
               </a>
             </div>
           </div>

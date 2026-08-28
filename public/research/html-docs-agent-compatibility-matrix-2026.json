@@ -1,12 +1,12 @@
 {
   "name": "HTML Docs Agent Compatibility Matrix 2026",
-  "version": "1.1",
+  "version": "1.2",
   "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-24",
-  "date_modified": "2026-08-27",
-  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.1, HTML Docs, August 27, 2026.",
+  "date_modified": "2026-08-28",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.2, HTML Docs, August 28, 2026.",
   "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
   "sources": [
     "https://www.html-docs.com/developers#mcp-server",
@@ -14,7 +14,8 @@
     "https://www.npmjs.com/package/@html-docs/cli",
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
     "https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt",
-    "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode"
+    "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode",
+    "https://docs.devin.ai/desktop/cascade/mcp"
   ],
   "clients": [
     {
@@ -79,6 +80,15 @@
       "authentication": "Browser OAuth",
       "support_level": "protocol-compatible",
       "note": "Requires VS Code 1.99+ and an enabled MCP policy on managed plans. Copilot cloud agent is excluded because it does not support OAuth-authenticated remote MCP servers."
+    },
+    {
+      "client": "Devin Desktop (legacy Cascade)",
+      "recommended_path": "Remote HTTP in mcp_config.json",
+      "connection": "\"serverUrl\": \"https://www.html-docs.com/mcp\"",
+      "transport": "Streamable HTTP",
+      "authentication": "Browser OAuth",
+      "support_level": "protocol-compatible",
+      "note": "Official docs cover Streamable HTTP and OAuth; team policy can disable or allowlist MCP. This config applies to legacy Cascade, not the default Devin Local Agent."
     },
     {
       "client": "Other MCP clients",

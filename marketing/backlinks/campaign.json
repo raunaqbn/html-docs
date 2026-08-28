@@ -299,15 +299,16 @@
       "status": "closed",
       "type": "agent-skill-curated-catalog-pull-request",
       "submitted_at": "2026-08-25",
-      "checked_at": "2026-08-27",
-      "follow_up_on": "2026-08-28",
+      "checked_at": "2026-08-28",
+      "closed_at": "2026-08-28",
+      "follow_up_on": null,
       "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/c4f0396a17f43211b5283ba72e0baccaceb20525",
       "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
       "maintainer_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5427655330",
       "response_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5432067283",
-      "blocker": "The owner closed pull request 1254 because the protected external-fork gate rejected executable shell files, agents/openai.yaml, and references/NOTICE. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes every rejected path and mode; only the owner can reopen the closed review.",
-      "next_action": "Await the owner's response to the docs-only repair through 2026-08-28. Do not open a duplicate pull request; if reopened, monitor the exact repaired head and address any remaining canonical-content review, and if declined, close the prospect.",
-      "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The remaining skill declares exact community provenance, author, MIT license, critical operational risk, direct HTML Docs links, publication-consent and credential safeguards, and Codex assistance. No account purchase, CAPTCHA, payment, link exchange, OAuth grant, mass outreach, or new permission was involved."
+      "blocker": "The owner closed pull request 1254 under the protected external-fork policy and did not respond by the final 2026-08-28 check after exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 reduced the branch to docs-only content. Only the owner can reopen the review.",
+      "next_action": "Keep closed and do not open a duplicate pull request. Reopen this ledger item only if the owner responds in pull request 1254 or explicitly invites a fresh submission.",
+      "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The final 2026-08-28 check found the pull request still closed and mergeable with no owner response, so the campaign closed this path without another comment or duplicate PR. The remaining skill declares exact community provenance, author, MIT license, critical operational risk, direct HTML Docs links, publication-consent and credential safeguards, and Codex assistance. No account purchase, CAPTCHA, payment, link exchange, OAuth grant, mass outreach, or new permission was involved."
     },
     {
       "destination": "HTML Capsule — Current voices in HTML-for-AI",
@@ -464,16 +465,16 @@
       "status": "live",
       "target": "https://www.html-docs.com/plugins",
       "published_at": "2026-08-24",
-      "verified_at": "2026-08-27",
-      "updated_at": "2026-08-27",
-      "version": "1.1",
+      "verified_at": "2026-08-28",
+      "updated_at": "2026-08-28",
+      "version": "1.2",
       "data_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the matrix and downloadable data only when they directly answer an editor or curator's cross-client compatibility question; update it when an official client path or availability requirement materially changes.",
-      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, GitHub Copilot in VS Code, and generic Streamable HTTP MCP clients. Version 1.1 adds a source-verified Copilot row grounded in GitHub's official MCP documentation: remote mcp.json setup, Streamable HTTP, browser OAuth, VS Code 1.99 or later, and the managed-plan policy caveat. It explicitly excludes Copilot cloud agent because GitHub documents that OAuth-authenticated remote MCP servers are unsupported there. The visible page, primary-source links, JSON, CSV, BibTeX, version, date, and citation are synchronized."
+      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, GitHub Copilot in VS Code, Devin Desktop's legacy Cascade agent, and generic Streamable HTTP MCP clients. Version 1.2 adds a source-verified Devin Desktop row grounded in the current official documentation for Streamable HTTP, OAuth, mcp_config.json, and team policy. The row explicitly states that this configuration applies to legacy Cascade rather than the default Devin Local Agent. The visible page, primary-source links, JSON, CSV, BibTeX, version, date, and citation are synchronized."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -884,15 +885,16 @@
       "status": "closed",
       "target": "https://www.html-docs.com/agents",
       "submitted_at": "2026-08-25",
-      "checked_at": "2026-08-27",
-      "follow_up_on": "2026-08-28",
+      "checked_at": "2026-08-28",
+      "closed_at": "2026-08-28",
+      "follow_up_on": null,
       "submission_commit_url": "https://github.com/raunaqbn/agentic-awesome-skills/commit/c4f0396a17f43211b5283ba72e0baccaceb20525",
       "public_source_url": "https://github.com/raunaqbn/agentic-awesome-skills/tree/add-html-docs-skill/skills/html-docs",
       "maintainer_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5427655330",
       "response_comment_url": "https://github.com/sickn33/agentic-awesome-skills/pull/1254#issuecomment-5432067283",
-      "blocker": "The owner closed pull request 1254 because the protected external-fork gate rejected executable shell files, agents/openai.yaml, and references/NOTICE. Exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 removes every rejected path and mode; only the owner can reopen the closed review.",
-      "next_action": "Await the owner's response to the docs-only repair through 2026-08-28. Do not open a duplicate pull request; if reopened, monitor the exact repaired head and address any remaining canonical-content review, and if declined, close the prospect.",
-      "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The remaining skill declares exact provenance, MIT license, critical risk classification, direct HTML Docs links, explicit publication consent and credential safeguards, and agent-assistance disclosure. No payment, reciprocal link, account purchase, CAPTCHA, OAuth grant, or new permission was required."
+      "blocker": "The owner closed pull request 1254 under the protected external-fork policy and did not respond by the final 2026-08-28 check after exact repair commit c4f0396a17f43211b5283ba72e0baccaceb20525 reduced the branch to docs-only content. Only the owner can reopen the review.",
+      "next_action": "Keep closed and do not open a duplicate pull request. Reopen this prospect only if the owner responds in pull request 1254 or explicitly invites a fresh submission.",
+      "notes": "The owner closed pull request 1254 on 2026-08-26 with a precise protected-fork policy explanation and invited a docs-only future contribution. The same branch was immediately reduced to 14 regular-mode documentation files: SKILL.md plus 13 Markdown references. Both executable shell files, agents/openai.yaml, and references/NOTICE were removed; wrapper commands were replaced with direct published @html-docs/html-video CLI examples. Validation, reference validation, documentation security scanning, and git diff checks passed on repair head c4f0396a17f43211b5283ba72e0baccaceb20525. The pull-request body was updated and one concise response asked the owner to reopen the same PR if the repair now satisfies the gate, explicitly avoiding a duplicate submission. The final 2026-08-28 check found the review still closed and mergeable with no owner response, so the prospect was closed without another comment or duplicate PR. The remaining skill declares exact provenance, MIT license, critical risk classification, direct HTML Docs links, explicit publication consent and credential safeguards, and agent-assistance disclosure. No payment, reciprocal link, account purchase, CAPTCHA, OAuth grant, or new permission was required."
     },
     {
       "name": "Tella — The 12 Best Claude Code Skills in 2026",
@@ -902,7 +904,8 @@
       "status": "sent",
       "target": "https://www.html-docs.com/agents",
       "sent_at": "2026-08-27T16:24:13-07:00",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-28",
+      "auto_replied_at": "2026-08-27T16:24:30-07:00",
       "follow_up_on": "2026-09-03",
       "contact_email": "hello@tella.com",
       "outreach_subject": "A source-to-published-artifact skill for your 12-skill list",
@@ -911,7 +914,7 @@
       "gmail_message_id": "1a04589cb54ff001",
       "blocker": "none",
       "next_action": "Await Johnny's editorial reply or a published HTML Docs entry; on 2026-09-03, check the article and Gmail once and send at most one evidence-led follow-up only if it adds editorial value.",
-      "notes": "Johnny's 2026-08-02 roundup explicitly separates general-purpose, video-editing, and asset/publishing skills, explains the difference between skills and MCP servers, identifies its selection criteria as usefulness, documentation quality, and active maintenance, and discloses Tella's relationship to six listed skills. The live article contained no HTML Docs or html-docs match. Repository, campaign-ledger, Gmail, exact-name, and domain checks found no prior Tella pitch or placement. One personalized plain-text email positioned HTML Docs as the adjacent source-to-published-artifact workflow rather than a recording editor or YouTube uploader; supplied the exact skills CLI install command, a private-until-review test prompt, the canonical source repository and agent guide, and requested neither paid placement nor an affiliate arrangement. Tella's official Contact page publishes hello@tella.com for general inquiries."
+      "notes": "Johnny's 2026-08-02 roundup explicitly separates general-purpose, video-editing, and asset/publishing skills, explains the difference between skills and MCP servers, identifies its selection criteria as usefulness, documentation quality, and active maintenance, and discloses Tella's relationship to six listed skills. The live article contained no HTML Docs or html-docs match. Repository, campaign-ledger, Gmail, exact-name, and domain checks found no prior Tella pitch or placement. One personalized plain-text email positioned HTML Docs as the adjacent source-to-published-artifact workflow rather than a recording editor or YouTube uploader; supplied the exact skills CLI install command, a private-until-review test prompt, the canonical source repository and agent guide, and requested neither paid placement nor an affiliate arrangement. Tella's official Contact page publishes hello@tella.com for general inquiries. An automated receipt arrived immediately, states support hours are Monday through Friday and an expected 2–3 business-day response time, and is not counted as an editorial reply."
     }
   ],
   "outreach": [
@@ -1107,7 +1110,8 @@
       "subject": "A source-to-published-artifact skill for your 12-skill list",
       "status": "sent",
       "sent_at": "2026-08-27T16:24:13-07:00",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-28",
+      "auto_replied_at": "2026-08-27T16:24:30-07:00",
       "follow_up_on": "2026-09-03",
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://www.tella.com/blog/best-claude-code-skills",
@@ -1116,12 +1120,12 @@
       "gmail_message_id": "1a04589cb54ff001",
       "blocker": "none",
       "next_action": "Await Johnny's editorial reply or a published HTML Docs entry; on 2026-09-03, check the live article and this Gmail thread once, then send at most one evidence-led follow-up only if it adds editorial value.",
-      "notes": "Sent one personalized plain-text pitch to the general address published on Tella's official Contact page. The email referenced Johnny's 2026-08-02 twelve-skill roundup, its general/video/asset-and-publishing structure, and its explicit skill-versus-MCP explanation. It described the missing source-to-designed-HTML-document plus deterministic narrated-explainer workflow, clarified that HTML Docs is not a recording editor or YouTube uploader, supplied the exact skills CLI installation command and a private-until-review test prompt, linked the canonical public source and agent guide, and explicitly requested neither paid placement nor an affiliate arrangement."
+      "notes": "Sent one personalized plain-text pitch to the general address published on Tella's official Contact page. The email referenced Johnny's 2026-08-02 twelve-skill roundup, its general/video/asset-and-publishing structure, and its explicit skill-versus-MCP explanation. It described the missing source-to-designed-HTML-document plus deterministic narrated-explainer workflow, clarified that HTML Docs is not a recording editor or YouTube uploader, supplied the exact skills CLI installation command and a private-until-review test prompt, linked the canonical public source and agent guide, and explicitly requested neither paid placement nor an affiliate arrangement. Tella returned an automated receipt with a 2–3 business-day response expectation; this is recorded separately and is not treated as an editorial reply."
     }
   ],
   "last_run": {
-    "at": "2026-08-27T16:24:13-07:00",
-    "summary": "Sent one personalized editorial pitch to Johnny at Tella as the single highest-value non-duplicate action. Tella's 2026-08-02 article, The 12 Best Claude Code Skills in 2026, explicitly covers general-purpose, video-editing, and asset/publishing skills, explains skills versus MCP, discloses Tella's relationship to listed projects, and contained no HTML Docs or html-docs match. The email to hello@tella.com, an address published on Tella's official Contact page, used subject 'A source-to-published-artifact skill for your 12-skill list'. It positioned HTML Docs as the adjacent source-to-designed-HTML-document plus deterministic narrated-explainer workflow rather than a recording editor or YouTube uploader, supplied the exact skills CLI command and a private-until-review test prompt, linked the canonical repository and agent guide, and requested neither paid placement nor an affiliate arrangement. Gmail and the campaign ledger contained no earlier Tella message or duplicate. Gmail otherwise contained no new maintainer or editor reply, directory approval, rejection, campaign bounce, or doxbrix response. Pull requests 11189, 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Agentic Awesome Skills pull request 1254 remains closed and mergeable without an owner response to the docs-only repair. Current mention searches found only the previously identified GitHub fork reproducing the already logged TensorBlock entry, so it was not counted as a new placement. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 11189, 384, 67, 119, and 566; the Agentic repair remains closed pending an owner decision. Pending outreach now includes doxbrix and Tella. The next best action is to respond immediately if an editor or maintainer replies; otherwise perform the final Agentic Awesome Skills decision check on 2026-08-28 and close it without a duplicate submission if the owner remains silent."
+    "at": "2026-08-28T09:21:07-07:00",
+    "summary": "Improved the HTML Docs Agent Compatibility Matrix as the single highest-value non-duplicate action. Version 1.2 adds a source-verified Devin Desktop legacy Cascade row grounded in the current official documentation: remote HTTP through mcp_config.json, Streamable HTTP transport, browser OAuth, and team allowlist policy. The row explicitly warns that this configuration applies to legacy Cascade rather than the default Devin Local Agent. The visible matrix, JSON, CSV, BibTeX, official source link, date, version, and citation were updated together. Gmail contained no new human editor or maintainer reply, directory approval, rejection, or campaign bounce. Tella sent an automated receipt stating Monday–Friday support hours and an expected 2–3 business-day response; it is recorded but not counted as an editorial response. The final 2026-08-28 Agentic Awesome Skills check found pull request 1254 still closed and mergeable with no owner response after the exact docs-only repair, so its follow-up was cleared and the path closed without another comment or duplicate pull request. Pull requests 11189, 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found no new non-duplicate public placement. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 11189, 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
