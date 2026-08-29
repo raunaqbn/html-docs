@@ -36,9 +36,59 @@ const COMPATIBILITY_DATA_URL =
 const COMPATIBILITY_BIBTEX_URL =
   '/research/html-docs-agent-compatibility-matrix-2026.bib'
 const COMPATIBILITY_MARKDOWN_CITATION =
-  '[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.3, August 28, 2026.'
+  '[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.4, August 29, 2026.'
 const COMPATIBILITY_HTML_CITATION =
-  '<a href="https://www.html-docs.com/plugins#compatibility-matrix">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.3, August 28, 2026.'
+  '<a href="https://www.html-docs.com/plugins#compatibility-matrix">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.4, August 29, 2026.'
+const COMPATIBILITY_DATASET_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  '@id': 'https://www.html-docs.com/plugins#compatibility-matrix',
+  name: 'HTML Docs Agent Compatibility Matrix 2026',
+  description:
+    'Verified installation and compatibility paths for connecting HTML Docs to major AI clients through hosted MCP, plugins, and local installers.',
+  url: 'https://www.html-docs.com/plugins#compatibility-matrix',
+  creator: {
+    '@type': 'Person',
+    name: 'Raunaq Naidu',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'HTML Docs',
+    url: 'https://www.html-docs.com/',
+  },
+  datePublished: '2026-08-24',
+  dateModified: '2026-08-29',
+  version: '1.4',
+  isAccessibleForFree: true,
+  keywords: [
+    'MCP compatibility',
+    'AI agent publishing',
+    'Claude MCP',
+    'ChatGPT MCP',
+    'Codex MCP',
+    'Cursor MCP',
+  ],
+  distribution: [
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/json',
+      contentUrl:
+        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json',
+    },
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'text/csv',
+      contentUrl:
+        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv',
+    },
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'application/x-bibtex',
+      contentUrl:
+        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib',
+    },
+  ],
+}
 
 const COMPATIBILITY_ROWS = [
   {
@@ -204,6 +254,13 @@ const CAPABILITIES = [
 export function PluginsContent() {
   return (
     <main className="min-h-screen overflow-x-clip bg-background">
+      <script
+        id="compatibility-matrix-dataset"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(COMPATIBILITY_DATASET_JSON_LD),
+        }}
+      />
       {/*
         THESIS: HTML Docs is the handoff layer between AI output and durable company knowledge; this page refuses a generic integrations grid.
         OWN-WORLD: Warm paper, editorial ink, citron actions, ruled installation sheets, and one dark connection console.
@@ -495,11 +552,11 @@ export function PluginsContent() {
               </h2>
               <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
                 A practical reference for teams comparing hosted MCP, plugins,
-                and local installers. Product paths were checked on August 28,
+                and local installers. Product paths were checked on August 29,
                 2026; plan availability and client policy can still change.
               </p>
               <p className="mt-3 text-sm font-medium text-foreground">
-                Maintained by Raunaq Naidu · Version 1.3 · Updated August 28, 2026
+                Maintained by Raunaq Naidu · Version 1.4 · Updated August 29, 2026
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -572,7 +629,7 @@ export function PluginsContent() {
               </p>
               <p className="text-xs">
                 Cite as: Raunaq Naidu, “HTML Docs Agent Compatibility Matrix
-                2026,” version 1.3, HTML Docs, August 28, 2026.
+                2026,” version 1.4, HTML Docs, August 29, 2026.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <CopyButton

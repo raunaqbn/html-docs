@@ -465,16 +465,16 @@
       "status": "live",
       "target": "https://www.html-docs.com/plugins",
       "published_at": "2026-08-24",
-      "verified_at": "2026-08-28",
-      "updated_at": "2026-08-28",
-      "version": "1.3",
+      "verified_at": "2026-08-29",
+      "updated_at": "2026-08-29",
+      "version": "1.4",
       "data_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the matrix, downloadable data, and ready-to-paste citations only when they directly answer an editor or curator's cross-client compatibility question; update it when an official client path or availability requirement materially changes.",
-      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, GitHub Copilot in VS Code, Devin Desktop's legacy Cascade agent, and generic Streamable HTTP MCP clients. Version 1.2 added a source-verified Devin Desktop row grounded in the current official documentation for Streamable HTTP, OAuth, mcp_config.json, and team policy. Version 1.3 adds one-click Markdown and HTML citation snippets to reduce the work required for an editor or curator to reference the asset, and exposes both formats in the downloadable JSON. The visible page, primary-source links, JSON, CSV, BibTeX, version, date, and citation are synchronized."
+      "next_action": "Use the matrix, downloadable data, ready-to-paste citations, and canonical Dataset metadata only when they directly answer an editor or curator's cross-client compatibility question; update it when an official client path or availability requirement materially changes.",
+      "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, GitHub Copilot in VS Code, Devin Desktop's legacy Cascade agent, and generic Streamable HTTP MCP clients. Version 1.2 added a source-verified Devin Desktop row grounded in the current official documentation for Streamable HTTP, OAuth, mcp_config.json, and team policy. Version 1.3 added one-click Markdown and HTML citation snippets. Version 1.4 adds schema.org Dataset metadata with the canonical asset URL, author, publisher, version, dates, keywords, free-access signal, and JSON, CSV, and BibTeX distributions so search engines and research tools can discover the citation surface without inferring it from page copy. The visible page, primary-source links, JSON, CSV, BibTeX, version, date, and citation are synchronized."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -767,8 +767,12 @@
       "url": "https://devhunt.org/",
       "channel": "developer-launch",
       "priority": 2,
-      "status": "research",
-      "target": "https://www.html-docs.com/developers"
+      "status": "blocked-no-submission-path",
+      "target": "https://www.html-docs.com/developers",
+      "checked_at": "2026-08-29",
+      "follow_up_on": null,
+      "blocker": "The live homepage returns HTTP 200, but the expected /submit and /new routes resolve through the generic dynamic user-profile path and expose no current moderated product-submission workflow, requirements, or contact route. No form data was transmitted.",
+      "next_action": "Do not invent a route or create an account. Reopen only if DevHunt publishes a documented, free, moderated submission workflow."
     },
     {
       "name": "Peerlist Projects",
@@ -1124,8 +1128,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-28T16:21:40-07:00",
-    "summary": "Improved the HTML Docs Agent Compatibility Matrix as the single highest-value non-duplicate action. Version 1.3 adds ready-to-paste Markdown and HTML citations with one-click copy controls, and includes both citation formats in the downloadable JSON so editors and curators can reference the asset without reconstructing its title, canonical URL, author, publisher, version, or date. Gmail contained no new human editor or maintainer reply, directory approval, rejection, or campaign bounce after the morning run. Pull requests 11189, 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found two recent GitHub forks that copied the already-known appcypher submission branch, plus the existing HTML Capsule and MCP-directory mentions; these are duplicates or the same referring domain and are not counted as new placements. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 11189, 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-29T10:54:50-07:00",
+    "summary": "Improved the HTML Docs Agent Compatibility Matrix as the single highest-value non-duplicate action. Version 1.4 adds schema.org Dataset metadata with the canonical URL, author, publisher, version, publication and modification dates, relevant keywords, free-access status, and the JSON, CSV, and BibTeX distributions so search engines and research tools can discover and attribute the asset reliably. Gmail contained no new human editor or maintainer reply, directory approval, rejection, or campaign bounce after the prior run. Pull requests 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; pull request 11189 remains open with GitHub reporting mergeability as temporarily unknown and no new comment; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found only the two duplicate GitHub forks of the known appcypher branch plus existing HTML Capsule and MCP-directory mentions, so no new placement was counted. DevHunt was qualified before acting: its homepage returns HTTP 200, but /submit and /new resolve through a generic profile route with no documented moderated submission workflow, so it was marked blocked without transmitting data or creating an account. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 11189, 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
