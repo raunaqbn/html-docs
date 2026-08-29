@@ -48,11 +48,18 @@
       "destination": "punkpeye/awesome-mcp-servers",
       "url": "https://github.com/punkpeye/awesome-mcp-servers/pull/11189",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "open",
+      "status": "closed-unmet-requirements",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-27",
-      "next_action": "Glama listing is live and the required score badge was added in commit 7be5118; monitor maintainer review."
+      "checked_at": "2026-08-29",
+      "closed_at": "2026-08-29",
+      "follow_up_on": null,
+      "maintainer_comment_url": "https://github.com/punkpeye/awesome-mcp-servers/pull/11189#issuecomment-5464676651",
+      "response_comment_url": "https://github.com/punkpeye/awesome-mcp-servers/pull/11189#issuecomment-5465386877",
+      "glama_score_url": "https://glama.ai/mcp/servers/raunaqbn/html-docs-skill/score",
+      "blocker": "The maintainer closed pull request 11189 after 30 days because the Glama server is not claimed and its quality score has not been evaluated. Glama requires a claimed server plus a deployed Glama release before it can evaluate server coherence and tool-definition quality; claiming requires a new GitHub authentication permission, which this campaign will not grant.",
+      "next_action": "Keep closed and do not open a duplicate pull request. Reopen this path only after a separately authorized product-release workflow claims the Glama server and produces a passing evaluated quality score.",
+      "notes": "The Glama listing and required score badge were already present, but the live 2026-08-29 score page reported no Glama release, author not verified, and quality not tested. One concise response acknowledged the unmet gate, confirmed that no replacement pull request will be opened prematurely, and required no action from the maintainer."
     },
     {
       "destination": "heilcheng/awesome-agent-skills",
@@ -1128,8 +1135,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-29T10:54:50-07:00",
-    "summary": "Improved the HTML Docs Agent Compatibility Matrix as the single highest-value non-duplicate action. Version 1.4 adds schema.org Dataset metadata with the canonical URL, author, publisher, version, publication and modification dates, relevant keywords, free-access status, and the JSON, CSV, and BibTeX distributions so search engines and research tools can discover and attribute the asset reliably. Gmail contained no new human editor or maintainer reply, directory approval, rejection, or campaign bounce after the prior run. Pull requests 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; pull request 11189 remains open with GitHub reporting mergeability as temporarily unknown and no new comment; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found only the two duplicate GitHub forks of the known appcypher branch plus existing HTML Capsule and MCP-directory mentions, so no new placement was counted. DevHunt was qualified before acting: its homepage returns HTTP 200, but /submit and /new resolve through a generic profile route with no documented moderated submission workflow, so it was marked blocked without transmitting data or creating an account. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 11189, 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-29T16:01:59-07:00",
+    "summary": "Responded to the punkpeye/awesome-mcp-servers maintainer as the single highest-value non-duplicate action. The maintainer closed pull request 11189 after 30 days because its Glama server is not claimed and its quality score has not been evaluated. The live Glama score page confirmed no Glama release, author not verified, and quality not tested; claiming requires a new GitHub authentication permission, so the campaign did not claim the server, grant OAuth access, or open a duplicate pull request. One concise response at https://github.com/punkpeye/awesome-mcp-servers/pull/11189#issuecomment-5465386877 acknowledged the unmet gate and committed to resubmit only after a separately authorized release workflow produces a passing evaluated score. Gmail contained no other human editor or maintainer reply, directory approval, rejection, or campaign bounce. Pull requests 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found only the two duplicate GitHub forks of the known appcypher branch plus existing HTML Capsule and MCP-directory mentions, so no new placement was counted. Newly live backlinks this run: none. Pending submissions are now issue 17 and pull requests 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if another human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
