@@ -68,7 +68,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-30",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -78,7 +78,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-30",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
       "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
@@ -147,7 +147,7 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-30",
       "follow_up_on": "2026-08-04",
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile."
@@ -216,7 +216,7 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-30",
       "follow_up_on": "2026-08-31",
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
@@ -251,7 +251,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-30",
       "follow_up_on": "2026-09-03",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; after merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
@@ -357,7 +357,7 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "submitted",
-      "checked_at": "2026-08-25",
+      "checked_at": "2026-08-30",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution."
     },
@@ -369,7 +369,7 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-30",
       "follow_up_on": "2026-08-31",
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
@@ -482,6 +482,23 @@
       "blocker": "none",
       "next_action": "Use the matrix, downloadable data, ready-to-paste citations, and canonical Dataset metadata only when they directly answer an editor or curator's cross-client compatibility question; update it when an official client path or availability requirement materially changes.",
       "notes": "A citation-ready comparison of the shortest HTML Docs setup path for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini CLI, GitHub Copilot in VS Code, Devin Desktop's legacy Cascade agent, and generic Streamable HTTP MCP clients. Version 1.2 added a source-verified Devin Desktop row grounded in the current official documentation for Streamable HTTP, OAuth, mcp_config.json, and team policy. Version 1.3 added one-click Markdown and HTML citation snippets. Version 1.4 adds schema.org Dataset metadata with the canonical asset URL, author, publisher, version, dates, keywords, free-access signal, and JSON, CSV, and BibTeX distributions so search engines and research tools can discover the citation surface without inferring it from page copy. The visible page, primary-source links, JSON, CSV, BibTeX, version, date, and citation are synchronized."
+    },
+    {
+      "name": "Open HTML Artifact Examples Pack 2026",
+      "url": "https://www.html-docs.com/guides/html-artifact-examples-pack",
+      "channel": "linkable-asset",
+      "priority": 1,
+      "status": "live",
+      "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
+      "published_at": "2026-08-30",
+      "verified_at": "2026-08-30",
+      "updated_at": "2026-08-30",
+      "version": "1.0",
+      "manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.json",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Use the pack only when it directly supports an editor's request for concrete HTML artifact examples; add examples only when they cover a materially different workflow.",
+      "notes": "Five transparent, reproducible examples cover a product roadmap, incident retrospective, API integration guide, research comparison, and customer onboarding plan. Every example has a dependency-free source HTML download, a revised public result, a clearly labeled synthetic review prompt, a concise change record, and SHA-256 checksums in a CC0 machine-readable manifest. The pack explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -820,7 +837,7 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-30",
       "follow_up_on": "2026-09-03",
       "blocker": "none",
       "next_action": "Monitor maintainer review; if merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
@@ -1135,8 +1152,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-29T16:01:59-07:00",
-    "summary": "Responded to the punkpeye/awesome-mcp-servers maintainer as the single highest-value non-duplicate action. The maintainer closed pull request 11189 after 30 days because its Glama server is not claimed and its quality score has not been evaluated. The live Glama score page confirmed no Glama release, author not verified, and quality not tested; claiming requires a new GitHub authentication permission, so the campaign did not claim the server, grant OAuth access, or open a duplicate pull request. One concise response at https://github.com/punkpeye/awesome-mcp-servers/pull/11189#issuecomment-5465386877 acknowledged the unmet gate and committed to resubmit only after a separately authorized release workflow produces a passing evaluated score. Gmail contained no other human editor or maintainer reply, directory approval, rejection, or campaign bounce. Pull requests 384, 566, and 119 remain open and mergeable without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found only the two duplicate GitHub forks of the known appcypher branch plus existing HTML Capsule and MCP-directory mentions, so no new placement was counted. Newly live backlinks this run: none. Pending submissions are now issue 17 and pull requests 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if another human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-30T12:09:29-07:00",
+    "summary": "Improved one linkable asset as the single highest-value non-duplicate action after the reply and submission audit found nothing requiring a response. Published and verified version 1.0 of the Open HTML Artifact Examples Pack at https://www.html-docs.com/guides/html-artifact-examples-pack with five dependency-free source HTML files, five revised public results, transparent synthetic review prompts, concise change records, a CC0 JSON manifest, and SHA-256 checksums. The guide explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes. Vercel reported a successful deployment for commit 61dd685; the guide, manifest, and all ten source/result URLs returned HTTP 200. Gmail contained no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, or Tella editorial response; deployment notifications were unrelated to outreach. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found no new independent HTML Docs placement, so no backlink was newly counted. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
