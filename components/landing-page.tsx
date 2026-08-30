@@ -263,199 +263,203 @@ function ChatToPageDiagram() {
   )
 }
 
-function OrganizationMemoryDiagram() {
+function MemoryFlowArrow({
+  id,
+  vertical = false,
+  delay = '0s',
+}: {
+  id: string
+  vertical?: boolean
+  delay?: string
+}) {
+  const path = vertical ? 'M12 2 V38' : 'M2 12 H62'
+
   return (
-    <figure
-      className="mx-auto w-full max-w-[34rem] overflow-hidden rounded-xl bg-card p-3 sm:p-4"
-      role="img"
-      aria-label="Work created by people and AI agents is saved to HTML Docs, where it becomes searchable and can answer future questions with links to the original sources."
+    <svg
+      viewBox={vertical ? '0 0 24 40' : '0 0 64 24'}
+      className={vertical ? 'h-10 w-6' : 'h-6 w-full'}
+      aria-hidden="true"
     >
-      <div className="sm:hidden" aria-hidden="true">
-        <p className="text-[9px] font-semibold tracking-[0.1em] text-muted-foreground">
-          WORK FROM ACROSS YOUR ORGANIZATION
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-semibold">
-          {['Plans & decisions', 'Meeting notes', 'Research', 'AI-generated work'].map((label) => (
-            <div key={label} className="rounded-md bg-background px-3 py-2.5">
-              {label}
-            </div>
-          ))}
-        </div>
+      <defs>
+        <marker
+          id={id}
+          markerWidth="5"
+          markerHeight="5"
+          refX="4.5"
+          refY="2.5"
+          orient="auto"
+        >
+          <path d="M0,0 L5,2.5 L0,5 Z" fill="currentColor" opacity="0.5" />
+        </marker>
+      </defs>
+      <path
+        d={path}
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.22"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        markerEnd={`url(#${id})`}
+      />
+      <path
+        d={path}
+        className="memory-flow-path text-citron-mark"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        style={{ animationDelay: delay }}
+      />
+    </svg>
+  )
+}
 
-        <div className="py-2 text-center text-sm text-muted-foreground">↓</div>
+const organizationMemorySources = [
+  ['Plans & decisions', 'human judgment'],
+  ['Meeting notes', 'team context'],
+  ['Research', 'source evidence'],
+  ['AI-generated work', 'agent output'],
+]
 
-        <div className="rounded-lg bg-citron-wash px-4 py-4">
-          <p className="text-[9px] font-semibold tracking-[0.1em] text-muted-foreground">HTML DOCS</p>
-          <p className="mt-1 font-serif text-lg font-semibold">Your searchable memory</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">One place for work worth keeping.</p>
-        </div>
-
-        <div className="py-2 text-center text-sm text-muted-foreground">↓</div>
-
-        <div className="rounded-lg bg-background px-4 py-3.5">
-          <p className="text-[9px] font-semibold tracking-[0.1em] text-muted-foreground">ASK YOUR AI</p>
-          <p className="mt-1 text-xs font-semibold">“What did we decide about the launch?”</p>
-          <div className="mt-3 flex items-start gap-2 border-t border-foreground/10 pt-3">
-            <span className="mt-1 size-2 shrink-0 rounded-full bg-citron-signal" />
-            <p className="text-[11px] leading-4 text-muted-foreground">
-              Get a clear answer with a link back to the source.
-            </p>
+function OrganizationMemorySourcePanel() {
+  return (
+    <div className="h-full rounded-xl bg-background p-4 sm:p-5">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        Work comes in
+      </p>
+      <div className="mt-3 border-y border-foreground/10">
+        {organizationMemorySources.map(([title, detail], index) => (
+          <div
+            key={title}
+            className={`flex items-center gap-3 py-2.5 ${index > 0 ? 'border-t border-foreground/10' : ''}`}
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-foreground/35" />
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold">{title}</span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">{detail}</span>
+            </span>
           </div>
-        </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[10px] leading-4 text-muted-foreground">
+        Added by people and connected agents.
+      </p>
+    </div>
+  )
+}
 
-        <p className="mt-3 border-t border-foreground/10 pt-3 text-[10px] text-muted-foreground">
-          Everyone searches within their access.
+function OrganizationMemoryStorePanel() {
+  return (
+    <div className="relative h-full rounded-xl bg-citron-wash p-4 pt-5 sm:p-5 sm:pt-6">
+      <span
+        className="absolute left-5 top-0 h-2.5 w-20 -translate-y-1/2 rounded-t-md bg-citron-wash"
+        aria-hidden="true"
+      />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            HTML Docs
+          </p>
+          <p className="mt-1 font-serif text-xl font-semibold leading-tight">Searchable memory</p>
+        </div>
+        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-foreground text-background">
+          <FolderClosed className="size-4" aria-hidden="true" />
+        </span>
+      </div>
+      <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+        One durable source for work worth keeping.
+      </p>
+      <div className="mt-4 border-y border-foreground/15">
+        {['Launch plan', 'Customer research', 'Weekly brief'].map((item, index) => (
+          <div
+            key={item}
+            className={`flex items-center justify-between gap-3 py-2.5 ${index > 0 ? 'border-t border-foreground/10' : ''}`}
+          >
+            <span className="text-xs font-semibold">{item}</span>
+            <span className="font-mono text-[9px] text-muted-foreground">HTML</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
+        <LockKeyhole className="size-3" aria-hidden="true" />
+        Search respects access.
+      </p>
+    </div>
+  )
+}
+
+function OrganizationMemoryRecallPanel() {
+  return (
+    <div className="flex h-full flex-col rounded-xl bg-background p-4 sm:p-5">
+      <div>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          Ask your AI
+        </p>
+        <p className="mt-2 text-sm font-semibold leading-5">
+          “What did we decide about the launch?”
         </p>
       </div>
 
-      <svg viewBox="0 0 560 330" className="hidden h-auto w-full sm:block" aria-hidden="true">
+      <div className="flex justify-center py-1.5 text-foreground">
+        <MemoryFlowArrow id="memory-answer-arrow" vertical delay="-0.45s" />
+      </div>
 
-        <defs>
-          <marker
-            id="memory-arrow"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="5"
-            markerHeight="5"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" opacity="0.55" />
-          </marker>
-        </defs>
-
-        <text x="18" y="24" fill="var(--muted-foreground)" fontSize="10" fontWeight="600" letterSpacing="1.2">
-          WORK FROM ACROSS YOUR ORGANIZATION
-        </text>
-
-        <g fill="var(--background)" stroke="currentColor" strokeOpacity="0.14">
-          <rect x="18" y="48" width="126" height="48" rx="8" />
-          <rect x="18" y="110" width="126" height="48" rx="8" />
-          <rect x="18" y="172" width="126" height="48" rx="8" />
-          <rect x="18" y="234" width="126" height="48" rx="8" />
-        </g>
-
-        <g fill="currentColor" fontSize="12" fontWeight="600">
-          <text x="34" y="70">Plans &amp; decisions</text>
-          <text x="34" y="132">Meeting notes</text>
-          <text x="34" y="194">Research</text>
-          <text x="34" y="256">AI-generated work</text>
-        </g>
-        <g fill="var(--muted-foreground)" fontSize="9.5">
-          <text x="34" y="84">from your team</text>
-          <text x="34" y="146">kept with the outcome</text>
-          <text x="34" y="208">ready to find again</text>
-          <text x="34" y="270">saved by connected agents</text>
-        </g>
-
-        <g
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.32"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          markerEnd="url(#memory-arrow)"
-        >
-          <path d="M150 72 C173 72 174 102 196 106" />
-          <path d="M150 134 C175 134 176 139 196 142" />
-          <path d="M150 196 C174 196 175 181 196 178" />
-          <path d="M150 258 C178 258 176 215 196 212" />
-        </g>
-
-        <path
-          d="M202 67 C202 60 207 56 214 56 H262 L275 70 H352 C360 70 364 75 364 82 V253 C364 261 359 266 351 266 H213 C205 266 200 261 200 253 Z"
-          fill="var(--citron-wash)"
-          stroke="currentColor"
-          strokeOpacity="0.2"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M207 70 C207 64 211 61 218 61 H258"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.28"
-          strokeWidth="1"
-          strokeLinecap="round"
-        />
-        <text x="220" y="103" fill="var(--muted-foreground)" fontSize="9.5" fontWeight="600" letterSpacing="1">
-          HTML DOCS
-        </text>
-        <text x="220" y="126" fill="currentColor" fontSize="17" fontWeight="650">
-          Searchable memory
-        </text>
-        <text x="220" y="144" fill="var(--muted-foreground)" fontSize="10.5">
-          One place for work worth keeping
-        </text>
-
-        <g fill="var(--card)" stroke="currentColor" strokeOpacity="0.12">
-          <rect x="220" y="165" width="124" height="24" rx="5" />
-          <rect x="220" y="196" width="105" height="24" rx="5" />
-          <rect x="220" y="227" width="116" height="24" rx="5" />
-        </g>
-        <g fill="currentColor" fontSize="9.5" fontWeight="500">
-          <text x="231" y="181">Launch plan</text>
-          <text x="231" y="212">Customer research</text>
-          <text x="231" y="243">Weekly brief</text>
-        </g>
-
-        <path
-          d="M370 145 C390 143 397 127 410 116"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.42"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          markerEnd="url(#memory-arrow)"
-        />
-        <g fill="var(--background)" stroke="currentColor" strokeOpacity="0.16">
-          <rect x="414" y="70" width="130" height="68" rx="10" />
-          <rect x="398" y="179" width="146" height="90" rx="10" />
-        </g>
-        <text x="430" y="91" fill="var(--muted-foreground)" fontSize="9" fontWeight="600" letterSpacing="0.8">
-          ASK YOUR AI
-        </text>
-        <text x="430" y="111" fill="currentColor" fontSize="11.5" fontWeight="600">
-          What did we decide
-        </text>
-        <text x="430" y="126" fill="currentColor" fontSize="11.5" fontWeight="600">
-          about the launch?
-        </text>
-
-        <path
-          d="M478 144 C480 154 478 161 472 171"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.42"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          markerEnd="url(#memory-arrow)"
-        />
-        <circle cx="416" cy="198" r="5" fill="var(--citron-signal)" />
-        <text x="430" y="202" fill="currentColor" fontSize="11" fontWeight="650">
+      <div className="mt-auto border-t border-foreground/10 pt-3">
+        <p className="flex items-center gap-2 text-xs font-semibold">
+          <span className="size-2 shrink-0 rounded-full bg-citron-signal" />
           A clear answer
-        </text>
-        <text x="414" y="224" fill="var(--muted-foreground)" fontSize="9.5">
-          Grounded in the work your
-        </text>
-        <text x="414" y="238" fill="var(--muted-foreground)" fontSize="9.5">
-          organization already created.
-        </text>
-        <text x="414" y="257" fill="currentColor" fontSize="9.5" fontWeight="600">
-          Open the source →
-        </text>
+        </p>
+        <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+          Grounded in your organization&apos;s work, with a link back to the source.
+        </p>
+        <p className="mt-3 text-[11px] font-semibold">Open the source →</p>
+      </div>
+    </div>
+  )
+}
 
-        <path
-          d="M18 306 C135 301 248 309 364 304 C437 301 496 304 543 301"
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity="0.13"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-        />
-        <text x="18" y="322" fill="var(--muted-foreground)" fontSize="9.5">
-          People and agents contribute. Everyone searches within their access.
-        </text>
-      </svg>
+function OrganizationMemoryDiagram() {
+
+  return (
+    <figure
+      className="mx-auto w-full max-w-[38rem] overflow-hidden rounded-xl bg-card"
+      role="img"
+      aria-label="Work from people and agents flows into a shared HTML Docs memory. Connected AI searches that memory to return a grounded answer with a link to the original source."
+    >
+      <div className="flex items-center justify-between gap-4 border-b border-foreground/10 px-4 py-3 sm:px-5">
+        <p className="text-xs font-semibold">From scattered work to grounded answers</p>
+        <p className="hidden text-[10px] text-muted-foreground sm:block">One shared source of truth</p>
+      </div>
+
+      <div className="p-3 sm:p-4" aria-hidden="true">
+        <div className="md:hidden">
+          <OrganizationMemorySourcePanel />
+          <div className="flex justify-center py-1 text-foreground">
+            <MemoryFlowArrow id="memory-source-mobile" vertical />
+          </div>
+          <OrganizationMemoryStorePanel />
+          <div className="flex justify-center py-1 text-foreground">
+            <MemoryFlowArrow id="memory-recall-mobile" vertical delay="-0.7s" />
+          </div>
+          <OrganizationMemoryRecallPanel />
+        </div>
+
+        <div className="hidden grid-cols-[minmax(0,0.9fr)_3rem_minmax(0,1.08fr)_3rem_minmax(0,0.94fr)] items-stretch md:grid">
+          <OrganizationMemorySourcePanel />
+          <div className="flex items-center px-1 text-foreground">
+            <MemoryFlowArrow id="memory-source-desktop" />
+          </div>
+          <OrganizationMemoryStorePanel />
+          <div className="flex items-center px-1 text-foreground">
+            <MemoryFlowArrow id="memory-recall-desktop" delay="-0.7s" />
+          </div>
+          <OrganizationMemoryRecallPanel />
+        </div>
+      </div>
+
+      <figcaption className="border-t border-foreground/10 px-4 py-3 text-[10px] leading-4 text-muted-foreground sm:px-5">
+        People and agents contribute. Every search stays within the access you set.
+      </figcaption>
     </figure>
   )
 }
