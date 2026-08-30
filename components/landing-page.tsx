@@ -442,28 +442,28 @@ function InstallOptions() {
 function HtmlDocsWorkflow() {
   const steps = [
     {
-      title: 'Start with the work',
+      title: 'Draft the spec',
       description:
-        'Ask a connected agent to send a report, brief, plan, dashboard, or explainer—or import existing HTML and keep working from there.',
-      outcome: 'Agent output or imported HTML',
+        'Turn requirements, research, and constraints into a structured HTML specification—or import the draft you already have.',
+      outcome: 'Requirements, flows, and acceptance criteria',
     },
     {
-      title: 'Shape the page',
+      title: 'Review the decisions',
       description:
-        'Edit the text directly while the surrounding design, layout, and supported interactions stay intact.',
-      outcome: 'Editable HTML, not a flattened export',
+        'Share one link and comment on the exact sections where the scope, behavior, or tradeoffs need agreement.',
+      outcome: 'Feedback anchored to the specification',
     },
     {
-      title: 'Review together',
+      title: 'Approve the source',
       description:
-        'Share one link and leave comments on the exact passages that need a decision or another pass.',
-      outcome: 'Feedback attached to the real page',
+        'Revise the same document until the team agrees on what should be built and how success will be evaluated.',
+      outcome: 'A reviewed source everyone can reference',
     },
     {
-      title: 'Revise, share, or publish',
+      title: 'Build from the spec',
       description:
-        'Update the same page yourself or through your agent, then keep it private, share it by link, or publish it.',
-      outcome: 'One page that keeps moving forward',
+        'Give the approved HTML Doc to your coding agent as implementation context, then keep it current as the product changes.',
+      outcome: 'One durable source from planning through delivery',
     },
   ]
 
@@ -474,16 +474,17 @@ function HtmlDocsWorkflow() {
     >
       <div className="grid gap-9 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-14">
         <div className="max-w-md">
-          <p className="text-xs font-semibold text-muted-foreground">How to use HTML Docs</p>
+          <p className="text-xs font-semibold text-muted-foreground">Spec-driven development</p>
           <h2
             id="workflow-heading"
             className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
           >
-            A simple 4-step workflow for work worth sharing.
+            A simple 4-step workflow for spec-driven development.
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Use HTML Docs for substantial work that needs to leave the chat, reach other people,
-            and keep improving after the first draft.
+            HTML Docs sits between the idea and the implementation: a shared place where people
+            and agents shape the specification, resolve decisions, and hand an approved source
+            into development.
           </p>
         </div>
 

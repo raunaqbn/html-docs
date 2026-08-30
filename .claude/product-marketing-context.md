@@ -1,12 +1,12 @@
 # Marketing Context
 
-*Last updated: 2026-08-29*
+*Last updated: 2026-08-30*
 
 ## Product Overview
 
-**One-liner:** HTML Docs turns long, wall-of-text agent output into a beautiful HTML page people can actually read, share, and revise.
-**What it does:** Agents and people can turn research, plans, reports, documents, or generated HTML into polished pages instead of leaving the result inside a chat transcript. Users can then share the same link, comment on exact content, collaborate, publish, and let authorized agents revise the artifact.
-**Product category:** Agent output publishing and collaborative HTML documents.
+**One-liner:** HTML Docs is the shared specification layer between idea and implementation: people and agents shape a reviewable HTML spec, resolve feedback, and use the approved document to guide development.
+**What it does:** Agents and people can turn requirements, research, plans, or generated HTML into a structured specification instead of leaving decisions inside a chat transcript. Teams review the same page, comment on exact sections, resolve open questions, and give the approved HTML Doc to a coding agent or development team as implementation context. The same publishing and collaboration layer also supports reports, dashboards, explainers, and other substantial agent output.
+**Product category:** Collaborative specification layer for agent-assisted development and HTML documents.
 **Product type:** SaaS web application with API, MCP, CLI, and desktop integrations.
 **Business model:** Free and paid plans, with usage-based feature limits and enterprise rollout options. Do not quote prices without checking the current pricing page.
 
@@ -14,14 +14,18 @@
 
 **Target companies:** Personal-agent users, AI-native teams, software companies, agencies, creators, and enterprises that receive substantial agent output and need a readable, shareable handoff.
 **Decision-makers:** Individual builders, engineering and product leads, design or marketing leads, and security/IT buyers for enterprise rollouts.
-**Primary use case:** Turn a long agent answer or generated artifact into a polished HTML page that is easier to read and share than a chat transcript.
+**Primary use case:** Turn product requirements and agent output into a reviewable HTML specification that becomes the shared source for implementation.
 **Jobs to be done:**
+- Shape requirements, flows, constraints, and acceptance criteria into one structured specification.
+- Review product decisions in context before development begins.
+- Give a coding agent or development team an approved source to build from.
 - Turn a wall of agent-generated text into a visually organized document.
 - Give an agent answer a durable URL that can be shared outside the chat.
 - Publish generated HTML without setting up a separate deployment project.
 - Collect comments on the real artifact and revise the same link.
 - Preserve design and interactivity while making content editable and governable.
 **Use cases:**
+- A product team turns requirements and research into an HTML spec, reviews decisions together, and hands the approved document to its coding agent.
 - An OpenClaw user asks the agent to turn a long research answer into a polished HTML Doc.
 - An Instinct user turns a long plan or research result into a page worth sharing with other people.
 - A developer publishes a generated dashboard for stakeholder review.
@@ -40,7 +44,7 @@
 
 ## Problems & Pain Points
 
-**Core problem:** Agents often complete valuable work as a long wall of text that is tiring to read, unattractive to share, and easy to lose inside a conversation.
+**Core problem:** Product decisions and agent-generated requirements are often scattered across chats, documents, and feedback threads, so development starts without one reviewed source. More broadly, agents also complete valuable work as a long wall of text that is tiring to read, unattractive to share, and easy to lose inside a conversation.
 **Why alternatives fall short:**
 - Chat messages are optimized for conversation, not for presenting substantial finished work.
 - Static hosting publishes a result but does not create a document review workflow.
@@ -61,13 +65,14 @@
 ## Differentiation
 
 **Key differentiators:**
+- One layer for drafting, reviewing, approving, and handing a specification into development.
 - A direct path from long agent output to a polished, responsive HTML page.
 - Region-based editing that preserves the surrounding HTML design.
 - Comments, versions, sharing, realtime collaboration, and agent APIs around the same artifact.
 - Both document-style structured editing and arbitrary imported HTML workflows.
-**How we do it differently:** HTML Docs treats the artifact as a collaborative document rather than only a deployed web page.
-**Why that's better:** The result is immediately easier to scan and share, then remains editable when people want to comment or the agent needs to revise it.
-**Why customers choose us:** Readable presentation, fast publishing, visual fidelity, review context, and programmable follow-up.
+**How we do it differently:** HTML Docs treats the specification as a collaborative, programmable document rather than a static handoff or only a deployed web page.
+**Why that's better:** Product intent, review feedback, and implementation context remain attached to one durable source that people and agents can revisit.
+**Why customers choose us:** Clear specifications, contextual review, visual fidelity, fast publishing, and programmable follow-up.
 
 ## Objections
 
@@ -90,9 +95,9 @@
 
 No verified voice-of-customer quote corpus is stored in this repository. Do not fabricate or present paraphrases as customer quotes.
 
-**User-provided customer language:** “a wall of text” and “view it in nice HTML.” Treat these as directional language until supported by a larger verbatim quote set.
+**User-provided customer language:** “a wall of text,” “view it in nice HTML,” and “the layer which is used for spec-driven development, where specs are reviewed and then eventually used to develop.” Treat these as directional language until supported by a larger verbatim quote set.
 
-**Words to use:** wall of text, beautiful page, nice HTML, worth reading, easy to share, publish, review, same link, private, shared by link, agent.
+**Words to use:** spec-driven development, shared specification layer, reviewed spec, build from the spec, implementation context, wall of text, beautiful page, nice HTML, worth reading, easy to share, publish, review, same link, private, shared by link, agent.
 **Words to avoid:** military-grade, bank-grade, unhackable, zero-knowledge, end-to-end encrypted, fully compliant, or any certification claim without evidence.
 
 | Term | Meaning |
@@ -131,6 +136,8 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 
 | Value Theme | Supporting Proof |
 |---|---|
+| Review before development | Region-anchored comments, editable regions, versions, and one shared document |
+| Build from an approved source | API, MCP, and agent workflows can read and revise the same HTML Doc |
 | Make agent work readable | Agents can create polished, responsive HTML documents instead of returning only chat text |
 | Review in context | Region-anchored comments and live document rendering |
 | Revise the same artifact | Editable regions, structured documents, versions, and APIs |
@@ -165,6 +172,6 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 
 ## Goals
 
-**Business goal:** Make HTML Docs the default presentation and publishing layer for substantial agent output.
-**Conversion action:** Turn the first agent answer into a polished page, then open or share it.
+**Business goal:** Make HTML Docs the default specification and review layer for agent-assisted development, while remaining the presentation and publishing layer for substantial agent output.
+**Conversion action:** Turn requirements or an agent answer into a reviewable HTML Doc, then share it for feedback or use it to guide implementation.
 **Current metrics:** Not documented in this context; verify analytics before quoting.
