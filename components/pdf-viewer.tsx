@@ -741,6 +741,7 @@ export function PdfViewer({
                   highlight.rects.map((rect, ri) => (
                     <div
                       key={`comment-${hi}-${ri}`}
+                      data-pdf-comment-id={highlight.commentId}
                       style={{
                         position: 'absolute',
                         left: rect.left,

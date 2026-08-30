@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   MessageSquare,
@@ -88,6 +88,12 @@ interface CommentPanelProps {
   refreshKey?: number
   /** Called when the user clicks a comment card, so the parent can scroll the document to the highlight. */
   onCommentCardClick?: (commentId: string) => void
+  /** Wide-screen comments use a document-synced margin rail. The default
+   *  remains the full list/drawer used at narrower widths. */
+  variant?: 'drawer' | 'floating'
+  /** Viewport-relative anchor positions within the editor canvas. A null
+   *  value represents a detached/unavailable anchor. */
+  anchorTops?: Record<string, number | null>
 }
 
 // Comment Card Component - Google Docs style
@@ -101,6 +107,8 @@ function CommentCard({
   reactions,
   reactionsFor,
   onReactionsChange,
+  compact = false,
+  autoScrollIntoView = true,
 }: {
   comment: Comment
   documentId: string
@@ -116,6 +124,10 @@ function CommentCard({
   reactionsFor: (commentId: string) => ReactionSummary[]
   /** Refresh reaction summaries after any toggle in this thread. */
   onReactionsChange: () => void
+  /** In the floating rail, inactive threads collapse to a readable preview. */
+  compact?: boolean
+  /** The floating rail follows the document, so it must not scroll itself. */
+  autoScrollIntoView?: boolean
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
@@ -129,10 +141,10 @@ function CommentCard({
   // in the panel (Google Docs-style). 'nearest' avoids unnecessary
   // scrolling when the card is already visible.
   useEffect(() => {
-    if (isActive && cardRef.current) {
+    if (autoScrollIntoView && isActive && cardRef.current) {
       cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
-  }, [isActive])
+  }, [autoScrollIntoView, isActive])
 
   const handleEdit = async () => {
     if (!editContent.trim()) return
@@ -234,7 +246,8 @@ function CommentCard({
       data-comment-id={comment.id}
       onClick={() => onClick?.()}
       className={cn(
-        'rounded-lg border bg-card shadow-sm transition-all duration-200 cursor-pointer',
+        'rounded-lg border bg-card shadow-sm transition-[border-color,box-shadow,opacity] duration-200 cursor-pointer',
+        !compact && 'max-h-[min(24rem,calc(100vh-8rem))] overflow-y-auto overscroll-contain',
         isActive
           ? 'border-accent ring-2 ring-accent-soft shadow-md'
           : 'border-border hover:shadow-md',
@@ -245,7 +258,7 @@ function CommentCard({
       <div className="p-4">
         {/* Header with avatar, name, date, and actions */}
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {isAgentAuthor(comment) ? (
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent shrink-0"
@@ -258,9 +271,11 @@ function CommentCard({
                 {comment.author_name.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
+                <p className="truncate text-sm font-medium text-foreground">
+                  {comment.author_name}
+                </p>
                 {isAgentAuthor(comment) && (
                   <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-accent-soft text-accent-deep">
                     Agent
@@ -272,66 +287,69 @@ function CommentCard({
               </p>
             </div>
           </div>
-          
-          <div className="flex items-center gap-1">
-            {!comment.resolved && (
+          {!compact && (
+            <div className="flex items-center gap-1">
+              {!comment.resolved && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleAnswerWithAi}
+                  disabled={isAnswering || isLoading}
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  title="Answer with Docsmith"
+                >
+                  {isAnswering ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-4" />
+                  )}
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={handleAnswerWithAi}
-                disabled={isAnswering || isLoading}
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                title="Answer with Docsmith"
+                onClick={handleResolve}
+                disabled={isLoading}
+                className={cn(
+                  'h-8 w-8',
+                  comment.resolved
+                    ? ''
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                style={comment.resolved ? { color: 'var(--callout-green)' } : undefined}
+                title={comment.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
               >
-                {isAnswering ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Sparkles className="size-4" />
-                )}
+                <Check className="size-4" />
               </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleResolve}
-              disabled={isLoading}
-              className={cn(
-                'h-8 w-8',
-                comment.resolved ? '' : 'text-muted-foreground hover:text-foreground'
-              )}
-              style={comment.resolved ? { color: 'var(--callout-green)' } : undefined}
-              title={comment.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
-            >
-              <Check className="size-4" />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <MoreHorizontal className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {!isAgentAuthor(comment) && (
-                  <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                    <Pencil className="size-4" />
-                    Edit
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <MoreHorizontal className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {!isAgentAuthor(comment) && (
+                    <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                      <Pencil className="size-4" />
+                      Edit
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={handleCopyContext}>
+                    <ClipboardCopy className="size-4" />
+                    Copy context for ChatGPT/Claude
                   </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={handleCopyContext}>
-                  <ClipboardCopy className="size-4" />
-                  Copy context for ChatGPT/Claude
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDelete} className="text-destructive">
-                  <Trash2 className="size-4" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+                  <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                    <Trash2 className="size-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
 
         {/* Selected text highlight */}
-        {comment.selected_text && !isEditing && (
+        {!compact && comment.selected_text && !isEditing && (
           <div className="mt-3 -mx-1">
             <div className="bg-citron-wash px-3 py-2 rounded border-l-4 border-citron-mark">
               {comment.structured_anchor?.detached && (
@@ -374,13 +392,18 @@ function CommentCard({
           // Render markdown — bold/italic, lists, code, links, line
           // breaks. Same renderer as the Docsmith chat, so AI replies
           // (which emit markdown) and human comments format alike.
-          <div className="mt-3 text-sm text-foreground [&>*:first-child]:mt-0">
+          <div
+            className={cn(
+              'mt-3 text-sm text-foreground [&>*:first-child]:mt-0',
+              compact && 'line-clamp-2',
+            )}
+          >
             {renderChatMarkdown(comment.content)}
           </div>
         )}
 
         {/* Reactions */}
-        {!isEditing && (
+        {!compact && !isEditing && (
           <div className="mt-3">
             <ReactionBar
               commentId={comment.id}
@@ -393,7 +416,7 @@ function CommentCard({
       </div>
 
       {/* Replies */}
-      {comment.replies && comment.replies.length > 0 && (
+      {!compact && comment.replies && comment.replies.length > 0 && (
         <div className="border-t border-border">
           {comment.replies.map((reply) => (
             <ReplyItem
@@ -409,7 +432,7 @@ function CommentCard({
       )}
 
       {/* Reply input */}
-      {(showReplyInput || isActive) && (
+      {!compact && (showReplyInput || isActive) && (
         <div className="border-t border-border p-3">
           <div className="flex items-start gap-2">
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground text-xs font-medium shrink-0">
@@ -440,7 +463,7 @@ function CommentCard({
       )}
 
       {/* Show reply button when not active and no reply input shown */}
-      {!showReplyInput && !isActive && (
+      {!compact && !showReplyInput && !isActive && (
         <div className="border-t border-border px-4 py-2">
           <button
             onClick={() => setShowReplyInput(true)}
@@ -453,7 +476,7 @@ function CommentCard({
       )}
 
       {/* Resolved status badge */}
-      {comment.resolved && (
+      {!compact && comment.resolved && (
         <div className="border-t border-border px-4 py-2 flex items-center gap-1.5">
           <CheckCircle2 className="size-3.5 text-green-600" />
           <span className="text-xs text-green-600 font-medium">Resolved</span>
@@ -603,11 +626,26 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, documentTitle, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
+export function CommentPanel({
+  documentId,
+  documentTitle,
+  activeRegion,
+  activeCommentId,
+  initialComments,
+  onClose,
+  onCommentsChange,
+  refreshKey = 0,
+  onCommentCardClick,
+  variant = 'drawer',
+  anchorTops = {},
+}: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
   const [isLoading, setIsLoading] = useState(!initialComments)
   const [activeTab, setActiveTab] = useState<'all' | 'past'>('all')
   const [isAnsweringAll, setIsAnsweringAll] = useState(false)
+  const floatingRailRef = useRef<HTMLDivElement>(null)
+  const [floatingRailHeight, setFloatingRailHeight] = useState(0)
+  const [floatingCardHeights, setFloatingCardHeights] = useState<Record<string, number>>({})
   // Reaction summaries keyed by comment id (roots + replies), loaded whenever
   // the comment set changes. `reactionsFor` returns [] for comments with none.
   const [reactions, setReactions] = useState<Record<string, ReactionSummary[]>>({})
@@ -724,6 +762,92 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
     return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   })
 
+  // Floating cards have dynamic heights (replies, editing, reactions). Observe
+  // the real rendered boxes so collision packing remains correct as a thread
+  // expands, instead of relying on a brittle fixed-height estimate.
+  const floatingCommentIds = sortedComments.map((comment) => comment.id).join('|')
+  useEffect(() => {
+    if (variant !== 'floating' || !floatingRailRef.current) return
+    const rail = floatingRailRef.current
+    const updateRailHeight = () => setFloatingRailHeight(rail.clientHeight)
+    const updateCardHeight = (element: Element) => {
+      const id = (element as HTMLElement).dataset.floatingCommentId
+      if (!id) return
+      const height = Math.ceil(element.getBoundingClientRect().height)
+      setFloatingCardHeights((previous) =>
+        previous[id] === height ? previous : { ...previous, [id]: height },
+      )
+    }
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === rail) updateRailHeight()
+        else updateCardHeight(entry.target)
+      }
+    })
+    observer.observe(rail)
+    rail.querySelectorAll('[data-floating-comment-id]').forEach((element) => {
+      observer.observe(element)
+      updateCardHeight(element)
+    })
+    updateRailHeight()
+    return () => observer.disconnect()
+  }, [activeCommentId, floatingCommentIds, variant])
+
+  const floatingLayout = useMemo(() => {
+    const headerBottom = 56
+    const bottomInset = 12
+    const gap = 12
+    const viewportBottom = Math.max(headerBottom, floatingRailHeight - bottomInset)
+    const items = sortedComments
+      .map((comment) => {
+        const anchorTop = anchorTops[comment.id]
+        const height = floatingCardHeights[comment.id] ?? (comment.id === activeCommentId ? 280 : 104)
+        return {
+          comment,
+          anchorTop,
+          height,
+          desiredTop: anchorTop == null ? headerBottom : anchorTop - 12,
+        }
+      })
+      // Viewport-following rail: keep nearby anchors plus the active thread.
+      // Far-away comments re-enter naturally as the document scrolls.
+      .filter(({ comment, anchorTop, height }) =>
+        comment.id === activeCommentId ||
+        anchorTop == null ||
+        (anchorTop > headerBottom - height && anchorTop < viewportBottom + height),
+      )
+      .sort((a, b) => {
+        if (a.comment.id === activeCommentId) return -1
+        if (b.comment.id === activeCommentId) return 1
+        return a.desiredTop - b.desiredTop
+      })
+
+    const packed = items.reduce<Array<(typeof items)[number] & { top: number }>>(
+      (result, item) => {
+        const previous = result[result.length - 1]
+        const cursor = previous
+          ? previous.top + previous.height + gap
+          : headerBottom
+        return [...result, { ...item, top: Math.max(cursor, item.desiredTop) }]
+      },
+      [],
+    )
+
+    // If the cluster fits, pull it upward as a unit so the last card remains
+    // visible without breaking the gap/collision guarantees.
+    if (packed.length > 0) {
+      const last = packed[packed.length - 1]
+      const overflow = last.top + last.height - viewportBottom
+      const availableShift = Math.max(0, packed[0].top - headerBottom)
+      const shift = Math.min(Math.max(0, overflow), availableShift)
+      if (shift > 0) {
+        return packed.map((item) => ({ ...item, top: item.top - shift }))
+      }
+    }
+
+    return packed
+  }, [activeCommentId, anchorTops, floatingCardHeights, floatingRailHeight, sortedComments])
+
   const handleAnswerAll = async () => {
     if (!currentComments.length) return
     setIsAnsweringAll(true)
@@ -752,6 +876,99 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
     }
   }
 
+  if (variant === 'floating') {
+    return (
+      <div ref={floatingRailRef} className="relative h-full w-full pointer-events-none">
+        <div className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-11 items-center justify-between rounded-lg border border-border bg-card px-2 shadow-sm">
+          <div className="flex items-center gap-1">
+            <MessageSquare className="ml-1 size-4 text-muted-foreground" />
+            <button
+              onClick={() => setActiveTab('all')}
+              className={cn(
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal',
+                activeTab === 'all' ? 'bg-accent-soft text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              Open {currentComments.length > 0 && `(${currentComments.length})`}
+            </button>
+            <button
+              onClick={() => setActiveTab('past')}
+              className={cn(
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal',
+                activeTab === 'past' ? 'bg-accent-soft text-accent' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              Past {pastComments.length > 0 && `(${pastComments.length})`}
+            </button>
+          </div>
+          <div className="flex items-center gap-0.5">
+            {activeTab === 'all' && currentComments.length > 0 && (
+              <button
+                onClick={handleAnswerAll}
+                disabled={isAnsweringAll}
+                className="flex size-8 items-center justify-center rounded-md text-accent transition-colors hover:bg-accent-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+                title="Answer every open comment with Docsmith"
+              >
+                {isAnsweringAll ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+              aria-label="Close comments"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="pointer-events-auto absolute inset-x-0 top-14 rounded-lg border border-border bg-card p-4 text-center text-sm text-muted-foreground shadow-sm">
+            Loading comments…
+          </div>
+        ) : sortedComments.length === 0 ? (
+          <div className="pointer-events-auto absolute inset-x-0 top-14 rounded-lg border border-border bg-card p-4 text-center shadow-sm">
+            <p className="text-sm text-muted-foreground">
+              {activeTab === 'past' ? 'No resolved comments yet' : 'No open comments'}
+            </p>
+            {activeTab !== 'past' && (
+              <p className="mt-1 text-xs text-muted-foreground">Select text and right-click to add one</p>
+            )}
+          </div>
+        ) : (
+          floatingLayout.map(({ comment, top, anchorTop }) => (
+            <div
+              key={comment.id}
+              data-floating-comment-id={comment.id}
+              className="pointer-events-auto absolute inset-x-0 transition-[top] duration-150 ease-out"
+              style={{ top }}
+            >
+              {anchorTop != null && Math.abs(top - (anchorTop - 12)) > 8 && (
+                <div
+                  aria-hidden="true"
+                  className="absolute right-full top-5 h-px w-4 bg-border"
+                />
+              )}
+              <CommentCard
+                comment={comment}
+                documentId={documentId}
+                isActive={comment.id === activeCommentId}
+                compact={comment.id !== activeCommentId}
+                autoScrollIntoView={false}
+                onUpdate={refreshAfterChange}
+                onClick={() => onCommentCardClick?.(comment.id)}
+                getMarkdown={getMarkdown}
+                reactions={reactionsFor(comment.id)}
+                reactionsFor={reactionsFor}
+                onReactionsChange={loadReactions}
+              />
+            </div>
+          ))
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* Header */}
@@ -764,6 +981,7 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
           <button
             onClick={onClose}
             className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Close comments"
           >
             <X className="size-4 text-muted-foreground" />
           </button>

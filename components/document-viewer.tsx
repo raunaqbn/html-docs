@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
 import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -904,6 +905,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [commentRefreshKey, setCommentRefreshKey] = useState(0)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [allComments, setAllComments] = useState<Comment[]>([])
+  const [commentAnchorTops, setCommentAnchorTops] = useState<Record<string, number | null>>({})
   // The user's current text selection inside the editor — fed by the
   // viewers via onSelectionChange and consumed by ChatPanel so Docsmith
   // knows what the user is looking at without us having to ask.
@@ -1067,6 +1069,107 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     shadowRootRef.current = sr
     setShadowRoot(sr)
   }, [])
+
+  // Translate anchors from each renderer into one viewport-relative geometry
+  // contract for the wide-screen floating comment rail. DOMRects already
+  // include document zoom, so this remains correct for the CSS-scaled HTML
+  // viewer as well as structured/PDF content.
+  useEffect(() => {
+    if (activePanel !== 'comments') return
+    const scrollContainer = scrollContainerRef.current
+    if (!scrollContainer) return
+
+    let animationFrame = 0
+    const escaped = (value: string) =>
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(value)
+        : value.replace(/["\\]/g, '\\$&')
+
+    const measureAnchors = () => {
+      animationFrame = 0
+      const containerRect = scrollContainer.getBoundingClientRect()
+      const next: Record<string, number | null> = {}
+      const rootComments = allComments.filter((comment) => !comment.parent_id)
+
+      for (const comment of rootComments) {
+        const commentId = escaped(comment.id)
+        let anchor: Element | null = null
+
+        if (document.type === 'pdf') {
+          anchor = scrollContainer.querySelector(
+            `[data-pdf-comment-id="${commentId}"]`,
+          )
+        } else if (isStructured) {
+          anchor = scrollContainer.querySelector(
+            `[data-structured-anchor="${commentId}"]`,
+          )
+        } else {
+          const root = shadowRootRef.current ?? shadowRoot
+          anchor = root?.querySelector(
+            `mark.comment-highlight[data-comment-id="${commentId}"]`,
+          ) ?? null
+          if (!anchor && comment.region_key && root) {
+            anchor = root.querySelector(
+              `[data-editable-region="${escaped(comment.region_key)}"]`,
+            )
+          }
+        }
+
+        const clientRect = anchor?.getClientRects()[0] ?? anchor?.getBoundingClientRect()
+        next[comment.id] = clientRect
+          ? clientRect.top - containerRect.top
+          : null
+      }
+
+      setCommentAnchorTops((previous) => {
+        const previousKeys = Object.keys(previous)
+        const nextKeys = Object.keys(next)
+        if (
+          previousKeys.length === nextKeys.length &&
+          nextKeys.every((key) => previous[key] === next[key])
+        ) {
+          return previous
+        }
+        return next
+      })
+    }
+
+    const scheduleMeasure = () => {
+      if (animationFrame) cancelAnimationFrame(animationFrame)
+      animationFrame = requestAnimationFrame(measureAnchors)
+    }
+
+    scrollContainer.addEventListener('scroll', scheduleMeasure, { passive: true })
+    window.addEventListener('resize', scheduleMeasure)
+    const resizeObserver = new ResizeObserver(scheduleMeasure)
+    resizeObserver.observe(scrollContainer)
+    const mutationTarget: Node = shadowRootRef.current ?? shadowRoot ?? scrollContainer
+    const mutationObserver = new MutationObserver(scheduleMeasure)
+    mutationObserver.observe(mutationTarget, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    })
+    scheduleMeasure()
+
+    return () => {
+      if (animationFrame) cancelAnimationFrame(animationFrame)
+      scrollContainer.removeEventListener('scroll', scheduleMeasure)
+      window.removeEventListener('resize', scheduleMeasure)
+      resizeObserver.disconnect()
+      mutationObserver.disconnect()
+    }
+  }, [
+    activePanel,
+    allComments,
+    commentRefreshKey,
+    contentZoom,
+    document.type,
+    isStructured,
+    leftPaneOpen,
+    shadowRoot,
+  ])
 
   useEffect(() => {
     blankAutofocusDoneRef.current = false
@@ -6482,7 +6585,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         )}
 
         {/* Document preview */}
-        <div ref={scrollContainerRef} className="relative flex-1 overflow-auto min-w-0 bg-muted">
+        <div
+          ref={scrollContainerRef}
+          className={cn(
+            'relative flex-1 overflow-auto min-w-0 bg-muted transition-[padding] duration-200',
+            activePanel === 'comments' && 'xl:pr-[392px]',
+          )}
+        >
           {document.type === 'pdf' ? (
             <PdfViewer
               documentId={document.id}
@@ -6681,6 +6790,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           <DocsmithCursorLayer controller={docsmithCursor} />
         </div>
 
+        {/* Wide-screen margin comments. Cards live outside the imported
+            Shadow DOM so they are not clipped or scaled with document HTML,
+            but their vertical positions follow the measured text anchors. */}
+        {activePanel === 'comments' && (
+          <aside
+            aria-label="Floating comments"
+            className="pointer-events-none absolute inset-y-3 right-6 z-30 hidden w-[344px] xl:block"
+          >
+            <CommentPanel
+              documentId={document.id}
+              documentTitle={document.title}
+              activeRegion={activeRegion}
+              activeCommentId={activeCommentId}
+              initialComments={allComments}
+              onClose={() => {
+                setActivePanel('none')
+                setActiveCommentId(null)
+              }}
+              onCommentsChange={refreshCommentsEverywhere}
+              refreshKey={commentRefreshKey}
+              onCommentCardClick={setActiveCommentId}
+              variant="floating"
+              anchorTops={commentAnchorTops}
+            />
+          </aside>
+        )}
+
         <DocsmithVoiceMode
           open={voiceModeOpen}
           onOpenChange={setVoiceModeOpen}
@@ -6711,16 +6847,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           }
         />
 
-        {/* Side panels - full screen on mobile */}
+        {/* Comments become an overlay drawer below the wide floating-rail
+            breakpoint. The document no longer loses a fixed 420px pane. */}
         {activePanel === 'comments' && (
           <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden min-w-0 sm:w-[var(--panel-w)] sm:max-w-[calc(100vw-4rem)]"
-            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.comments}px` }}
+            className="absolute inset-y-0 right-0 z-40 flex w-full min-w-0 flex-col overflow-hidden border-l bg-card shadow-xl sm:w-[420px] xl:hidden"
+            style={{ borderColor: 'var(--border)' }}
           >
-            <SidePanelResizer
-              width={panelWidths.comments}
-              onWidthChange={(w) => setPanelWidth('comments', w)}
-            />
             <CommentPanel
               documentId={document.id}
               documentTitle={document.title}
@@ -6736,6 +6869,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onCommentCardClick={(commentId) => {
                 setActiveCommentId(commentId)
               }}
+              variant="drawer"
             />
           </aside>
         )}
