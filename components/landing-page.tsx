@@ -1,6 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, FileCode2, Plus } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  FileCode2,
+  LockKeyhole,
+  MessageCircle,
+  Plus,
+  Share2,
+} from 'lucide-react'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 const CLAUDE_CONNECTOR_URL =
@@ -57,6 +66,143 @@ const testimonials = [...productTestimonials, ...htmlPerspective]
 
 const linkFocus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
+
+function HeroDriveDiagram() {
+  const rows = [
+    { name: 'launch-brief.html', meta: 'In review' },
+    { name: 'research-notes.html', meta: 'Shared' },
+    { name: 'weekly-brief.html', meta: 'Private' },
+  ]
+
+  return (
+    <figure
+      className="relative mx-auto w-full max-w-[30rem] pb-10 pt-4 lg:pb-8"
+      role="img"
+      aria-label="An illustrative HTML Docs drive with private pages, sharing controls, and comments."
+    >
+      <div className="relative mr-8 overflow-hidden rounded-xl border border-foreground/10 bg-card sm:mr-14">
+        <div className="flex items-center justify-between border-b border-foreground/10 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="grid size-6 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
+              <span className="text-citron-signal">$</span>
+            </span>
+            <span className="text-xs font-semibold">Artifact drive</span>
+          </div>
+          <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <LockKeyhole className="size-3" aria-hidden="true" />
+            Private by default
+          </span>
+        </div>
+
+        <div className="p-3 sm:p-4">
+          <div className="mb-2 grid grid-cols-[minmax(0,1fr)_5rem] px-2 text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+            <span>Page</span>
+            <span className="text-right">Status</span>
+          </div>
+          {rows.map((row, index) => (
+            <div
+              key={row.name}
+              className={`grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-3 rounded-lg px-2.5 py-3 ${
+                index === 0 ? 'bg-citron-wash/70' : 'border-t border-foreground/8'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate text-[11px] font-medium sm:text-xs">{row.name}</span>
+              </div>
+              <span className="text-right text-[10px] text-muted-foreground">{row.meta}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="absolute right-0 top-2 w-40 rounded-lg bg-card p-3 shadow-[0_12px_28px_rgba(21,21,19,0.10)] sm:w-44">
+        <div className="flex items-center gap-2">
+          <Share2 className="size-3.5" aria-hidden="true" />
+          <p className="text-[11px] font-semibold">Share page</p>
+        </div>
+        <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-2.5">
+          <div className="flex -space-x-1.5" aria-hidden="true">
+            <span className="size-5 rounded-full border-2 border-card bg-[#d9d5c7]" />
+            <span className="size-5 rounded-full border-2 border-card bg-[#b8c6bc]" />
+            <span className="grid size-5 place-items-center rounded-full border-2 border-card bg-foreground text-[7px] text-background">+2</span>
+          </div>
+          <span className="rounded-md bg-foreground px-2 py-1 text-[9px] font-semibold text-background">Copy link</span>
+        </div>
+      </div>
+
+      <div className="absolute bottom-0 left-6 flex items-center gap-2 rounded-lg bg-card px-3 py-2 shadow-[0_10px_24px_rgba(21,21,19,0.09)] sm:left-10">
+        <MessageCircle className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="text-[10px] font-medium">2 comments resolved</span>
+        <Check className="size-3.5 text-foreground" aria-hidden="true" />
+      </div>
+    </figure>
+  )
+}
+
+function ChatToPageDiagram() {
+  return (
+    <figure
+      className="relative mx-auto w-full max-w-[28rem]"
+      role="img"
+      aria-label="An illustrative comparison showing a long chat response becoming a structured HTML Docs page."
+    >
+      <div className="grid grid-cols-[minmax(0,0.72fr)_2.5rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,0.7fr)_3.5rem_minmax(0,1fr)] sm:gap-3">
+        <div className="rounded-xl border border-foreground/10 bg-muted/35 p-3">
+          <div className="flex items-center gap-2 border-b border-foreground/10 pb-2.5">
+            <MessageCircle className="size-3.5 text-muted-foreground" aria-hidden="true" />
+            <span className="text-[10px] font-semibold">In chat</span>
+          </div>
+          <div className="space-y-2.5 pt-3" aria-hidden="true">
+            <span className="block h-1.5 w-full rounded-full bg-foreground/12" />
+            <span className="block h-1.5 w-[92%] rounded-full bg-foreground/12" />
+            <span className="block h-1.5 w-full rounded-full bg-foreground/12" />
+            <span className="block h-1.5 w-[78%] rounded-full bg-foreground/12" />
+            <span className="block h-1.5 w-[88%] rounded-full bg-foreground/12" />
+            <span className="block h-1.5 w-[64%] rounded-full bg-foreground/12" />
+          </div>
+          <p className="mt-4 text-[9px] leading-4 text-muted-foreground">One long response</p>
+        </div>
+
+        <div className="grid size-8 place-items-center justify-self-center rounded-full border border-foreground/12 bg-card text-muted-foreground sm:size-9">
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </div>
+
+        <div className="relative rounded-xl bg-card p-3 shadow-[0_14px_34px_rgba(21,21,19,0.09)] sm:p-4">
+          <div className="flex items-start justify-between gap-3 border-b border-foreground/10 pb-3">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">HTML Docs</p>
+              <p className="mt-1 font-serif text-sm font-semibold">Weekly operating brief</p>
+            </div>
+            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-citron-wash">
+              <FileCode2 className="size-3.5" aria-hidden="true" />
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-3">
+            {['Signals', 'Decisions', 'Owners', 'Next steps'].map((label, index) => (
+              <div key={label} className="min-h-14 rounded-md border border-foreground/8 bg-background p-2">
+                <p className="text-[8px] font-semibold text-muted-foreground">0{index + 1}</p>
+                <p className="mt-1 text-[9px] font-medium">{label}</p>
+                <span className="mt-2 block h-1 w-3/4 rounded-full bg-foreground/10" aria-hidden="true" />
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-2.5 text-[9px] text-muted-foreground">
+            <span>One page</span>
+            <span className="flex items-center gap-1"><Share2 className="size-3" aria-hidden="true" /> Ready to share</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="absolute -bottom-6 right-5 flex items-center gap-2 rounded-lg bg-card px-3 py-2 shadow-[0_10px_24px_rgba(21,21,19,0.08)] sm:right-9">
+        <MessageCircle className="size-3 text-muted-foreground" aria-hidden="true" />
+        <span className="text-[9px] font-medium">Comments stay with the page</span>
+      </div>
+    </figure>
+  )
+}
 
 function InstallOptions() {
   const optionClass =
@@ -212,7 +358,7 @@ function PhoneBriefing() {
       aria-labelledby="phone-briefing-heading"
       className="mt-14 border-y border-foreground/10 py-10 sm:mt-16 sm:py-12"
     >
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-14">
         <div className="max-w-xl">
           <h2
             id="phone-briefing-heading"
@@ -244,75 +390,7 @@ function PhoneBriefing() {
           </Link>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[19rem] lg:mr-3">
-          <div
-            className="absolute -inset-1.5 rotate-[1.2deg] rounded-[2.8rem] border border-foreground/35"
-            aria-hidden="true"
-          />
-          <div className="relative -rotate-[0.6deg] rounded-[2.65rem] border-2 border-foreground bg-foreground p-2 shadow-[5px_7px_0_rgba(21,21,19,0.12)]">
-            <div className="overflow-hidden rounded-[2.15rem] bg-[#101713] text-white">
-              <div className="flex h-7 items-end justify-center pb-1">
-                <span className="h-1.5 w-16 rounded-full bg-white/15" aria-hidden="true" />
-              </div>
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                <div>
-                  <p className="text-xs font-semibold">Instinct</p>
-                  <p className="text-[10px] text-white/50">online</p>
-                </div>
-                <span className="text-[10px] text-white/45">9:41</span>
-              </div>
-
-              <div className="space-y-3 px-3 py-4">
-                <div className="max-w-[88%] rounded-lg rounded-tl-sm bg-[#202a25] px-3 py-2.5 text-[10px] leading-[1.45] text-white/78">
-                  <p className="font-semibold text-white/90">Monday briefing</p>
-                  <p className="mt-1">
-                    Revenue held steady. The enterprise pilot needs a decision by Thursday. Two customer threads are blocked on legal, and the hiring loop moved to...
-                  </p>
-                </div>
-
-                <div className="ml-auto w-fit max-w-[84%] rounded-lg rounded-tr-sm bg-[#075e46] px-3 py-2 text-[10px] leading-4">
-                  Turn this into an HTML Docs page.
-                </div>
-
-                <div className="relative rounded-lg rounded-tl-sm bg-[#075e46] p-1.5">
-                  <span
-                    className="absolute -left-9 top-7 rotate-[-15deg] font-serif text-3xl text-citron-signal"
-                    aria-hidden="true"
-                  >
-                    ↘
-                  </span>
-                  <div className="overflow-hidden rounded-md bg-[#f8f5ea] text-[#1b241f]">
-                    <div className="bg-[#183f34] px-3 py-3 text-white">
-                      <p className="text-[8px] font-medium text-white/65">ILLUSTRATIVE BRIEFING · MONDAY</p>
-                      <p className="mt-1 font-serif text-base font-semibold leading-5">Weekly operating brief</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5 p-2.5">
-                      <div className="rounded border border-[#183f34]/12 bg-white p-2">
-                        <p className="text-[7px] font-semibold text-[#2b6d58]">01 · SIGNALS</p>
-                        <p className="mt-1 text-[8px] leading-3">Pipeline up. Two decisions due.</p>
-                      </div>
-                      <div className="rounded border border-[#183f34]/12 bg-white p-2">
-                        <p className="text-[7px] font-semibold text-[#2b6d58]">02 · ACTIONS</p>
-                        <p className="mt-1 text-[8px] leading-3">Owner, deadline, next step.</p>
-                      </div>
-                      <div className="col-span-2 flex items-center justify-between border-t border-[#183f34]/12 pt-2 text-[7px] text-[#53675f]">
-                        <span>4 meetings synthesized</span>
-                        <span>Private link</span>
-                      </div>
-                    </div>
-                  </div>
-                  <p className="px-1 pb-0.5 pt-1.5 text-[9px] text-white/80">html-docs.com/s/brief</p>
-                </div>
-
-                <p className="text-center text-[9px] text-white/35">Private by default · share when ready</p>
-              </div>
-
-              <div className="mx-3 mb-3 flex items-center rounded-full bg-white/8 px-3 py-2 text-[10px] text-white/35">
-                Message
-              </div>
-            </div>
-          </div>
-        </div>
+        <ChatToPageDiagram />
       </div>
     </section>
   )
@@ -389,38 +467,45 @@ export function LandingPage() {
         </nav>
       </header>
 
-      <div className="mx-auto w-full max-w-5xl px-5 pb-8 pt-16 sm:px-8 sm:pb-10 sm:pt-24">
-        <section aria-labelledby="landing-heading" className="mx-auto max-w-3xl text-center">
-          <p className="mb-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground">
-            HTML Docs
-          </p>
-          <h1
-            id="landing-heading"
-            className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
-          >
-            One shared drive for everything you build with AI.
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-            Create, edit, review, and share webpages with your team and AI agents. Every HTML artifact, comment, and version stays organized in one place.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/auth/sign-up"
-              className={`group inline-flex min-h-11 items-center gap-3 rounded-md bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${linkFocus}`}
+      <div className="mx-auto w-full max-w-5xl px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-20">
+        <section
+          aria-labelledby="landing-heading"
+          className="grid items-center gap-14 text-center lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 lg:text-left"
+        >
+          <div>
+            <p className="mb-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground">
+              HTML Docs
+            </p>
+            <h1
+              id="landing-heading"
+              className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
             >
-              Open your artifact drive
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/plugins"
-              className={`rounded-md px-1 py-2 text-sm font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground hover:decoration-foreground ${linkFocus}`}
-            >
-              Install for your AI agent
-            </Link>
+              One shared drive for everything you build with AI.
+            </h1>
+            <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg lg:mx-0">
+              Create, edit, review, and share webpages with your team and AI agents. Every HTML artifact, comment, and version stays organized in one place.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
+              <Link
+                href="/auth/sign-up"
+                className={`group inline-flex min-h-11 items-center gap-3 rounded-md bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${linkFocus}`}
+              >
+                Open your artifact drive
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/plugins"
+                className={`rounded-md px-1 py-2 text-sm font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground hover:decoration-foreground ${linkFocus}`}
+              >
+                Install for your AI agent
+              </Link>
+            </div>
           </div>
+
+          <HeroDriveDiagram />
         </section>
 
-        <div className="mt-16 sm:mt-20">
+        <div className="mt-14 sm:mt-16">
           <InstallOptions />
           <ArtifactDrive />
           <PhoneBriefing />
