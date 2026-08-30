@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { Bell, Check, CheckCheck, X, UserPlus, UserX, Loader2, AtSign, Reply } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -12,6 +13,10 @@ import {
 } from '@/lib/actions/access-requests'
 import type { Notification } from '@/lib/types'
 
+const NOTIFICATION_CACHE_TTL_MS = 30_000
+let unreadCache: { value: number; at: number } | null = null
+let notificationsCache: { value: Notification[]; at: number } | null = null
+
 /**
  * Notification bell — shows unread count badge, opens a dropdown
  * with notification cards. Access request notifications have inline
@@ -19,28 +24,52 @@ import type { Notification } from '@/lib/types'
  */
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifications, setNotifications] = useState<Notification[]>(
+    () => notificationsCache?.value ?? [],
+  )
+  const [unreadCount, setUnreadCount] = useState(
+    () => unreadCache?.value ?? 0,
+  )
   const [isLoading, setIsLoading] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   // Poll for unread count every 30 seconds
   useEffect(() => {
     const fetchCount = () => {
-      getUnreadNotificationCount().then(setUnreadCount).catch(() => {})
+      if (document.visibilityState === 'hidden') return
+      if (
+        unreadCache &&
+        Date.now() - unreadCache.at < NOTIFICATION_CACHE_TTL_MS
+      ) {
+        setUnreadCount(unreadCache.value)
+        return
+      }
+      getUnreadNotificationCount()
+        .then((value) => {
+          unreadCache = { value, at: Date.now() }
+          setUnreadCount(value)
+        })
+        .catch(() => {})
     }
     fetchCount()
     const interval = setInterval(fetchCount, 30_000)
-    return () => clearInterval(interval)
+    document.addEventListener('visibilitychange', fetchCount)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', fetchCount)
+    }
   }, [])
 
   // Load notifications when dropdown opens
   useEffect(() => {
     if (!isOpen) return
-    getNotifications(20).then((data) => {
-      setNotifications(data)
-      setIsLoading(false)
-    })
+    if (notificationsCache && Date.now() - notificationsCache.at < NOTIFICATION_CACHE_TTL_MS) return
+    getNotifications(20)
+      .then((data) => {
+        notificationsCache = { value: data, at: Date.now() }
+        setNotifications(data)
+      })
+      .finally(() => setIsLoading(false))
   }, [isOpen])
 
   // Click outside to close
@@ -57,8 +86,13 @@ export function NotificationBell() {
 
   const handleMarkAllRead = useCallback(async () => {
     await markNotificationsRead()
+    unreadCache = { value: 0, at: Date.now() }
     setUnreadCount(0)
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+    setNotifications((prev) => {
+      const next = prev.map((notification) => ({ ...notification, read: true }))
+      notificationsCache = { value: next, at: Date.now() }
+      return next
+    })
   }, [])
 
   const handleApprove = useCallback(async (requestId: string, notificationId: string) => {
@@ -68,14 +102,20 @@ export function NotificationBell() {
       // Mark as read in DB
       void markNotificationsRead([notificationId])
       // Update local state — change type so buttons disappear
-      setNotifications((prev) =>
-        prev.map((n) =>
+      setNotifications((prev) => {
+        const next = prev.map((n) =>
           n.id === notificationId
             ? { ...n, read: true, type: 'access_request_resolved', body: (n.body || '').replace(/ — Approved ✓$/, '') + ' — Approved ✓' }
             : n,
-        ),
-      )
-      setUnreadCount((c) => Math.max(0, c - 1))
+        )
+        notificationsCache = { value: next, at: Date.now() }
+        return next
+      })
+      setUnreadCount((count) => {
+        const next = Math.max(0, count - 1)
+        unreadCache = { value: next, at: Date.now() }
+        return next
+      })
     } else {
       toast.error(result.error)
     }
@@ -86,14 +126,20 @@ export function NotificationBell() {
     if (result.ok) {
       toast.success('Access request denied')
       void markNotificationsRead([notificationId])
-      setNotifications((prev) =>
-        prev.map((n) =>
+      setNotifications((prev) => {
+        const next = prev.map((n) =>
           n.id === notificationId
             ? { ...n, read: true, type: 'access_request_resolved', body: (n.body || '').replace(/ — Denied$/, '') + ' — Denied' }
             : n,
-        ),
-      )
-      setUnreadCount((c) => Math.max(0, c - 1))
+        )
+        notificationsCache = { value: next, at: Date.now() }
+        return next
+      })
+      setUnreadCount((count) => {
+        const next = Math.max(0, count - 1)
+        unreadCache = { value: next, at: Date.now() }
+        return next
+      })
     } else {
       toast.error(result.error)
     }
@@ -104,7 +150,15 @@ export function NotificationBell() {
       <button
         onClick={() => {
           const nextOpen = !isOpen
-          if (nextOpen) setIsLoading(true)
+          if (nextOpen) {
+            const cached =
+              notificationsCache &&
+              Date.now() - notificationsCache.at < NOTIFICATION_CACHE_TTL_MS
+                ? notificationsCache.value
+                : null
+            if (cached) setNotifications(cached)
+            setIsLoading(!cached)
+          }
           setIsOpen(nextOpen)
         }}
         className="relative flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
@@ -231,12 +285,12 @@ function NotificationCard({
 
           {/* Comment mentions/replies link straight to the document. */}
           {(n.type === 'comment_mention' || n.type === 'comment_reply') && n.href && (
-            <a
+            <Link
               href={n.href}
               className="mt-1.5 inline-block text-xs font-medium text-accent hover:text-accent-deep hover:underline"
             >
               View comment →
-            </a>
+            </Link>
           )}
 
           {/* Inline approve/deny for access requests */}
@@ -300,12 +354,12 @@ function NotificationCard({
 
           {/* Link to document */}
           {n.href && !isAccessRequest && (
-            <a
+            <Link
               href={n.href}
               className="mt-1.5 inline-block text-xs text-accent hover:underline"
             >
               Open document →
-            </a>
+            </Link>
           )}
         </div>
         {!n.read && (

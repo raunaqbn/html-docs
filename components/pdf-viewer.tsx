@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Loader2, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Maximize } from 'lucide-react'
-import { getPdfUrl } from '@/lib/actions/documents'
+import { getDocumentFileUrl } from '@/lib/actions/documents'
+import { getCachedDocumentFileUrl } from '@/lib/document-file-url-cache'
 import {
   buildPageTextModel,
   hitTest,
@@ -102,16 +103,26 @@ export function PdfViewer({
         setLoading(true)
         setError(null)
 
-        const result = await getPdfUrl(documentId)
+        const result = await getCachedDocumentFileUrl(documentId, () =>
+          getDocumentFileUrl(documentId),
+        )
         if (!result.ok) {
           setError(result.error)
+          setLoading(false)
+          return
+        }
+        if (result.documentType !== 'pdf') {
+          setError('Not a PDF document')
           setLoading(false)
           return
         }
         if (cancelled) return
 
         const pdfjs = await import('pdfjs-dist')
-        pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+          'pdfjs-dist/build/pdf.worker.min.mjs',
+          import.meta.url,
+        ).toString()
 
         const loadingTask = pdfjs.getDocument({
           url: result.url,

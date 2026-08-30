@@ -87,6 +87,8 @@ export function useSupabaseStructuredDocument(options: {
     let saveTimer: ReturnType<typeof setTimeout> | null = null
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     let pollTimer: ReturnType<typeof setInterval> | null = null
+    let catchUpPromise: Promise<void> | null = null
+    let lastStateFetchAt = 0
     const pendingUpdates: Uint8Array[] = []
     const supabase = createClient()
 
@@ -102,6 +104,7 @@ export function useSupabaseStructuredDocument(options: {
     }
 
     const fetchCurrentState = async (withVector: boolean) => {
+      lastStateFetchAt = Date.now()
       const response = await fetch(stateUrl(withVector), {
         cache: 'no-store',
         credentials: 'same-origin',
@@ -128,6 +131,33 @@ export function useSupabaseStructuredDocument(options: {
         if (pendingUpdates.length === 0) setStatus('connected')
         setErrorMessage(null)
       }
+    }
+
+    const catchUp = () => {
+      if (cancelled || document.visibilityState === 'hidden') {
+        return Promise.resolve()
+      }
+      if (Date.now() - lastStateFetchAt < RECONNECT_POLL_MS) {
+        return Promise.resolve()
+      }
+      if (catchUpPromise) return catchUpPromise
+      catchUpPromise = fetchCurrentState(true).finally(() => {
+        catchUpPromise = null
+      })
+      return catchUpPromise
+    }
+
+    const catchUpWhenVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      void catchUp().catch((error) => {
+        if (cancelled) return
+        setStatus('error')
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Supabase synchronization is unavailable.',
+        )
+      })
     }
 
     const flush = async () => {
@@ -218,17 +248,8 @@ export function useSupabaseStructuredDocument(options: {
       try {
         await fetchCurrentState(false)
         if (cancelled) return
-        pollTimer = setInterval(() => {
-          void fetchCurrentState(true).catch((error) => {
-            if (cancelled) return
-            setStatus('error')
-            setErrorMessage(
-              error instanceof Error
-                ? error.message
-                : 'Supabase synchronization is unavailable.',
-            )
-          })
-        }, RECONNECT_POLL_MS)
+        pollTimer = setInterval(catchUpWhenVisible, RECONNECT_POLL_MS)
+        document.addEventListener('visibilitychange', catchUpWhenVisible)
       } catch (error) {
         if (cancelled) return
         setStatus('error')
@@ -245,6 +266,7 @@ export function useSupabaseStructuredDocument(options: {
       if (saveTimer) clearTimeout(saveTimer)
       if (retryTimer) clearTimeout(retryTimer)
       if (pollTimer) clearInterval(pollTimer)
+      document.removeEventListener('visibilitychange', catchUpWhenVisible)
       ydoc.off('update', onYDocUpdate)
       void supabase.removeChannel(channel)
 

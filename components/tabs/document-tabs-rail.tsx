@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileText, Plus, Pencil, Trash2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,6 +12,51 @@ import {
   deleteTab,
   type DocumentTab,
 } from '@/lib/actions/tabs'
+
+const TAB_CACHE_TTL_MS = 5 * 60_000
+const tabCache = new Map<
+  string,
+  { tabs: DocumentTab[]; expiresAt: number }
+>()
+const tabRequests = new Map<string, Promise<DocumentTab[]>>()
+
+function cacheTabGroup(tabs: DocumentTab[]) {
+  const entry = { tabs, expiresAt: Date.now() + TAB_CACHE_TTL_MS }
+  for (const tab of tabs) tabCache.set(tab.id, entry)
+}
+
+function cachedTabs(documentId: string): DocumentTab[] | null {
+  const entry = tabCache.get(documentId)
+  if (!entry) return null
+  if (entry.expiresAt <= Date.now()) {
+    for (const tab of entry.tabs) tabCache.delete(tab.id)
+    return null
+  }
+  return entry.tabs
+}
+
+function loadTabs(documentId: string, force = false): Promise<DocumentTab[]> {
+  if (!force) {
+    const cached = cachedTabs(documentId)
+    if (cached) return Promise.resolve(cached)
+  }
+
+  const pending = tabRequests.get(documentId)
+  if (pending) return pending
+
+  const request = getDocumentTabs(documentId)
+    .then((tabs) => {
+      cacheTabGroup(tabs)
+      return tabs
+    })
+    .finally(() => tabRequests.delete(documentId))
+  tabRequests.set(documentId, request)
+  return request
+}
+
+function invalidateTabGroup(tabs: DocumentTab[]) {
+  for (const tab of tabs) tabCache.delete(tab.id)
+}
 
 /**
  * Left-rail tab list for multi-tab documents (ported from meta_docs).
@@ -27,19 +73,27 @@ export function DocumentTabsRail({
   canEdit: boolean
 }) {
   const router = useRouter()
-  const [tabs, setTabs] = useState<DocumentTab[]>([])
+  const [tabs, setTabs] = useState<DocumentTab[]>(
+    () => cachedTabs(documentId) ?? [],
+  )
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
 
   const refresh = useCallback(async () => {
-    const next = await getDocumentTabs(documentId)
+    const next = await loadTabs(documentId, true)
     setTabs(next)
   }, [documentId])
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let active = true
+    void loadTabs(documentId).then((next) => {
+      if (active) setTabs(next)
+    })
+    return () => {
+      active = false
+    }
+  }, [documentId])
 
   const handleAdd = useCallback(async () => {
     if (busy) return
@@ -47,6 +101,7 @@ export function DocumentTabsRail({
     try {
       const created = await createTab(documentId)
       if (created) {
+        invalidateTabGroup(tabs)
         router.push(`/documents/${created.id}`)
       } else {
         toast.error('Could not create the tab.')
@@ -54,7 +109,7 @@ export function DocumentTabsRail({
     } finally {
       setBusy(false)
     }
-  }, [busy, documentId, router])
+  }, [busy, documentId, router, tabs])
 
   const handleRename = useCallback(
     async (tabId: string) => {
@@ -69,13 +124,16 @@ export function DocumentTabsRail({
       setTabs((current) =>
         current.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)),
       )
+      cacheTabGroup(
+        tabs.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)),
+      )
       const renamed = await renameTab(tabId, title)
       if (!renamed) {
-        setTabs((current) =>
-          current.map((tab) =>
+        const reverted = tabs.map((tab) =>
             tab.id === tabId ? { ...tab, title: previousTitle } : tab,
-          ),
         )
+        setTabs(reverted)
+        cacheTabGroup(reverted)
         toast.error('Could not rename the tab.')
       }
     },
@@ -90,6 +148,7 @@ export function DocumentTabsRail({
       }
       const result = await deleteTab(tab.id)
       if (result) {
+        invalidateTabGroup(tabs)
         // If we deleted the tab we're viewing, go to the root.
         if (tab.id === documentId) router.push(`/documents/${result.rootId}`)
         else await refresh()
@@ -97,7 +156,7 @@ export function DocumentTabsRail({
         toast.error('Could not delete the tab.')
       }
     },
-    [documentId, router, refresh],
+    [documentId, router, refresh, tabs],
   )
 
   return (
@@ -160,9 +219,10 @@ export function DocumentTabsRail({
                 </div>
               ) : (
                 <>
-                  <button
-                    onClick={() => {
-                      if (!isActive) router.push(`/documents/${tab.id}`)
+                  <Link
+                    href={`/documents/${tab.id}`}
+                    onClick={(event) => {
+                      if (isActive) event.preventDefault()
                     }}
                     title={tab.title}
                     aria-current={isActive ? 'page' : undefined}
@@ -176,7 +236,7 @@ export function DocumentTabsRail({
                     <span className={`truncate ${isActive ? 'font-medium' : ''}`}>
                       {tab.title || 'Untitled'}
                     </span>
-                  </button>
+                  </Link>
                   {canEdit && (
                     <div className="mr-1 flex shrink-0 items-center rounded-md bg-inherit opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                       <button

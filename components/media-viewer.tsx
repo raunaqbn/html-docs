@@ -5,6 +5,7 @@ import { FileAudio2, FileVideo2, Loader2, MessageSquarePlus } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { getDocumentFileUrl } from '@/lib/actions/documents'
 import { formatMediaTime } from '@/lib/document-files'
+import { getCachedDocumentFileUrl } from '@/lib/document-file-url-cache'
 
 interface MediaCommentAnchor {
   commentId: string
@@ -47,7 +48,7 @@ export function MediaViewer({
 
   useEffect(() => {
     let cancelled = false
-    void getDocumentFileUrl(documentId).then((result) => {
+    void getCachedDocumentFileUrl(documentId, () => getDocumentFileUrl(documentId)).then((result) => {
       if (cancelled) return
       if (!result.ok) {
         setError(result.error)

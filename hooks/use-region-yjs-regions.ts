@@ -221,6 +221,7 @@ export function useRegionYjsRegions({
     const supabase = createClient()
     let pollTimer: ReturnType<typeof setInterval> | null = null
     let catchUpPromise: Promise<void> | null = null
+    let lastCatchUpAt = 0
     const stateUrl = () => {
       const vector = bytesToBase64(Y.encodeStateVector(ydoc))
       return `/api/region-documents/${documentId}/state?stateVector=${encodeURIComponent(vector)}`
@@ -281,13 +282,17 @@ export function useRegionYjsRegions({
       if (cancelledRef.current || !availableRef.current) {
         return Promise.resolve()
       }
+      if (document.visibilityState === "hidden") return Promise.resolve()
+      if (Date.now() - lastCatchUpAt < 5_000) return Promise.resolve()
       if (catchUpPromise) return catchUpPromise
+      lastCatchUpAt = Date.now()
       catchUpPromise = applyPayload(true).finally(() => {
         catchUpPromise = null
       })
       return catchUpPromise
     }
     const repairFromServer = () => {
+      if (document.visibilityState === "hidden") return
       void catchUp()
         .then(() => flush())
         .catch((error) => {
@@ -367,7 +372,7 @@ export function useRegionYjsRegions({
 
         await supabase.realtime.setAuth().catch(() => {})
         if (!cancelledRef.current) {
-          channel.subscribe((status) => {
+          channel.subscribe((status: string) => {
             // A subscription can be re-established after a laptop wakes or
             // the network changes. Repair any gap before trusting broadcasts.
             if (status === "SUBSCRIBED" && readyRef.current) {

@@ -1,29 +1,97 @@
 'use client'
 
-import { useState, useEffect, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js'
+import { useRouter } from 'next/navigation'
+import { AuthContext } from '@/lib/auth-context'
 
 /**
- * Lazy-loads the AuthProvider so the full Supabase client bundle (~56KB
- * compressed) is split into a separate chunk loaded after initial paint.
- *
- * Children render immediately — before the provider loads, useAuth()
- * falls back to its default context (user=null, loading=true), which
- * is the correct initial state anyway. Once the chunk arrives, the
- * real AuthProvider takes over and resolves the session.
+ * Keeps one stable provider around the application while loading Supabase
+ * after first paint. The previous implementation inserted a new provider
+ * above the already-rendered app after the dynamic import completed. React
+ * therefore unmounted and rebuilt the entire route, repeating effects,
+ * analytics, image decoding, and expensive editor initialization.
  */
 export function LazyAuthProvider({ children }: { children: ReactNode }) {
-  const [Provider, setProvider] =
-    useState<React.ComponentType<{ children: ReactNode }> | null>(null)
+  const router = useRouter()
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+  const claimedRef = useRef(false)
 
   useEffect(() => {
-    import('@/lib/auth-context').then((mod) => {
-      setProvider(() => mod.AuthProvider)
+    let active = true
+    let unsubscribe: (() => void) | undefined
+
+    void import('@/lib/supabase/client').then(({ createClient }) => {
+      if (!active) return
+      const supabase = createClient()
+
+      void supabase.auth.getSession().then(
+        ({ data: { session } }: { data: { session: Session | null } }) => {
+          if (!active) return
+          setUser(session?.user ?? null)
+          setLoading(false)
+        },
+      )
+
+      const { data } = supabase.auth.onAuthStateChange(
+        (_event: AuthChangeEvent, session: Session | null) => {
+          if (!active) return
+          setUser(session?.user ?? null)
+          setLoading(false)
+        },
+      )
+      unsubscribe = () => data.subscription.unsubscribe()
     })
+
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
   }, [])
 
-  if (!Provider) {
-    return <>{children}</>
-  }
+  useEffect(() => {
+    if (!user || claimedRef.current) return
 
-  return <Provider>{children}</Provider>
+    const pendingDocId = localStorage.getItem('pendingClaimDocId')
+    if (!pendingDocId) return
+
+    claimedRef.current = true
+    localStorage.removeItem('pendingClaimDocId')
+
+    void import('@/lib/actions/documents')
+      .then(({ claimDocument }) => claimDocument(pendingDocId))
+      .then((ok) => {
+        if (
+          ok &&
+          (window.location.pathname === '/documents' ||
+            window.location.pathname === '/')
+        ) {
+          router.replace(`/documents/${pendingDocId}`)
+        }
+      })
+      .catch((error) => {
+        console.error('[auth] Failed to claim pending document:', error)
+      })
+  }, [router, user])
+
+  const signOut = useCallback(async () => {
+    const { createClient } = await import('@/lib/supabase/client')
+    await createClient().auth.signOut()
+    setUser(null)
+  }, [])
+
+  const value = useMemo(
+    () => ({ user, loading, signOut }),
+    [loading, signOut, user],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

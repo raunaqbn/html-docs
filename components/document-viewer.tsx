@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo, Component, Suspense, lazy, type ReactNode, type ErrorInfo } from 'react'
+import dynamic from 'next/dynamic'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole } from 'lucide-react'
@@ -11,8 +12,6 @@ import {
   ShadowDomViewer,
   type RegionInputActivity,
 } from '@/components/shadow-dom-viewer'
-import { PdfViewer } from '@/components/pdf-viewer'
-import { MediaViewer } from '@/components/media-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
@@ -36,10 +35,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
-import { CommentPanel } from '@/components/comments/comment-panel'
-import { ChatPanel } from '@/components/chat/chat-panel'
 import type { AttachedSource } from '@/components/chat/source-picker'
-import { DocsmithVoiceMode } from '@/components/docsmith/docsmith-voice-mode'
 import { DocsmithCursorLayer } from '@/components/docsmith/agent-cursor-overlay'
 import { useDocsmithCursor } from '@/hooks/use-docsmith-cursor'
 import { DocsmithPaperclipMark } from '@/components/docsmith/docsmith-character'
@@ -59,13 +55,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 // shipping, including server actions for accept/reject and a real auth
 // model. The component still exists at components/suggestions/suggestion-panel.tsx.
 // import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
-import { RefineInputDialog } from '@/components/refine-input-dialog'
-import { RefinePanel } from '@/components/refine-panel'
-import { VersionPanel } from '@/components/versions/version-panel'
-import { AppendixPanel } from '@/components/appendix/appendix-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
-import { HtmlVideoDialog } from '@/components/html-video-dialog'
-import { HtmlBlockDialog } from '@/components/html-block-dialog'
 import { LeftPane } from '@/components/left-pane'
 import { ViewStats } from '@/components/view-stats'
 import { FeedbackButton } from '@/components/feedback-button'
@@ -130,7 +120,6 @@ import { Sparkles, MoreVertical } from 'lucide-react'
 // import { useAudioRecorder } from '@/hooks/use-audio-recorder'
 import { FeatureTour } from '@/components/feature-tour'
 import { NotificationBell } from '@/components/notification-bell'
-import { ConvertPanel } from '@/components/convert/convert-panel'
 import {
   Drawer,
   DrawerContent,
@@ -151,7 +140,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { ShareDialog } from '@/components/share-dialog'
 import {
   Dialog,
   DialogContent,
@@ -161,7 +149,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { PublishPopover } from '@/components/publish-popover'
-import { BeautifyDocumentDialog } from '@/components/beautify-document-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { useBlockDrag } from '@/hooks/use-block-drag'
@@ -174,11 +161,9 @@ import {
   SupabaseCursorLayer,
   SupabasePresenceAvatars,
 } from '@/components/collaboration/supabase-cursors'
-import {
-  StructuredDocumentEditor,
-  StructuredProjectionFallback,
-  type StructuredAnnotation,
-  type StructuredDocumentEditorHandle,
+import type {
+  StructuredAnnotation,
+  StructuredDocumentEditorHandle,
 } from '@/components/structured/structured-document-editor'
 // Liveblocks broadcast/listener hooks were used for cross-session comment
 // and region sync, both of which were causing tab-process crashes via
@@ -206,6 +191,78 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+
+function DeferredPanelLoading() {
+  return (
+    <div className="flex h-full min-h-32 items-center justify-center text-sm text-muted-foreground">
+      <Loader2 className="mr-2 size-4 animate-spin" />
+      Loading…
+    </div>
+  )
+}
+
+const PdfViewer = dynamic(
+  () => import('@/components/pdf-viewer').then((mod) => mod.PdfViewer),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const MediaViewer = dynamic(
+  () => import('@/components/media-viewer').then((mod) => mod.MediaViewer),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const CommentPanel = dynamic(
+  () => import('@/components/comments/comment-panel').then((mod) => mod.CommentPanel),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const ChatPanel = dynamic(
+  () => import('@/components/chat/chat-panel').then((mod) => mod.ChatPanel),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const DocsmithVoiceMode = dynamic(
+  () => import('@/components/docsmith/docsmith-voice-mode').then((mod) => mod.DocsmithVoiceMode),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const RefineInputDialog = dynamic(
+  () => import('@/components/refine-input-dialog').then((mod) => mod.RefineInputDialog),
+  { ssr: false },
+)
+const RefinePanel = dynamic(
+  () => import('@/components/refine-panel').then((mod) => mod.RefinePanel),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const VersionPanel = dynamic(
+  () => import('@/components/versions/version-panel').then((mod) => mod.VersionPanel),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const AppendixPanel = dynamic(
+  () => import('@/components/appendix/appendix-panel').then((mod) => mod.AppendixPanel),
+  { ssr: false, loading: DeferredPanelLoading },
+)
+const HtmlVideoDialog = dynamic(
+  () => import('@/components/html-video-dialog').then((mod) => mod.HtmlVideoDialog),
+  { ssr: false },
+)
+const HtmlBlockDialog = dynamic(
+  () => import('@/components/html-block-dialog').then((mod) => mod.HtmlBlockDialog),
+  { ssr: false },
+)
+const ShareDialog = dynamic(
+  () => import('@/components/share-dialog').then((mod) => mod.ShareDialog),
+  { ssr: false },
+)
+const BeautifyDocumentDialog = dynamic(
+  () => import('@/components/beautify-document-dialog').then((mod) => mod.BeautifyDocumentDialog),
+  { ssr: false },
+)
+const StructuredDocumentEditor = lazy(() =>
+  import('@/components/structured/structured-document-editor').then((mod) => ({
+    default: mod.StructuredDocumentEditor,
+  })),
+)
+const StructuredProjectionFallback = lazy(() =>
+  import('@/components/structured/structured-document-editor').then((mod) => ({
+    default: mod.StructuredProjectionFallback,
+  })),
+)
 
 /**
  * Error boundary for side panels (Docsmith chat, etc.) so a crash
@@ -5338,20 +5395,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         />
       )}
 
-      <ShareDialog
-        open={showShareDialog}
-        onOpenChange={setShowShareDialog}
-        documentId={document.id}
-        documentTitle={document.title}
-      />
+      {showShareDialog && (
+        <ShareDialog
+          open
+          onOpenChange={setShowShareDialog}
+          documentId={document.id}
+          documentTitle={document.title}
+        />
+      )}
 
-      <HtmlVideoDialog
-        open={showHtmlVideoDialog}
-        onOpenChange={setShowHtmlVideoDialog}
-        documentId={document.id}
-        documentTitle={document.title}
-        afterRegionKey={activeRegion}
-      />
+      {showHtmlVideoDialog && (
+        <HtmlVideoDialog
+          open
+          onOpenChange={setShowHtmlVideoDialog}
+          documentId={document.id}
+          documentTitle={document.title}
+          afterRegionKey={activeRegion}
+        />
+      )}
 
       {/* Google Docs export dialog. Opens IMMEDIATELY on click and
           shows a loading state until the LLM returns (~1 min). Then
@@ -5537,9 +5598,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </DialogContent>
       </Dialog>
 
-      {!isStructured && (
+      {!isStructured && showBeautifyDialog && (
         <BeautifyDocumentDialog
-          open={showBeautifyDialog}
+          open
           onOpenChange={setShowBeautifyDialog}
           onTransform={handleBeautifyDocument}
           isTransforming={isBeautifying}
@@ -6654,15 +6715,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             />
           ) : isStructured ? (
             document.structured_projection ? (
-              <StructuredDocumentEditor
-                ref={structuredEditorRef}
-                documentId={document.id}
-                title={document.title}
-                projection={document.structured_projection}
-                editable={!readOnly}
-                annotations={structuredAnnotations}
-                annotationsReady={commentsLoaded && highlightsLoaded}
-                onSelectionChange={(selection) => {
+              <Suspense fallback={<DeferredPanelLoading />}>
+                <StructuredDocumentEditor
+                  ref={structuredEditorRef}
+                  documentId={document.id}
+                  title={document.title}
+                  projection={document.structured_projection}
+                  editable={!readOnly}
+                  annotations={structuredAnnotations}
+                  annotationsReady={commentsLoaded && highlightsLoaded}
+                  onSelectionChange={(selection) => {
                   if (!selection.nodeId && !selection.text) {
                     setCurrentSelection(null)
                     return
@@ -6676,8 +6738,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     from: selection.blockFrom,
                     to: selection.blockTo,
                   })
-                }}
-                onContextMenu={(selection) => {
+                  }}
+                  onContextMenu={(selection) => {
                   if (!selection.nodeId) return
                   handleContextMenu({
                     x: selection.x,
@@ -6689,17 +6751,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       to: selection.to,
                     },
                   })
-                }}
-                onAnnotationClick={(annotationId, kind) => {
+                  }}
+                  onAnnotationClick={(annotationId, kind) => {
                   if (kind === 'comment') {
                     setActiveCommentId(annotationId)
                     setActivePanel('comments')
                     return
                   }
                   if (!readOnly) void handleRemoveHighlight(annotationId)
-                }}
-                onAnnotationStatusChange={handleStructuredAnnotationStatus}
-              />
+                  }}
+                  onAnnotationStatusChange={handleStructuredAnnotationStatus}
+                />
+              </Suspense>
             ) : (
               <div className="flex h-full items-center justify-center p-8 text-sm text-muted-foreground">
                 This structured document does not have a recoverable projection.
@@ -6851,7 +6914,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           </aside>
         )}
 
-        <DocsmithVoiceMode
+        {(voiceModeOpen || voiceRunning) && <DocsmithVoiceMode
           open={voiceModeOpen}
           onOpenChange={setVoiceModeOpen}
           startRequest={voiceStartRequest}
@@ -6879,7 +6942,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           onStructuredProposalAccept={
             isStructured ? applyStructuredDocsmithProposal : undefined
           }
-        />
+        />}
 
         {/* Comments become an overlay drawer below the wide floating-rail
             breakpoint. The document no longer loses a fixed 420px pane. */}
@@ -7071,11 +7134,13 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
       process.env.NEXT_PUBLIC_STRUCTURED_EDITOR_ENABLED !== 'false'
     if (!editorEnabled) {
       return (
-        <StructuredProjectionFallback
-          projection={projection}
-          title={document.title}
-          message="Live editing is paused. Showing the latest durable copy."
-        />
+        <Suspense fallback={<DeferredPanelLoading />}>
+          <StructuredProjectionFallback
+            projection={projection}
+            title={document.title}
+            message="Live editing is paused. Showing the latest durable copy."
+          />
+        </Suspense>
       )
     }
 

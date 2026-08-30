@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
@@ -465,7 +465,10 @@ function DocumentRow({
   const colors = iconColors(doc)
 
   return (
-    <div className="relative flex items-center justify-between px-3 py-2 sm:px-4 sm:py-2.5 hover:bg-muted/30 transition-colors group">
+    <div
+      className="relative flex items-center justify-between px-3 py-2 sm:px-4 sm:py-2.5 hover:bg-muted/30 transition-colors group"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '52px' }}
+    >
       {/* Full-row anchor behind inline controls. Hidden during rename. */}
       {!editing && (
         <a
@@ -625,10 +628,36 @@ function DocumentTile({
 }: DocumentTileProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
   const [editing, setEditing] = useState(false)
+  const [previewActive, setPreviewActive] = useState(false)
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const colors = iconColors(doc)
 
+  const schedulePreview = () => {
+    if (previewActive || previewTimerRef.current) return
+    previewTimerRef.current = setTimeout(() => {
+      previewTimerRef.current = null
+      setPreviewActive(true)
+    }, 450)
+  }
+
+  const cancelPreview = () => {
+    if (!previewTimerRef.current) return
+    clearTimeout(previewTimerRef.current)
+    previewTimerRef.current = null
+  }
+
+  useEffect(() => () => {
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
+  }, [])
+
   return (
-    <div className="relative rounded-xl border border-border bg-card overflow-hidden group hover:shadow-md hover:border-border/80 transition-all">
+    <div
+      className="relative rounded-xl border border-border bg-card overflow-hidden group hover:shadow-md hover:border-border/80 transition-all"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}
+      onMouseEnter={schedulePreview}
+      onMouseLeave={cancelPreview}
+      onFocusCapture={() => setPreviewActive(true)}
+    >
       {/* Full-card anchor behind everything. Hidden during rename. */}
       {!editing && (
         <a
@@ -725,7 +754,7 @@ function DocumentTile({
               {documentTypeLabel(doc)}
             </span>
           </div>
-        ) : (
+        ) : previewActive ? (
           <iframe
             src={`/api/thumbnail/${doc.id}`}
             title={`Preview of ${doc.title || 'Untitled'}`}
@@ -740,6 +769,13 @@ function DocumentTile({
               pointerEvents: 'none',
             }}
           />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-3 bg-muted/20 text-muted-foreground">
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <FileText className="size-8" />
+            </span>
+            <span className="text-xs font-medium">Preview on hover</span>
+          </div>
         )}
       </div>
 
