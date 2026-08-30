@@ -106,6 +106,28 @@ function ArtifactDrive() {
   )
 }
 
+function TrustedBy() {
+  return (
+    <section
+      aria-labelledby="trusted-by-heading"
+      className="mt-14 border-y border-foreground/10 py-6"
+    >
+      <div className="grid gap-4 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center">
+        <h2
+          id="trusted-by-heading"
+          className="font-sans text-sm font-medium tracking-normal text-muted-foreground"
+        >
+          Trusted by 1,000+ people
+        </h2>
+        <div className="flex items-center gap-8" aria-label="Teams using HTML Docs">
+          <span className="font-sans text-base font-semibold tracking-[-0.02em]">Ciridae</span>
+          <span className="font-sans text-base font-semibold tracking-[-0.02em]">Utkrusht</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function LandingPage() {
   return (
     <main className="min-h-dvh bg-background text-foreground">
@@ -158,6 +180,7 @@ export function LandingPage() {
         <div className="mt-16 sm:mt-20">
           <InstallOptions />
           <ArtifactDrive />
+          <TrustedBy />
         </div>
 
         <footer className="mt-14 flex items-center gap-5 border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
