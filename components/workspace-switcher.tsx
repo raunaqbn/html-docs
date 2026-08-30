@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { ChevronDown, Check } from 'lucide-react'
 import {
   DropdownMenu,
@@ -50,7 +50,6 @@ export function WorkspaceSwitcher({ activeSlug }: { activeSlug?: string }) {
     const cached = userId ? workspaceCache.get(userId) : null
     return userId && cached ? { userId, workspaces: cached } : null
   })
-  const router = useRouter()
 
   useEffect(() => {
     if (!userId) return
@@ -102,30 +101,26 @@ export function WorkspaceSwitcher({ activeSlug }: { activeSlug?: string }) {
         <ChevronDown className="size-3.5 opacity-60 shrink-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        <DropdownMenuItem
-          className="cursor-pointer"
-          onClick={() => router.push('/documents')}
-        >
-          {!activeSlug && <Check className="mr-2 size-4" />}
-          Personal
+        <DropdownMenuItem asChild>
+          <Link href="/documents" className="cursor-pointer">
+            {!activeSlug && <Check className="mr-2 size-4" />}
+            Personal
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {workspaces.map((w) => (
-          <DropdownMenuItem
-            key={w.id}
-            className="cursor-pointer"
-            onClick={() => router.push(`/workspaces/${w.slug}`)}
-          >
-            {activeSlug === w.slug && <Check className="mr-2 size-4" />}
-            <span className="truncate">{w.name}</span>
+          <DropdownMenuItem key={w.id} asChild>
+            <Link href={`/workspaces/${w.slug}`} className="cursor-pointer">
+              {activeSlug === w.slug && <Check className="mr-2 size-4" />}
+              <span className="truncate">{w.name}</span>
+            </Link>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="cursor-pointer"
-          onClick={() => router.push('/settings/workspaces')}
-        >
-          + Create workspace
+        <DropdownMenuItem asChild>
+          <Link href="/settings/workspaces" className="cursor-pointer">
+            + Create workspace
+          </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import {
@@ -28,10 +28,7 @@ import {
   addWorkspaceMember,
   completeWorkspaceOnboarding,
   createWorkspace,
-  listWorkspaceAuditEvents,
-  listWorkspaceDomains,
-  listWorkspaceExternalShares,
-  listWorkspaceMembers,
+  getWorkspaceSettingsData,
   removeWorkspaceMember,
   saveWorkspaceSsoConfiguration,
   setWorkspaceDomainAutoJoin,
@@ -43,10 +40,9 @@ import type {
   ExternalSharingPolicy,
   PublicLinkPolicy,
   Workspace,
-  WorkspaceAuditEvent,
   WorkspaceDomain,
-  WorkspaceExternalShare,
   WorkspaceMember,
+  WorkspaceSettingsData,
 } from '@/lib/workspace-types'
 
 interface WorkspacesManagerProps {
@@ -54,18 +50,50 @@ interface WorkspacesManagerProps {
   canCreate: boolean
 }
 
-type WorkspaceData = {
-  members: WorkspaceMember[]
-  domains: WorkspaceDomain[]
-  audit: WorkspaceAuditEvent[]
-  externalShares: WorkspaceExternalShare[]
-}
-
-const emptyData: WorkspaceData = {
+const emptyData: WorkspaceSettingsData = {
   members: [],
   domains: [],
   audit: [],
   externalShares: [],
+}
+
+const WORKSPACE_DATA_TTL_MS = 5 * 60_000
+const workspaceDataCache = new Map<
+  string,
+  { data: WorkspaceSettingsData; expiresAt: number }
+>()
+const workspaceDataRequests = new Map<
+  string,
+  Promise<WorkspaceSettingsData>
+>()
+
+function loadWorkspaceData(
+  workspaceId: string,
+  force = false,
+): Promise<WorkspaceSettingsData> {
+  const cached = workspaceDataCache.get(workspaceId)
+  if (!force && cached && cached.expiresAt > Date.now()) {
+    return Promise.resolve(cached.data)
+  }
+
+  const pending = workspaceDataRequests.get(workspaceId)
+  if (pending) return pending
+
+  const request = getWorkspaceSettingsData(workspaceId)
+    .then((data) => {
+      workspaceDataCache.set(workspaceId, {
+        data,
+        expiresAt: Date.now() + WORKSPACE_DATA_TTL_MS,
+      })
+      return data
+    })
+    .finally(() => workspaceDataRequests.delete(workspaceId))
+  workspaceDataRequests.set(workspaceId, request)
+  return request
+}
+
+export function preloadWorkspaceSettings(workspaceId: string) {
+  return loadWorkspaceData(workspaceId)
 }
 
 export function WorkspacesManager({
@@ -210,15 +238,63 @@ export function WorkspacesManager({
   )
 }
 
-function WorkspaceConsole({
+export function WorkspaceSettingsPanel({
   workspace,
+  initialMembers,
   onWorkspaceChange,
 }: {
   workspace: Workspace
+  initialMembers: WorkspaceMember[]
   onWorkspaceChange: (workspace: Workspace) => void
 }) {
-  const [data, setData] = useState<WorkspaceData>(emptyData)
-  const [loading, setLoading] = useState(true)
+  return (
+    <section className="mx-auto w-full max-w-6xl px-6 py-8 sm:px-8 sm:py-10">
+      <header className="mb-8 border-b border-border pb-7">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <Building2 className="size-4" />
+          {workspace.name}
+        </div>
+        <h1 className="mt-3 font-serif text-3xl font-semibold tracking-[-0.025em]">
+          Members &amp; settings
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+          Manage people, sharing controls, company domains, and sign-on without
+          leaving this workspace.
+        </p>
+      </header>
+      <WorkspaceConsole
+        workspace={workspace}
+        initialMembers={initialMembers}
+        onWorkspaceChange={onWorkspaceChange}
+      />
+    </section>
+  )
+}
+
+function WorkspaceConsole({
+  workspace,
+  onWorkspaceChange,
+  initialMembers,
+}: {
+  workspace: Workspace
+  onWorkspaceChange: (workspace: Workspace) => void
+  initialMembers?: WorkspaceMember[]
+}) {
+  const [initialState] = useState(() => {
+    const cached = workspaceDataCache.get(workspace.id)
+    const cachedData = cached && cached.expiresAt > Date.now() ? cached.data : null
+    return {
+      data: cachedData ?? { ...emptyData, members: initialMembers ?? [] },
+      hadCachedData: Boolean(cachedData),
+    }
+  })
+  const [data, setData] = useState<WorkspaceSettingsData>(
+    initialState.data,
+  )
+  const [loading, setLoading] = useState(
+    !initialState.hadCachedData && !initialMembers,
+  )
+  const [refreshing, setRefreshing] = useState(!initialState.hadCachedData)
   const [busy, setBusy] = useState<string | null>(null)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'member' | 'admin'>('member')
@@ -232,33 +308,36 @@ function WorkspaceConsole({
     useState<PublicLinkPolicy>(workspace.public_link_policy)
   const [linkEditing, setLinkEditing] = useState(workspace.link_editing_allowed)
 
+  const setCachedData = useCallback((
+    update: WorkspaceSettingsData | ((current: WorkspaceSettingsData) => WorkspaceSettingsData),
+  ) => {
+    setData((current) => {
+      const next = typeof update === 'function' ? update(current) : update
+      workspaceDataCache.set(workspace.id, {
+        data: next,
+        expiresAt: Date.now() + WORKSPACE_DATA_TTL_MS,
+      })
+      return next
+    })
+  }, [workspace.id])
+
   async function reload() {
-    setLoading(true)
+    setRefreshing(true)
     try {
-      const [members, domains, audit, externalShares] = await Promise.all([
-        listWorkspaceMembers(workspace.id),
-        listWorkspaceDomains(workspace.id),
-        listWorkspaceAuditEvents(workspace.id).catch(() => []),
-        listWorkspaceExternalShares(workspace.id).catch(() => []),
-      ])
-      setData({ members, domains, audit, externalShares })
+      setCachedData(await loadWorkspaceData(workspace.id, true))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not load workspace')
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([
-      listWorkspaceMembers(workspace.id),
-      listWorkspaceDomains(workspace.id),
-      listWorkspaceAuditEvents(workspace.id).catch(() => []),
-      listWorkspaceExternalShares(workspace.id).catch(() => []),
-    ])
-      .then(([members, domains, audit, externalShares]) => {
-        if (!cancelled) setData({ members, domains, audit, externalShares })
+    loadWorkspaceData(workspace.id)
+      .then((next) => {
+        if (!cancelled) setCachedData(next)
       })
       .catch((error) => {
         if (!cancelled) {
@@ -266,12 +345,15 @@ function WorkspaceConsole({
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          setRefreshing(false)
+        }
       })
     return () => {
       cancelled = true
     }
-  }, [workspace.id])
+  }, [setCachedData, workspace.id])
 
   const readiness = useMemo(() => {
     const checks = [
@@ -304,7 +386,7 @@ function WorkspaceConsole({
         inviteEmail.trim(),
         inviteRole,
       )
-      setData((current) => ({
+      setCachedData((current) => ({
         ...current,
         members: [
           ...current.members.filter((existing) => existing.id !== member.id),
@@ -325,7 +407,7 @@ function WorkspaceConsole({
     setBusy(member.id)
     try {
       await removeWorkspaceMember(workspace.id, member.id)
-      setData((current) => ({
+      setCachedData((current) => ({
         ...current,
         members: current.members.filter((row) => row.id !== member.id),
       }))
@@ -341,7 +423,7 @@ function WorkspaceConsole({
     setBusy(member.id)
     try {
       const updated = await updateWorkspaceMemberRole(workspace.id, member.id, role)
-      setData((current) => ({
+      setCachedData((current) => ({
         ...current,
         members: current.members.map((row) => (row.id === updated.id ? updated : row)),
       }))
@@ -358,7 +440,10 @@ function WorkspaceConsole({
     setBusy('domain')
     try {
       const added = await addWorkspaceDomain(workspace.id, domain)
-      setData((current) => ({ ...current, domains: [...current.domains, added] }))
+      setCachedData((current) => ({
+        ...current,
+        domains: [...current.domains, added],
+      }))
       setDomain('')
       toast.success('Domain added. Publish the DNS record to verify it.')
     } catch (error) {
@@ -372,7 +457,7 @@ function WorkspaceConsole({
     setBusy(item.id)
     try {
       const verified = await verifyWorkspaceDomain(workspace.id, item.id)
-      setData((current) => ({
+      setCachedData((current) => ({
         ...current,
         domains: current.domains.map((row) => (row.id === verified.id ? verified : row)),
       }))
@@ -433,6 +518,15 @@ function WorkspaceConsole({
 
   return (
     <div className="grid gap-10 lg:grid-cols-[17rem_1fr]">
+      {refreshing ? (
+        <div
+          role="status"
+          className="flex items-center gap-2 text-xs font-medium text-muted-foreground lg:col-span-2 lg:-mb-5"
+        >
+          <Loader2 className="size-3.5 animate-spin" />
+          Syncing the latest workspace controls…
+        </div>
+      ) : null}
       <aside>
         <div className="sticky top-24">
           <p className="text-sm font-semibold">Enterprise readiness</p>
@@ -594,7 +688,7 @@ function WorkspaceConsole({
                           item.id,
                           !item.auto_join,
                         )
-                        setData((current) => ({
+                        setCachedData((current) => ({
                           ...current,
                           domains: current.domains.map((row) =>
                             row.id === updated.id ? updated : row,

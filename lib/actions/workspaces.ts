@@ -18,6 +18,7 @@ import type {
   WorkspaceTier,
   WorkspaceAuditEvent,
   WorkspaceExternalShare,
+  WorkspaceSettingsData,
   ExternalSharingPolicy,
   PublicLinkPolicy,
   WorkspaceSsoStatus,
@@ -657,7 +658,7 @@ export async function setDocumentWorkspace(
 }
 
 /** Resolve a workspace by slug for the caller (membership-gated). */
-export async function getWorkspaceBySlug(
+async function resolveWorkspaceBySlug(
   slug: string,
 ): Promise<{ workspace: Workspace; role: WorkspaceRole } | null> {
   const user = await currentUser()
@@ -679,9 +680,51 @@ export async function getWorkspaceBySlug(
   return { workspace: ws as Workspace, role }
 }
 
+export async function getWorkspaceBySlug(
+  slug: string,
+): Promise<{ workspace: Workspace; role: WorkspaceRole } | null> {
+  return resolveWorkspaceBySlug(slug)
+}
+
 /** Columns returned for list views — mirrors DOCUMENT_LIST_COLUMNS in documents.ts. */
 const WORKSPACE_DOC_COLUMNS =
   'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, source_format, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
+
+/**
+ * Resolve and hydrate the workspace home with one membership check. The old
+ * page called three public actions, repeating auth and role queries before it
+ * could render the shell.
+ */
+export async function getWorkspacePageData(slug: string): Promise<{
+  workspace: Workspace
+  role: WorkspaceRole
+  documents: Document[]
+  members: WorkspaceMember[]
+} | null> {
+  const context = await resolveWorkspaceBySlug(slug)
+  if (!context) return null
+
+  const admin = createAdminClient()
+  const [documentsResult, membersResult] = await Promise.all([
+    admin
+      .from('documents')
+      .select(WORKSPACE_DOC_COLUMNS)
+      .eq('workspace_id', context.workspace.id)
+      .order('updated_at', { ascending: false })
+      .limit(200),
+    admin
+      .from('workspace_members')
+      .select(MEMBER_COLUMNS)
+      .eq('workspace_id', context.workspace.id)
+      .order('created_at', { ascending: true }),
+  ])
+
+  return {
+    ...context,
+    documents: (documentsResult.data ?? []) as Document[],
+    members: (membersResult.data ?? []) as WorkspaceMember[],
+  }
+}
 
 /** List documents in a workspace (membership-gated). Returns full Document shape. */
 export async function listWorkspaceDocuments(
@@ -1002,12 +1045,10 @@ export async function listWorkspaceAuditEvents(
   return (data ?? []) as WorkspaceAuditEvent[]
 }
 
-export async function listWorkspaceExternalShares(
+async function fetchWorkspaceExternalShares(
+  admin: ReturnType<typeof createAdminClient>,
   workspaceId: string,
 ): Promise<WorkspaceExternalShare[]> {
-  const ctx = await requireMember(workspaceId)
-  if (ctx.role === 'member') throw new Error('Requires workspace admin')
-  const admin = createAdminClient()
   const [{ data: domains }, { data: docs }] = await Promise.all([
     admin
       .from('workspace_domains')
@@ -1058,6 +1099,53 @@ export async function listWorkspaceExternalShares(
     })
   }
   return rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
+export async function listWorkspaceExternalShares(
+  workspaceId: string,
+): Promise<WorkspaceExternalShare[]> {
+  const ctx = await requireMember(workspaceId)
+  if (ctx.role === 'member') throw new Error('Requires workspace admin')
+  return fetchWorkspaceExternalShares(createAdminClient(), workspaceId)
+}
+
+/** Load the whole administration surface with one client/server round trip. */
+export async function getWorkspaceSettingsData(
+  workspaceId: string,
+): Promise<WorkspaceSettingsData> {
+  const ctx = await requireMember(workspaceId)
+  if (ctx.role === 'member') throw new Error('Requires workspace admin')
+
+  const admin = createAdminClient()
+  const [membersResult, domainsResult, auditResult, externalShares] =
+    await Promise.all([
+      admin
+        .from('workspace_members')
+        .select(MEMBER_COLUMNS)
+        .eq('workspace_id', workspaceId)
+        .order('created_at', { ascending: true }),
+      admin
+        .from('workspace_domains')
+        .select(DOMAIN_COLUMNS)
+        .eq('workspace_id', workspaceId)
+        .order('created_at', { ascending: true }),
+      admin
+        .from('workspace_audit_events')
+        .select(
+          'id, workspace_id, actor_user_id, event_type, target_type, target_id, target_label, metadata, created_at',
+        )
+        .eq('workspace_id', workspaceId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      fetchWorkspaceExternalShares(admin, workspaceId),
+    ])
+
+  return {
+    members: (membersResult.data ?? []) as WorkspaceMember[],
+    domains: (domainsResult.data ?? []) as WorkspaceDomain[],
+    audit: (auditResult.data ?? []) as WorkspaceAuditEvent[],
+    externalShares,
+  }
 }
 
 export async function completeWorkspaceOnboarding(

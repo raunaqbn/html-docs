@@ -88,6 +88,13 @@ export interface WorkspaceExternalShare {
   created_at: string
 }
 
+export interface WorkspaceSettingsData {
+  members: WorkspaceMember[]
+  domains: WorkspaceDomain[]
+  audit: WorkspaceAuditEvent[]
+  externalShares: WorkspaceExternalShare[]
+}
+
 export interface WorkspaceSearchStatus {
   documentCount: number
   indexedDocumentCount: number
