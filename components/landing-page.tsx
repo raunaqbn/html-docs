@@ -404,7 +404,16 @@ function OrganizationMemoryDiagram() {
 
 function InstallOptions() {
   const optionClass =
-    `group inline-flex min-h-9 items-center justify-between gap-4 rounded-md border border-foreground/12 bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground/25 hover:bg-muted ${linkFocus}`
+    `group inline-flex min-h-10 items-center justify-between gap-3 rounded-md border border-foreground/12 bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground/25 hover:bg-muted ${linkFocus}`
+
+  const toolLabel = (logo: string, name: string) => (
+    <span className="inline-flex items-center gap-2.5">
+      <span className="grid size-5 shrink-0 place-items-center rounded-[4px] bg-white">
+        <Image src={logo} alt="" width={16} height={16} aria-hidden="true" />
+      </span>
+      <span>{name}</span>
+    </span>
+  )
 
   return (
     <section id="install" aria-labelledby="install-heading" className="border-y border-foreground/10 py-3">
@@ -415,22 +424,22 @@ function InstallOptions() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
           <a
             href={CLAUDE_CONNECTOR_URL}
             target="_blank"
             rel="noreferrer"
             className={optionClass}
           >
-            Claude
+            {toolLabel('/images/tool-logos/claude.svg', 'Claude')}
             <ArrowUpRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </a>
           <Link href="/plugins#chatgpt" className={optionClass}>
-            ChatGPT
+            {toolLabel('/images/tool-logos/openai.svg', 'ChatGPT')}
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
           <Link href="/plugins#instinct" className={optionClass}>
-            Instinct
+            {toolLabel('/images/tool-logos/instinct.svg', 'Instinct')}
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
         </div>
