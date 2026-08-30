@@ -440,78 +440,56 @@ function InstallOptions() {
 }
 
 function HtmlDocsWorkflow() {
-  const steps = [
+  const outcomes = [
     {
-      title: 'Draft the spec',
+      title: 'A clearer starting point',
       description:
-        'Turn requirements, research, and constraints into a structured HTML specification—or import the draft you already have.',
-      outcome: 'Requirements, flows, and acceptance criteria',
+        'Requirements, decisions, and acceptance criteria live together in one readable spec.',
     },
     {
-      title: 'Review the decisions',
+      title: 'Feedback that stays in context',
       description:
-        'Share one link and comment on the exact sections where the scope, behavior, or tradeoffs need agreement.',
-      outcome: 'Feedback anchored to the specification',
+        'Comments stay attached to the exact section they are about, so decisions do not disappear into chat.',
     },
     {
-      title: 'Approve the source',
+      title: 'One source for the build',
       description:
-        'Revise the same document until the team agrees on what should be built and how success will be evaluated.',
-      outcome: 'A reviewed source everyone can reference',
-    },
-    {
-      title: 'Build from the spec',
-      description:
-        'Give the approved HTML Doc to your coding agent as implementation context, then keep it current as the product changes.',
-      outcome: 'One durable source from planning through delivery',
+        'Once approved, the same spec gives your team or coding agent the context to build—and a source to return to as the product changes.',
     },
   ]
 
   return (
     <section
       aria-labelledby="workflow-heading"
-      className="mt-14 border-y border-foreground/10 py-10 sm:mt-16 sm:py-12"
+      className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid gap-9 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-14">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-14">
         <div className="max-w-md">
           <p className="text-xs font-semibold text-muted-foreground">Spec-driven development</p>
           <h2
             id="workflow-heading"
             className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
           >
-            A simple 4-step workflow for spec-driven development.
+            One reviewed spec keeps the whole build aligned.
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            HTML Docs sits between the idea and the implementation: a shared place where people
-            and agents shape the specification, resolve decisions, and hand an approved source
-            into development.
+            Spec-driven development means carrying the product idea into implementation through
+            one shared, reviewable document. HTML Docs keeps the intent, feedback, and build
+            context together, so people and agents can work from the same approved source.
           </p>
         </div>
 
-        <ol className="border-y border-foreground/10">
-          {steps.map((step, index) => (
-            <li
-              key={step.title}
-              className="grid gap-4 border-b border-foreground/10 py-5 last:border-b-0 sm:grid-cols-[2.5rem_minmax(0,1fr)_10rem] sm:gap-5"
+        <dl className="border-y border-foreground/10">
+          {outcomes.map((outcome) => (
+            <div
+              key={outcome.title}
+              className="grid gap-2 border-b border-foreground/10 py-4 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 sm:py-5"
             >
-              <span
-                className="grid size-8 place-items-center rounded-md bg-citron-wash text-xs font-semibold"
-                aria-hidden="true"
-              >
-                {index + 1}
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold">{step.title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  {step.description}
-                </p>
-              </div>
-              <p className="border-t border-foreground/10 pt-3 text-xs leading-5 text-muted-foreground sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-                {step.outcome}
-              </p>
-            </li>
+              <dt className="text-sm font-semibold">{outcome.title}</dt>
+              <dd className="text-sm leading-6 text-muted-foreground">{outcome.description}</dd>
+            </div>
           ))}
-        </ol>
+        </dl>
       </div>
     </section>
   )
@@ -521,55 +499,57 @@ function TrustedBy() {
   return (
     <section
       aria-labelledby="trusted-by-heading"
-      className="mt-14 overflow-hidden rounded-xl bg-foreground text-background sm:mt-16"
+      className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-stretch">
-        <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
-          <span className="size-2.5 shrink-0 rounded-full bg-citron-signal" aria-hidden="true" />
-          <div>
-            <h2
-              id="trusted-by-heading"
-              className="font-sans text-base font-semibold tracking-[-0.02em]"
-            >
-              Trusted by 1,000+ people
-            </h2>
-            <p className="mt-0.5 text-xs text-background/60">Across people and agent workflows.</p>
+      <div className="overflow-hidden rounded-xl bg-foreground text-background">
+        <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-stretch">
+          <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
+            <span className="size-2.5 shrink-0 rounded-full bg-citron-signal" aria-hidden="true" />
+            <div>
+              <h2
+                id="trusted-by-heading"
+                className="font-sans text-base font-semibold tracking-[-0.02em]"
+              >
+                Trusted by 1,000+ people
+              </h2>
+              <p className="mt-0.5 text-xs text-background/60">Across people and agent workflows.</p>
+            </div>
           </div>
-        </div>
-        <div
-          className="grid grid-cols-2 border-t border-background/15 sm:border-l sm:border-t-0"
-          aria-label="Teams using HTML Docs"
-        >
-          <a
-            href="https://www.ciridae.com/"
-            target="_blank"
-            rel="noreferrer"
-            className={`flex min-w-36 items-center justify-center gap-2.5 px-5 py-4 transition-colors hover:bg-background/10 ${linkFocus}`}
+          <div
+            className="grid grid-cols-2 border-t border-background/15 sm:border-l sm:border-t-0"
+            aria-label="Teams using HTML Docs"
           >
-            <Image
-              src="/images/company-logos/ciridae.png"
-              alt=""
-              width={30}
-              height={30}
-              className="size-7 object-contain brightness-0 invert"
-            />
-            <span className="font-sans text-sm font-semibold tracking-[0.08em]">CIRIDAE</span>
-          </a>
-          <a
-            href="https://utkrusht.ai/"
-            target="_blank"
-            rel="noreferrer"
-            className={`flex min-w-36 items-center justify-center gap-2.5 border-l border-background/15 px-5 py-4 transition-colors hover:bg-background/10 ${linkFocus}`}
-          >
-            <Image
-              src="/images/company-logos/utkrusht.png"
-              alt=""
-              width={30}
-              height={30}
-              className="size-7 rounded-md object-contain"
-            />
-            <span className="font-serif text-base font-semibold">Utkrusht</span>
-          </a>
+            <a
+              href="https://www.ciridae.com/"
+              target="_blank"
+              rel="noreferrer"
+              className={`flex min-w-36 items-center justify-center gap-2.5 px-5 py-4 transition-colors hover:bg-background/10 ${linkFocus}`}
+            >
+              <Image
+                src="/images/company-logos/ciridae.png"
+                alt=""
+                width={30}
+                height={30}
+                className="size-7 object-contain brightness-0 invert"
+              />
+              <span className="font-sans text-sm font-semibold tracking-[0.08em]">CIRIDAE</span>
+            </a>
+            <a
+              href="https://utkrusht.ai/"
+              target="_blank"
+              rel="noreferrer"
+              className={`flex min-w-36 items-center justify-center gap-2.5 border-l border-background/15 px-5 py-4 transition-colors hover:bg-background/10 ${linkFocus}`}
+            >
+              <Image
+                src="/images/company-logos/utkrusht.png"
+                alt=""
+                width={30}
+                height={30}
+                className="size-7 rounded-md object-contain"
+              />
+              <span className="font-serif text-base font-semibold">Utkrusht</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -580,7 +560,7 @@ function PhoneBriefing() {
   return (
     <section
       aria-labelledby="phone-briefing-heading"
-      className="mt-14 border-y border-foreground/10 py-10 sm:mt-16 sm:py-12"
+      className="border-b border-foreground/10 py-10 sm:py-12"
     >
       <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-14">
         <div className="max-w-xl">
@@ -624,7 +604,7 @@ function OrganizationMemory() {
   return (
     <section
       aria-labelledby="organization-memory-heading"
-      className="mt-14 border-b border-foreground/10 pb-10 sm:mt-16 sm:pb-12"
+      className="border-b border-foreground/10 py-10 sm:py-12"
     >
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-14">
         <div className="max-w-xl">
@@ -705,7 +685,7 @@ function TestimonialCard({ item }: { item: (typeof testimonials)[number] }) {
 
 function Voices() {
   return (
-    <section aria-label="What people are saying" className="mt-4">
+    <section aria-label="What people are saying" className="py-10 sm:py-12">
       <div className="grid gap-4 md:grid-cols-2">
         {testimonials.map((item) => (
           <TestimonialCard key={item.href} item={item} />
@@ -736,7 +716,7 @@ export function LandingPage() {
         </nav>
       </header>
 
-      <div className="mx-auto w-full max-w-5xl px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-20">
+      <div className="mx-auto w-full max-w-5xl px-5 pb-8 pt-8 sm:px-8 sm:pb-10 sm:pt-12">
         <section
           aria-labelledby="landing-heading"
           className="grid items-center gap-14 text-center lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 lg:text-left"
@@ -774,7 +754,7 @@ export function LandingPage() {
           <HeroDriveDiagram />
         </section>
 
-        <div className="mt-14 sm:mt-16">
+        <div className="mt-10 sm:mt-12">
           <InstallOptions />
           <HtmlDocsWorkflow />
           <PhoneBriefing />
@@ -783,7 +763,7 @@ export function LandingPage() {
           <Voices />
         </div>
 
-        <footer className="mt-14 flex items-center gap-5 border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
+        <footer className="flex items-center gap-5 border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} HTML Docs</span>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/terms" className="hover:text-foreground">Terms</Link>
