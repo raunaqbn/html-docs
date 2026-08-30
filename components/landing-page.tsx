@@ -324,15 +324,15 @@ const organizationMemorySources = [
 
 function OrganizationMemorySourcePanel() {
   return (
-    <div className="h-full rounded-xl bg-background p-4 sm:p-5">
+    <div className="rounded-xl bg-background p-3.5 sm:p-4">
       <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         Work comes in
       </p>
-      <div className="mt-3 border-y border-foreground/10">
+      <div className="mt-2.5 border-y border-foreground/10">
         {organizationMemorySources.map(([title, detail], index) => (
           <div
             key={title}
-            className={`flex items-center gap-3 py-2.5 ${index > 0 ? 'border-t border-foreground/10' : ''}`}
+            className={`flex items-center gap-2.5 py-2 ${index > 0 ? 'border-t border-foreground/10' : ''}`}
           >
             <span className="size-1.5 shrink-0 rounded-full bg-foreground/35" />
             <span className="min-w-0">
@@ -342,7 +342,7 @@ function OrganizationMemorySourcePanel() {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-[10px] leading-4 text-muted-foreground">
+      <p className="mt-2.5 text-[10px] leading-4 text-muted-foreground">
         Added by people and connected agents.
       </p>
     </div>
@@ -351,7 +351,7 @@ function OrganizationMemorySourcePanel() {
 
 function OrganizationMemoryStorePanel() {
   return (
-    <div className="relative h-full rounded-xl bg-citron-wash p-4 pt-5 sm:p-5 sm:pt-6">
+    <div className="relative rounded-xl bg-citron-wash p-3.5 pt-4 sm:p-4 sm:pt-5">
       <span
         className="absolute left-5 top-0 h-2.5 w-20 -translate-y-1/2 rounded-t-md bg-citron-wash"
         aria-hidden="true"
@@ -361,7 +361,7 @@ function OrganizationMemoryStorePanel() {
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             HTML Docs
           </p>
-          <p className="mt-1 font-serif text-xl font-semibold leading-tight">Searchable memory</p>
+          <p className="mt-1 font-serif text-lg font-semibold leading-tight">Searchable memory</p>
         </div>
         <span className="grid size-8 shrink-0 place-items-center rounded-md bg-foreground text-background">
           <FolderClosed className="size-4" aria-hidden="true" />
@@ -370,18 +370,18 @@ function OrganizationMemoryStorePanel() {
       <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
         One durable source for work worth keeping.
       </p>
-      <div className="mt-4 border-y border-foreground/15">
+      <div className="mt-3 border-y border-foreground/15">
         {['Launch plan', 'Customer research', 'Weekly brief'].map((item, index) => (
           <div
             key={item}
-            className={`flex items-center justify-between gap-3 py-2.5 ${index > 0 ? 'border-t border-foreground/10' : ''}`}
+            className={`flex items-center justify-between gap-3 py-2 ${index > 0 ? 'border-t border-foreground/10' : ''}`}
           >
             <span className="text-xs font-semibold">{item}</span>
             <span className="font-mono text-[9px] text-muted-foreground">HTML</span>
           </div>
         ))}
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
+      <p className="mt-2.5 flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground">
         <LockKeyhole className="size-3" aria-hidden="true" />
         Search respects access.
       </p>
@@ -391,7 +391,7 @@ function OrganizationMemoryStorePanel() {
 
 function OrganizationMemoryRecallPanel() {
   return (
-    <div className="flex h-full flex-col rounded-xl bg-background p-4 sm:p-5">
+    <div className="flex flex-col rounded-xl bg-background p-3.5 sm:p-4">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Ask your AI
@@ -405,7 +405,7 @@ function OrganizationMemoryRecallPanel() {
         <MemoryFlowArrow id="memory-answer-arrow" vertical delay="-0.45s" />
       </div>
 
-      <div className="mt-auto border-t border-foreground/10 pt-3">
+      <div className="border-t border-foreground/10 pt-3">
         <p className="flex items-center gap-2 text-xs font-semibold">
           <span className="size-2 shrink-0 rounded-full bg-citron-signal" />
           A clear answer
@@ -420,10 +420,9 @@ function OrganizationMemoryRecallPanel() {
 }
 
 function OrganizationMemoryDiagram() {
-
   return (
     <figure
-      className="mx-auto w-full max-w-[38rem] overflow-hidden rounded-xl bg-card"
+      className="mx-auto w-full max-w-[42rem] overflow-hidden rounded-xl bg-card"
       role="img"
       aria-label="Work from people and agents flows into a shared HTML Docs memory. Connected AI searches that memory to return a grounded answer with a link to the original source."
     >
@@ -445,13 +444,13 @@ function OrganizationMemoryDiagram() {
           <OrganizationMemoryRecallPanel />
         </div>
 
-        <div className="hidden grid-cols-[minmax(0,0.9fr)_3rem_minmax(0,1.08fr)_3rem_minmax(0,0.94fr)] items-stretch md:grid">
+        <div className="hidden grid-cols-[minmax(0,0.95fr)_2rem_minmax(0,1.18fr)_2rem_minmax(0,0.95fr)] items-center md:grid">
           <OrganizationMemorySourcePanel />
-          <div className="flex items-center px-1 text-foreground">
+          <div className="flex items-center text-foreground">
             <MemoryFlowArrow id="memory-source-desktop" />
           </div>
           <OrganizationMemoryStorePanel />
-          <div className="flex items-center px-1 text-foreground">
+          <div className="flex items-center text-foreground">
             <MemoryFlowArrow id="memory-recall-desktop" delay="-0.7s" />
           </div>
           <OrganizationMemoryRecallPanel />
@@ -567,9 +566,9 @@ function CrossPlatformEcosystemDiagram() {
       <div
         className={`overflow-hidden rounded-xl border border-foreground/10 bg-background shadow-[0_8px_22px_rgba(21,21,19,0.06)] ${className}`}
       >
-        <div className="flex items-center gap-2 border-b border-foreground/10 px-3 py-2">
+        <div className="flex items-center gap-2 border-b border-foreground/10 px-2.5 py-2 sm:px-3">
           <GroupIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <span className="text-[10px] font-semibold">{group.label}</span>
+          <span className="text-[9px] font-semibold leading-tight sm:text-[10px]">{group.label}</span>
         </div>
         <div className={`grid gap-x-2 gap-y-1.5 p-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {group.tools.map((tool) => (
@@ -636,13 +635,13 @@ function CrossPlatformEcosystemDiagram() {
         </span>
       </div>
 
-      <div className="p-4 md:hidden">
-        <div className="grid gap-2 min-[480px]:grid-cols-2" aria-hidden="true">
+      <div className="p-3 sm:p-4 md:hidden">
+        <div className="grid grid-cols-2 gap-2" aria-hidden="true">
           {toolGroups.map((group) => (
-            <div key={group.label}>{toolGroupNode(group, 'h-full')}</div>
+            <div key={group.label}>{toolGroupNode(group, 'h-full', true)}</div>
           ))}
         </div>
-        <div className="flex h-11 items-center justify-center" aria-hidden="true">
+        <div className="flex h-10 items-center justify-center" aria-hidden="true">
           <div className="h-full w-px bg-foreground/20" />
           <span className="absolute bg-[#f4f2e8] px-2 text-[9px] font-semibold text-muted-foreground">
             CREATE · COLLECT · REUSE
@@ -664,45 +663,20 @@ function CrossPlatformEcosystemDiagram() {
         </div>
       </div>
 
-      <div className="relative hidden h-[32rem] md:block" aria-hidden="true">
-        <svg
-          viewBox="0 0 600 512"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full text-foreground"
-        >
-          <defs>
-            <marker
-              id="ecosystem-arrow"
-              markerWidth="6"
-              markerHeight="6"
-              refX="5"
-              refY="3"
-              orient="auto"
-              markerUnits="strokeWidth"
-            >
-              <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
-            </marker>
-          </defs>
-          <g
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.24"
-            strokeWidth="1.5"
-            markerEnd="url(#ecosystem-arrow)"
-          >
-            <path d="M152 142 C170 142 164 190 176 194" />
-            <path d="M448 142 C430 142 436 190 424 194" />
-            <path d="M152 390 C170 390 164 326 176 322" />
-            <path d="M448 390 C430 390 436 326 424 322" />
-          </g>
-        </svg>
+      <div
+        className="hidden grid-cols-[minmax(0,0.9fr)_2rem_minmax(14.5rem,1.35fr)_2rem_minmax(0,0.9fr)] items-center gap-2 p-4 md:grid"
+        aria-hidden="true"
+      >
+        <div className="grid gap-2">
+          {toolGroupNode(toolGroups[0], '', true)}
+          {toolGroupNode(toolGroups[2], '', true)}
+        </div>
 
-        {toolGroupNode(toolGroups[0], 'absolute left-4 top-12 w-[8.5rem]', true)}
-        {toolGroupNode(toolGroups[1], 'absolute right-4 top-12 w-[8.5rem]', true)}
-        {toolGroupNode(toolGroups[2], 'absolute bottom-12 left-4 w-[8.5rem]', true)}
-        {toolGroupNode(toolGroups[3], 'absolute bottom-12 right-4 w-[8.5rem]', true)}
+        <div className="text-foreground">
+          <MemoryFlowArrow id="ecosystem-left-flow" delay="-0.35s" />
+        </div>
 
-        <div className="absolute left-1/2 top-1/2 w-[16.5rem] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-citron-wash p-3 shadow-[0_16px_34px_rgba(21,21,19,0.08)]">
+        <div className="rounded-xl bg-citron-wash p-3 shadow-[0_16px_34px_rgba(21,21,19,0.08)]">
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -717,12 +691,14 @@ function CrossPlatformEcosystemDiagram() {
           {driveContents}
         </div>
 
-        <span className="absolute left-1/2 top-5 -translate-x-1/2 bg-[#f4f2e8] px-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-          Create with the tools you choose
-        </span>
-        <span className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-[#f4f2e8] px-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-          Keep every artifact in one place
-        </span>
+        <div className="rotate-180 text-foreground">
+          <MemoryFlowArrow id="ecosystem-right-flow" delay="-0.75s" />
+        </div>
+
+        <div className="grid gap-2">
+          {toolGroupNode(toolGroups[1], '', true)}
+          {toolGroupNode(toolGroups[3], '', true)}
+        </div>
       </div>
 
       <figcaption className="grid gap-3 border-t border-foreground/10 bg-card px-4 py-3 text-[11px] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
@@ -742,12 +718,12 @@ function CrossPlatformEcosystem() {
       aria-labelledby="cross-platform-heading"
       className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] lg:gap-10">
-        <div className="max-w-xl">
+      <div className="grid items-center gap-9 lg:grid-cols-[minmax(18rem,0.62fr)_minmax(0,1.38fr)] lg:gap-10">
+        <div className="max-w-lg">
           <p className="text-xs font-semibold text-muted-foreground">Every medium, one source</p>
           <h2
             id="cross-platform-heading"
-            className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+            className="mt-2 text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl"
           >
             One home for everything you create with AI.
           </h2>
@@ -828,12 +804,12 @@ function HtmlDocsWorkflow() {
       aria-labelledby="workflow-heading"
       className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-14">
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12">
         <div className="max-w-md">
           <p className="text-xs font-semibold text-muted-foreground">Spec-driven development</p>
           <h2
             id="workflow-heading"
-            className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+            className="mt-2 text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl"
           >
             One reviewed spec keeps the whole build aligned.
           </h2>
@@ -857,7 +833,7 @@ function HtmlDocsWorkflow() {
       </div>
 
       <figure
-        className="mt-9 rounded-xl border border-foreground/10 bg-[#f4f2e8] p-4 sm:p-6"
+        className="mx-auto mt-8 w-full max-w-[64rem] rounded-xl border border-foreground/10 bg-[#f4f2e8] p-3 sm:p-5 lg:p-6"
         aria-labelledby="workflow-heading workflow-caption"
       >
         <div className="flex flex-col gap-1 border-b border-foreground/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -867,21 +843,21 @@ function HtmlDocsWorkflow() {
           </p>
         </div>
 
-        <div className="mt-5 md:hidden">
+        <div className="mt-4 md:hidden">
           {steps.map((step, index) => {
             const StepIcon = step.icon
             return (
               <div key={step.title}>
-                <div className={`rounded-xl p-5 ${nodeClass(step.tone)}`}>
+                <div className={`rounded-xl p-4 ${nodeClass(step.tone)}`}>
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-xs font-semibold opacity-60">0{index + 1}</span>
                     <StepIcon className="size-5" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-8 font-sans text-lg font-semibold tracking-[-0.02em]">
+                  <h3 className="mt-4 font-sans text-base font-semibold tracking-[-0.02em]">
                     {step.title}
                   </h3>
                   <p
-                    className={`mt-2 text-sm leading-6 ${
+                    className={`mt-1.5 text-xs leading-5 ${
                       step.tone === 'ink' ? 'text-background/70' : 'text-muted-foreground'
                     }`}
                   >
@@ -889,7 +865,7 @@ function HtmlDocsWorkflow() {
                   </p>
                 </div>
                 {index < steps.length - 1 ? (
-                  <div className="flex h-10 items-center justify-center text-muted-foreground">
+                  <div className="flex h-7 items-center justify-center text-muted-foreground">
                     <ArrowRight className="size-4 rotate-90" aria-hidden="true" />
                   </div>
                 ) : null}
@@ -897,7 +873,7 @@ function HtmlDocsWorkflow() {
             )
           })}
 
-          <div className="mt-4 flex gap-3 rounded-xl bg-citron-wash px-4 py-3">
+          <div className="mt-3 flex gap-3 rounded-xl bg-citron-wash px-3 py-2.5">
             <RefreshCw className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p className="text-xs leading-5">
               New findings and product decisions loop back into the spec for the next review.
@@ -911,12 +887,12 @@ function HtmlDocsWorkflow() {
               const StepIcon = step.icon
               return (
                 <div key={step.title} className="contents">
-                  <div className={`flex min-h-52 flex-col rounded-xl p-5 ${nodeClass(step.tone)}`}>
+                  <div className={`flex min-h-48 flex-col rounded-xl p-5 ${nodeClass(step.tone)}`}>
                     <div className="flex items-center justify-between gap-4">
                       <span className="text-xs font-semibold opacity-60">0{index + 1}</span>
                       <StepIcon className="size-5" aria-hidden="true" />
                     </div>
-                    <div className="mt-auto pt-10">
+                    <div className="mt-auto pt-8">
                       <h3 className="font-sans text-lg font-semibold tracking-[-0.02em]">
                         {step.title}
                       </h3>
@@ -940,9 +916,9 @@ function HtmlDocsWorkflow() {
             })}
           </div>
 
-          <div className="relative h-24" aria-hidden="true">
+          <div className="relative h-20" aria-hidden="true">
             <svg
-              viewBox="0 0 1000 96"
+              viewBox="0 0 1000 80"
               preserveAspectRatio="none"
               className="absolute inset-0 h-full w-full text-foreground"
             >
@@ -960,7 +936,7 @@ function HtmlDocsWorkflow() {
                 </marker>
               </defs>
               <path
-                d="M940 4 C940 76 60 76 60 4"
+                d="M940 4 C940 62 60 62 60 4"
                 fill="none"
                 stroke="currentColor"
                 strokeOpacity="0.22"
@@ -969,13 +945,13 @@ function HtmlDocsWorkflow() {
                 markerEnd="url(#spec-loop-arrow)"
               />
             </svg>
-            <div className="absolute left-1/2 top-12 -translate-x-1/2 bg-[#f4f2e8] px-4 text-center text-xs font-medium text-muted-foreground">
+            <div className="absolute left-1/2 top-10 -translate-x-1/2 bg-[#f4f2e8] px-4 text-center text-xs font-medium text-muted-foreground">
               New findings and product decisions return to the spec.
             </div>
           </div>
         </div>
 
-        <figcaption id="workflow-caption" className="border-t border-foreground/10 pt-4 text-xs leading-5 text-muted-foreground">
+        <figcaption id="workflow-caption" className="mt-4 border-t border-foreground/10 pt-4 text-xs leading-5 text-muted-foreground md:mt-0">
           The same HTML Doc carries the product intent, human decisions, agent instructions, and
           what the team learns from the working product.
         </figcaption>
@@ -1058,14 +1034,14 @@ function PhoneBriefing() {
       aria-labelledby="phone-briefing-heading"
       className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-10">
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] lg:gap-10">
         <div className="max-w-xl">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             From chat to artifact
           </p>
           <h2
             id="phone-briefing-heading"
-            className="text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+            className="text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl"
           >
             Your AI&apos;s best work shouldn&apos;t be buried in chat.
           </h2>
@@ -1119,12 +1095,12 @@ function OrganizationMemory() {
       aria-labelledby="organization-memory-heading"
       className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-14">
-        <div className="max-w-xl">
+      <div className="grid items-center gap-9 lg:grid-cols-[minmax(18rem,0.7fr)_minmax(0,1.3fr)] lg:gap-10">
+        <div className="max-w-lg">
           <p className="text-xs font-semibold text-muted-foreground">More than a place to share</p>
           <h2
             id="organization-memory-heading"
-            className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+            className="mt-2 text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl"
           >
             Turn your organization&apos;s work into a second brain.
           </h2>
@@ -1211,7 +1187,7 @@ function Voices() {
 export function LandingPage() {
   return (
     <main className="min-h-dvh bg-background text-foreground">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <HtmlDocsLogo href="/" variant="storage" size="sm" />
         <nav className="flex items-center gap-1" aria-label="Account">
           <Link
@@ -1229,7 +1205,7 @@ export function LandingPage() {
         </nav>
       </header>
 
-      <div className="mx-auto w-full max-w-5xl px-5 pb-8 pt-8 sm:px-8 sm:pb-10 sm:pt-12">
+      <div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-8 sm:px-8 sm:pb-10 sm:pt-12">
         <section
           aria-labelledby="landing-heading"
           className="grid items-center gap-14 text-center lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14 lg:text-left"
