@@ -741,7 +741,11 @@ async function gitOutput(cwd: string, args: string[]): Promise<string> {
 
 async function extractPdfText(path: string): Promise<string> {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(process.env.HTML_VIDEO_PDFTOTEXT_PATH ?? 'pdftotext', ['-layout', path, '-'], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(
+      /* turbopackIgnore: true */ process.env.HTML_VIDEO_PDFTOTEXT_PATH ?? 'pdftotext',
+      ['-layout', path, '-'],
+      { stdio: ['ignore', 'pipe', 'pipe'] }
+    )
     const stdout: Buffer[] = []
     const stderr: Buffer[] = []
     child.stdout.on('data', (chunk) => stdout.push(Buffer.from(chunk)))
