@@ -62,6 +62,11 @@ type DocumentSort =
   | 'name-asc'
   | 'name-desc'
 
+// Preserve which previews have been requested while the user navigates around
+// the client app. The thumbnail response itself is browser/CDN cached, so a
+// remounted card can reuse it without waiting for another visibility pass.
+const requestedPreviewKeys = new Set<string>()
+
 interface DocumentsListProps {
   initialDocuments: Document[]
   /** Show a "Move to folder" action per row (dashboard/folder views). */
@@ -627,36 +632,48 @@ function DocumentTile({
   href,
 }: DocumentTileProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
+  const previewRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
-  const [previewActive, setPreviewActive] = useState(false)
-  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const previewKey = `${doc.id}:${doc.updated_at}`
+  const hasNativePreview = doc.type === 'pdf' || doc.type === 'audio' || doc.type === 'video'
+  const [previewRequested, setPreviewRequested] = useState(
+    () => requestedPreviewKeys.has(previewKey),
+  )
+  const [previewLoaded, setPreviewLoaded] = useState(false)
   const colors = iconColors(doc)
 
-  const schedulePreview = () => {
-    if (previewActive || previewTimerRef.current) return
-    previewTimerRef.current = setTimeout(() => {
-      previewTimerRef.current = null
-      setPreviewActive(true)
-    }, 450)
-  }
+  useEffect(() => {
+    if (hasNativePreview || previewRequested) return
 
-  const cancelPreview = () => {
-    if (!previewTimerRef.current) return
-    clearTimeout(previewTimerRef.current)
-    previewTimerRef.current = null
-  }
+    const preview = previewRef.current
+    if (!preview) return
 
-  useEffect(() => () => {
-    if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
-  }, [])
+    const requestPreview = () => {
+      requestedPreviewKeys.add(previewKey)
+      setPreviewRequested(true)
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      const frame = requestAnimationFrame(requestPreview)
+      return () => cancelAnimationFrame(frame)
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        requestPreview()
+        observer.disconnect()
+      },
+      { rootMargin: '320px 0px', threshold: 0.01 },
+    )
+    observer.observe(preview)
+    return () => observer.disconnect()
+  }, [hasNativePreview, previewKey, previewRequested])
 
   return (
     <div
       className="relative rounded-xl border border-border bg-card overflow-hidden group hover:shadow-md hover:border-border/80 transition-all"
       style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}
-      onMouseEnter={schedulePreview}
-      onMouseLeave={cancelPreview}
-      onFocusCapture={() => setPreviewActive(true)}
     >
       {/* Full-card anchor behind everything. Hidden during rename. */}
       {!editing && (
@@ -744,8 +761,11 @@ function DocumentTile({
       {/* Document preview — scaled-down iframe of the actual page content.
           The iframe renders the real document HTML at 800px wide, then CSS
           transform scales it down to fit the tile. */}
-      <div className="h-[180px] bg-white border-b border-border overflow-hidden relative pointer-events-none">
-        {doc.type === 'pdf' || doc.type === 'audio' || doc.type === 'video' ? (
+      <div
+        ref={previewRef}
+        className="h-[180px] bg-white border-b border-border overflow-hidden relative pointer-events-none"
+      >
+        {hasNativePreview ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 bg-muted/30 text-muted-foreground">
             <span className="flex size-16 items-center justify-center rounded-2xl bg-accent/10 text-accent">
               <DocumentTypeIcon doc={doc} className="size-8" />
@@ -754,28 +774,34 @@ function DocumentTile({
               {documentTypeLabel(doc)}
             </span>
           </div>
-        ) : previewActive ? (
-          <iframe
-            src={`/api/thumbnail/${doc.id}`}
-            title={`Preview of ${doc.title || 'Untitled'}`}
-            loading="lazy"
-            sandbox="allow-same-origin"
-            className="absolute top-0 left-0 border-0"
-            style={{
-              width: 800,
-              height: 720,
-              transform: 'scale(0.28)',
-              transformOrigin: 'top left',
-              pointerEvents: 'none',
-            }}
-          />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 bg-muted/20 text-muted-foreground">
-            <span className="flex size-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-              <FileText className="size-8" />
-            </span>
-            <span className="text-xs font-medium">Preview on hover</span>
-          </div>
+          <>
+            {previewRequested && (
+              <iframe
+                src={`/api/thumbnail/${doc.id}?v=${encodeURIComponent(doc.updated_at)}`}
+                title={`Preview of ${doc.title || 'Untitled'}`}
+                loading="lazy"
+                sandbox="allow-same-origin"
+                onLoad={() => setPreviewLoaded(true)}
+                className={`absolute left-0 top-0 border-0 transition-opacity duration-200 ${previewLoaded ? 'opacity-100' : 'opacity-0'}`}
+                style={{
+                  width: 800,
+                  height: 720,
+                  transform: 'scale(0.28)',
+                  transformOrigin: 'top left',
+                  pointerEvents: 'none',
+                }}
+              />
+            )}
+            {!previewLoaded && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-muted/20 text-muted-foreground">
+                <span className="flex size-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                  <FileText className="size-8" />
+                </span>
+                <span className="text-xs font-medium">Loading preview…</span>
+              </div>
+            )}
+          </>
         )}
       </div>
 
