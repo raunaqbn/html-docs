@@ -4,12 +4,14 @@ import {
   AudioLines,
   ArrowRight,
   ArrowUpRight,
+  Bot,
   Check,
   FileCode2,
   FileText,
   Film,
   LockKeyhole,
   MessageCircle,
+  RefreshCw,
   Share2,
 } from 'lucide-react'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
@@ -502,23 +504,42 @@ function InstallOptions() {
 }
 
 function HtmlDocsWorkflow() {
-  const outcomes = [
+  const steps = [
     {
-      title: 'A clearer starting point',
+      title: 'Shape the HTML spec',
       description:
-        'Requirements, decisions, and acceptance criteria live together in one readable spec.',
+        'Turn the product idea, requirements, flows, and acceptance criteria into one readable document.',
+      icon: FileText,
+      tone: 'accent',
     },
     {
-      title: 'Feedback that stays in context',
+      title: 'Review and approve',
       description:
-        'Comments stay attached to the exact section they are about, so decisions do not disappear into chat.',
+        'People comment on exact sections, resolve open questions, and approve the source everyone will use.',
+      icon: MessageCircle,
+      tone: 'paper',
     },
     {
-      title: 'One source for the build',
+      title: 'Let the agent build',
       description:
-        'Once approved, the same spec gives your team or coding agent the context to build—and a source to return to as the product changes.',
+        'The coding agent reads the reviewed spec as implementation context and builds against the agreed decisions.',
+      icon: Bot,
+      tone: 'ink',
     },
-  ]
+    {
+      title: 'Test the product',
+      description:
+        'The working product reveals new questions. Those findings return to the spec before the next build begins.',
+      icon: FileCode2,
+      tone: 'paper',
+    },
+  ] as const
+
+  const nodeClass = (tone: (typeof steps)[number]['tone']) => {
+    if (tone === 'ink') return 'bg-foreground text-background'
+    if (tone === 'accent') return 'bg-citron-wash text-foreground'
+    return 'bg-card text-foreground'
+  }
 
   return (
     <section
@@ -536,23 +557,147 @@ function HtmlDocsWorkflow() {
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
             Spec-driven development means carrying the product idea into implementation through
-            one shared, reviewable document. HTML Docs keeps the intent, feedback, and build
-            context together, so people and agents can work from the same approved source.
+            one shared, reviewable document. HTML Docs makes that spec readable to people and
+            agents, so feedback changes the source before code changes the product.
           </p>
         </div>
 
-        <dl className="border-y border-foreground/10">
-          {outcomes.map((outcome) => (
-            <div
-              key={outcome.title}
-              className="grid gap-2 border-b border-foreground/10 py-4 last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 sm:py-5"
-            >
-              <dt className="text-sm font-semibold">{outcome.title}</dt>
-              <dd className="text-sm leading-6 text-muted-foreground">{outcome.description}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="max-w-2xl border-y border-foreground/10 py-5 lg:self-end">
+          <p className="text-balance font-serif text-2xl font-semibold leading-snug tracking-[-0.02em]">
+            The spec is not a handoff that disappears. It is the shared object the whole build
+            keeps returning to.
+          </p>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+            Product intent, human feedback, agent context, and implementation learning stay
+            connected to the same HTML Doc.
+          </p>
+        </div>
       </div>
+
+      <figure
+        className="mt-9 rounded-xl border border-foreground/10 bg-[#f4f2e8] p-4 sm:p-6"
+        aria-labelledby="workflow-heading workflow-caption"
+      >
+        <div className="flex flex-col gap-1 border-b border-foreground/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs font-semibold">The spec-driven development loop</p>
+          <p className="text-xs text-muted-foreground">
+            Review → approve → build → learn → review again
+          </p>
+        </div>
+
+        <div className="mt-5 md:hidden">
+          {steps.map((step, index) => {
+            const StepIcon = step.icon
+            return (
+              <div key={step.title}>
+                <div className={`rounded-xl p-5 ${nodeClass(step.tone)}`}>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-xs font-semibold opacity-60">0{index + 1}</span>
+                    <StepIcon className="size-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-8 font-sans text-lg font-semibold tracking-[-0.02em]">
+                    {step.title}
+                  </h3>
+                  <p
+                    className={`mt-2 text-sm leading-6 ${
+                      step.tone === 'ink' ? 'text-background/70' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {step.description}
+                  </p>
+                </div>
+                {index < steps.length - 1 ? (
+                  <div className="flex h-10 items-center justify-center text-muted-foreground">
+                    <ArrowRight className="size-4 rotate-90" aria-hidden="true" />
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
+
+          <div className="mt-4 flex gap-3 rounded-xl bg-citron-wash px-4 py-3">
+            <RefreshCw className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p className="text-xs leading-5">
+              New findings and product decisions loop back into the spec for the next review.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 hidden md:block">
+          <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)] items-stretch">
+            {steps.map((step, index) => {
+              const StepIcon = step.icon
+              return (
+                <div key={step.title} className="contents">
+                  <div className={`flex min-h-52 flex-col rounded-xl p-5 ${nodeClass(step.tone)}`}>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-xs font-semibold opacity-60">0{index + 1}</span>
+                      <StepIcon className="size-5" aria-hidden="true" />
+                    </div>
+                    <div className="mt-auto pt-10">
+                      <h3 className="font-sans text-lg font-semibold tracking-[-0.02em]">
+                        {step.title}
+                      </h3>
+                      <p
+                        className={`mt-2 text-xs leading-5 ${
+                          step.tone === 'ink' ? 'text-background/70' : 'text-muted-foreground'
+                        }`}
+                      >
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  {index < steps.length - 1 ? (
+                    <div className="flex items-center justify-center text-muted-foreground">
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="relative h-24" aria-hidden="true">
+            <svg
+              viewBox="0 0 1000 96"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full text-foreground"
+            >
+              <defs>
+                <marker
+                  id="spec-loop-arrow"
+                  markerWidth="8"
+                  markerHeight="8"
+                  refX="7"
+                  refY="4"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                >
+                  <path d="M0,0 L8,4 L0,8 Z" fill="currentColor" />
+                </marker>
+              </defs>
+              <path
+                d="M940 4 C940 76 60 76 60 4"
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity="0.22"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+                markerEnd="url(#spec-loop-arrow)"
+              />
+            </svg>
+            <div className="absolute left-1/2 top-12 -translate-x-1/2 bg-[#f4f2e8] px-4 text-center text-xs font-medium text-muted-foreground">
+              New findings and product decisions return to the spec.
+            </div>
+          </div>
+        </div>
+
+        <figcaption id="workflow-caption" className="border-t border-foreground/10 pt-4 text-xs leading-5 text-muted-foreground">
+          The same HTML Doc carries the product intent, human decisions, agent instructions, and
+          what the team learns from the working product.
+        </figcaption>
+      </figure>
     </section>
   )
 }
