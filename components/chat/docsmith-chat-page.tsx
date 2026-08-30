@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useChat } from '@ai-sdk/react'
@@ -37,6 +38,7 @@ import {
   PanelLeft,
   Paperclip,
   Database,
+  FolderOpen,
   Search,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -766,18 +768,15 @@ export function DocsmithChatPage({
   ) : !hasMessages ? (
     // Empty state: centered vertically
     <div className="flex flex-col h-full">
-      <div className="flex-1 flex items-center justify-center px-4 sm:px-6 -mt-12">
+      <div className="flex-1 flex items-center justify-center px-4 pb-12 sm:px-6">
         <div className="w-full max-w-2xl">
-          <div className="flex flex-col items-center text-center mb-8">
-            <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-12 mb-4">
-              <Sparkles className="size-6" />
+          <div className="mb-7 flex flex-col items-center text-center">
+            <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <Sparkles className="size-5" />
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl">
-              Docsmith
-            </h1>
-            <p className="text-muted-foreground mt-2 text-sm max-w-md">
-              Ask across your library or create a polished document. Docsmith
-              can move from finding the answer to drafting the deliverable in one chat.
+            <h1 className="font-serif text-3xl">Docsmith</h1>
+            <p className="mt-2 max-w-md text-sm text-muted-foreground">
+              Ask across your library or create a polished document.
             </p>
           </div>
           {composerJsx}
@@ -788,14 +787,7 @@ export function DocsmithChatPage({
     // With messages: scrollable + pinned composer
     <div className="flex flex-col h-full">
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <div className="flex flex-col items-center text-center pt-6 pb-4">
-            <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-8 mb-2">
-              <Sparkles className="size-4" />
-            </div>
-            <h1 className="font-serif text-lg">Docsmith</h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">Ask or create</p>
-          </div>
+        <div className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
           <div className="space-y-5 pb-6">
             {(messages as AnyMessage[]).map((m, idx) => {
               const msgSources =
@@ -829,8 +821,8 @@ export function DocsmithChatPage({
           </div>
         </div>
       </div>
-      <div className="shrink-0 border-t bg-card/80 backdrop-blur-sm shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-4">
+      <div className="shrink-0 border-t border-border bg-background">
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">
           {composerJsx}
         </div>
       </div>
@@ -856,13 +848,18 @@ export function DocsmithChatPage({
 
   return (
     <div className="flex h-screen flex-col bg-background">
-      <AppNav />
+      <AppNav active="chat" />
       <div className="relative flex flex-1 min-h-0">
-        {desktopSidebarOpen && (
-          <div className="hidden h-full w-[19rem] shrink-0 lg:block">
+        <div
+          className={cn(
+            'hidden h-full shrink-0 overflow-hidden transition-[width,opacity] duration-200 ease-out motion-reduce:transition-none lg:block',
+            desktopSidebarOpen ? 'w-[17rem] opacity-100' : 'w-0 opacity-0',
+          )}
+        >
+          <div className="h-full w-[17rem]">
             {renderChatSidebar(false)}
           </div>
-        )}
+        </div>
 
         {/* Main area -- splits into chat + preview when a doc is previewed */}
         <div className={cn('flex min-w-0 flex-1 flex-col', previewDoc && 'lg:flex-row')}>
@@ -872,7 +869,7 @@ export function DocsmithChatPage({
             previewDoc && 'lg:w-1/2 lg:flex-none',
           )}>
             {/* Header */}
-            <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
+            <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-3 sm:px-4">
               <div className="flex min-w-0 items-center gap-2.5">
                 <button
                   onClick={() => {
@@ -893,6 +890,16 @@ export function DocsmithChatPage({
                     <PanelLeft className="hidden size-4 lg:block" />
                   )}
                 </button>
+                <Link
+                  href="/documents"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal sm:hidden"
+                  title="Back to document library"
+                  aria-label="Back to document library"
+                >
+                  <FolderOpen className="size-4" />
+                </Link>
+                <span className="hidden text-xs text-muted-foreground sm:inline">Docsmith</span>
+                <span className="hidden text-muted-foreground/50 sm:inline" aria-hidden="true">/</span>
                 <p className="truncate text-sm font-medium text-foreground">
                   {activeSessionTitle || 'New conversation'}
                 </p>

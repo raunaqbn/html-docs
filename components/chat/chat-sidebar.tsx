@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import {
-  ArrowLeft,
   Check,
   FileText,
   Loader2,
@@ -211,26 +209,26 @@ export function ChatSidebar({
   const groupedSessions = groupSessions(sessions)
 
   return (
-    <aside className="flex h-full flex-col border-r border-border bg-background">
+    <aside className="flex h-full flex-col border-r border-border bg-muted/35">
       <div
         className={cn(
-          'shrink-0 border-b border-border px-4 pb-4 pt-5',
+          'shrink-0 border-b border-border px-3 pb-3 pt-3',
           inSheet && 'pr-14',
         )}
       >
-        <p className="eyebrow">Docsmith</p>
-        <h2 className="mt-1 font-serif text-xl leading-tight">Conversations</h2>
+        <div className="flex min-h-8 items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Chats</h2>
+          <button
+            type="button"
+            onClick={onNewChat}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2"
+          >
+            <Plus className="size-3.5" />
+            New
+          </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={onNewChat}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-foreground px-3 text-sm font-medium text-background transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2"
-        >
-          <Plus className="size-4" />
-          New chat
-        </button>
-
-        <label className="mt-2.5 flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-muted-foreground shadow-sm transition-colors focus-within:border-citron-mark focus-within:ring-2 focus-within:ring-citron-signal/30">
+        <label className="mt-2 flex min-h-9 items-center gap-2 rounded-md border border-border bg-background/80 px-2.5 text-muted-foreground transition-colors focus-within:border-citron-mark focus-within:bg-background focus-within:ring-2 focus-within:ring-citron-signal/25">
           <span className="sr-only">Search chat history</span>
           <Search className="size-4 shrink-0" />
           <input
@@ -245,7 +243,7 @@ export function ChatSidebar({
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="-mr-1 flex size-8 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+              className="-mr-1 flex size-7 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
               aria-label="Clear chat search"
             >
               <X className="size-3.5" />
@@ -256,7 +254,7 @@ export function ChatSidebar({
 
       <nav
         aria-label="Chat history"
-        className="min-h-0 flex-1 overflow-y-auto px-2 pb-5"
+        className="min-h-0 flex-1 overflow-y-auto px-2 pb-4"
       >
         {loading ? (
           <SidebarLoading />
@@ -302,7 +300,7 @@ export function ChatSidebar({
               <section key={group.label} aria-labelledby={`chat-group-${group.label.replace(/\W+/g, '-').toLowerCase()}`}>
                 <h3
                   id={`chat-group-${group.label.replace(/\W+/g, '-').toLowerCase()}`}
-                  className="px-2 pb-1.5 pt-5 font-sans text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+                  className="px-2 pb-1 pt-3.5 font-sans text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
                 >
                   {group.label}
                 </h3>
@@ -315,7 +313,7 @@ export function ChatSidebar({
                       <li
                         key={session.id}
                         className={cn(
-                          'group relative flex min-h-12 items-stretch rounded-lg transition-colors',
+                          'group relative flex min-h-10 items-stretch rounded-md transition-colors',
                           active
                             ? 'bg-accent-soft text-foreground before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-citron-mark'
                             : 'text-foreground/85 hover:bg-muted/70',
@@ -366,7 +364,7 @@ export function ChatSidebar({
                               onClick={() => onSelectSession(session.id)}
                               aria-current={active ? 'page' : undefined}
                               title={session.title}
-                              className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citron-signal"
+                              className="min-w-0 flex-1 rounded-md px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citron-signal"
                             >
                               <span className="line-clamp-2 text-sm font-medium leading-[1.35]">
                                 {session.title}
@@ -393,7 +391,7 @@ export function ChatSidebar({
                                 <button
                                   type="button"
                                   disabled={pending}
-                                  className="mr-0.5 flex size-11 shrink-0 self-center items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-background/70 hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal data-[state=open]:bg-background/70 data-[state=open]:text-foreground"
+                                  className="mr-0.5 flex size-9 shrink-0 self-center items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-background/70 hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal data-[state=open]:bg-background/70 data-[state=open]:text-foreground"
                                   aria-label={`Actions for ${session.title}`}
                                 >
                                   {pending ? (
@@ -427,15 +425,6 @@ export function ChatSidebar({
         )}
       </nav>
 
-      <div className="shrink-0 border-t border-border px-3 py-3">
-        <Link
-          href="/documents"
-          className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
-        >
-          <ArrowLeft className="size-4" />
-          Back to library
-        </Link>
-      </div>
     </aside>
   )
 }

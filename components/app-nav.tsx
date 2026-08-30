@@ -18,6 +18,7 @@ export type AppNavKey =
   | 'plugins'
   | 'developers'
   | 'pricing'
+  | 'chat'
   | 'documents'
 
 const links: { key: AppNavKey; href: string; label: string }[] = [
@@ -39,7 +40,7 @@ export function AppNav({
 }) {
   const { user } = useAuth()
 
-  if (active === 'documents') {
+  if (active === 'documents' || active === 'chat') {
     return (
       <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <div className="mx-auto flex max-w-full items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
@@ -51,10 +52,25 @@ export function AppNav({
           <nav className="flex shrink-0 items-center gap-2" aria-label="Drive navigation">
             <Link
               href="/documents"
-              className="hidden rounded-md bg-accent-soft px-2.5 py-1.5 text-sm font-medium text-foreground sm:inline-flex"
-              aria-current="page"
+              className={`hidden rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:inline-flex ${
+                active === 'documents'
+                  ? 'bg-accent-soft text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+              aria-current={active === 'documents' ? 'page' : undefined}
             >
               Library
+            </Link>
+            <Link
+              href="/chat"
+              className={`hidden rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:inline-flex ${
+                active === 'chat'
+                  ? 'bg-accent-soft text-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+              aria-current={active === 'chat' ? 'page' : undefined}
+            >
+              Docsmith
             </Link>
             <NotificationBell />
             <UserMenu />
