@@ -7,6 +7,10 @@ import { NotificationBell } from '@/components/notification-bell'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import { MobileNav } from '@/components/mobile-nav'
 import { WorkspaceSwitcher } from '@/components/workspace-switcher'
+import {
+  DocumentsLibrarySearch,
+  useDocumentsLibrary,
+} from '@/components/dashboard/documents-library-context'
 
 export type AppNavKey =
   | 'create'
@@ -39,16 +43,18 @@ export function AppNav({
   activeWorkspaceSlug?: string
 }) {
   const { user } = useAuth()
+  const documentsLibrary = useDocumentsLibrary()
 
   if (active === 'documents' || active === 'chat') {
     return (
       <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <div className="mx-auto flex max-w-full items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
+        <div className="mx-auto flex max-w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:px-8">
           <div className="flex min-w-0 items-center gap-2">
             <MobileNav />
             <HtmlDocsLogo href="/" variant="terminal" size="sm" caret={false} />
             <WorkspaceSwitcher activeSlug={activeWorkspaceSlug} />
           </div>
+          {documentsLibrary && <DocumentsLibrarySearch />}
           <nav className="flex shrink-0 items-center gap-2" aria-label="Drive navigation">
             <Link
               href="/documents"

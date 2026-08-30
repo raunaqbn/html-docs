@@ -12,6 +12,8 @@ import {
   FolderMinus,
   List,
   LayoutGrid,
+  ArrowUpDown,
+  ChevronDown,
   X as XIcon,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -36,6 +38,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useDocumentsLibrary } from '@/components/dashboard/documents-library-context'
+
+type DocumentSort =
+  | 'updated-desc'
+  | 'updated-asc'
+  | 'created-desc'
+  | 'name-asc'
+  | 'name-desc'
 
 interface DocumentsListProps {
   initialDocuments: Document[]
@@ -44,7 +66,7 @@ interface DocumentsListProps {
   /** "Shared with me" mode: rows link to share URLs, actions are
    *  limited to "remove from shared" instead of rename/delete/move. */
   sharedMode?: boolean
-  /** Eyebrow text above the list. Defaults to "Pick up where you left off". */
+  /** Heading text above the list. Defaults to "Documents". */
   eyebrow?: string
   /** When set, each row gets a "Remove from workspace" action. */
   workspaceId?: string
@@ -60,14 +82,34 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [removingWsId, setRemovingWsId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid')
+  const [sort, setSort] = useState<DocumentSort>('updated-desc')
+  const [documentsOpen, setDocumentsOpen] = useState(true)
+  const library = useDocumentsLibrary()
+  const activeSearchQuery = library?.searchQuery ?? searchQuery
+  const isDocumentsOpen = activeSearchQuery.trim() ? true : documentsOpen
 
   const filteredDocuments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    return documents.filter((doc) => {
+    const q = activeSearchQuery.trim().toLowerCase()
+    const matches = documents.filter((doc) => {
       if (q && !doc.title.toLowerCase().includes(q)) return false
       return true
     })
-  }, [documents, searchQuery])
+
+    return matches.sort((a, b) => {
+      if (sort === 'name-asc' || sort === 'name-desc') {
+        const comparison = (a.title || 'Untitled').localeCompare(
+          b.title || 'Untitled',
+          undefined,
+          { numeric: true, sensitivity: 'base' },
+        )
+        return sort === 'name-asc' ? comparison : -comparison
+      }
+
+      const field = sort === 'created-desc' ? 'created_at' : 'updated_at'
+      const comparison = new Date(b[field]).getTime() - new Date(a[field]).getTime()
+      return sort === 'updated-asc' ? -comparison : comparison
+    })
+  }, [activeSearchQuery, documents, sort])
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -134,108 +176,158 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
 
   return (
     <div className="space-y-4">
-      {/* Header bar: eyebrow, view toggle, search */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <p className="eyebrow">{eyebrow ?? 'Pick up where you left off'}</p>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          {/* View mode toggle */}
-          <div className="flex items-center rounded-lg border border-border bg-muted/30 p-0.5">
+      <Collapsible
+        open={isDocumentsOpen}
+        onOpenChange={(open) => {
+          if (!activeSearchQuery.trim()) setDocumentsOpen(open)
+        }}
+      >
+        <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <CollapsibleTrigger asChild>
             <button
-              onClick={() => setViewMode('list')}
-              className={
-                'p-1.5 rounded-md transition-colors cursor-pointer ' +
-                (viewMode === 'list'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground')
-              }
-              title="List view"
-              aria-label="List view"
+              type="button"
+              className="group flex min-w-0 items-center gap-2 self-start rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2"
             >
-              <List className="size-4" />
+              <ChevronDown
+                className={`size-4 shrink-0 text-muted-foreground transition-transform ${isDocumentsOpen ? '' : '-rotate-90'}`}
+              />
+              <span className="truncate font-serif text-xl font-semibold">
+                {eyebrow ?? 'Documents'}
+              </span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                {activeSearchQuery.trim()
+                  ? `${filteredDocuments.length}/${documents.length}`
+                  : documents.length}
+              </span>
             </button>
-            <button
-              onClick={() => setViewMode('grid')}
-              className={
-                'p-1.5 rounded-md transition-colors cursor-pointer ' +
-                (viewMode === 'grid'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground')
-              }
-              title="Grid view"
-              aria-label="Grid view"
+          </CollapsibleTrigger>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {!library && (
+              <div className="relative min-w-44 flex-1 sm:w-56 sm:flex-none">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search documents"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  className="h-8 border-border bg-muted/40 pl-9 focus-visible:ring-citron-signal"
+                />
+              </div>
+            )}
+
+            <Select value={sort} onValueChange={(value) => setSort(value as DocumentSort)}>
+              <SelectTrigger
+                size="sm"
+                className="min-w-40 bg-background"
+                aria-label="Sort documents"
+              >
+                <ArrowUpDown className="size-3.5" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="updated-desc">Last modified</SelectItem>
+                <SelectItem value="updated-asc">Oldest modified</SelectItem>
+                <SelectItem value="created-desc">Date created</SelectItem>
+                <SelectItem value="name-asc">Name: A–Z</SelectItem>
+                <SelectItem value="name-desc">Name: Z–A</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <div
+              className="flex items-center rounded-lg border border-border bg-muted/30 p-0.5"
+              role="group"
+              aria-label="Document layout"
             >
-              <LayoutGrid className="size-4" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={
+                  'cursor-pointer rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal ' +
+                  (viewMode === 'list'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground')
+                }
+                title="List view"
+                aria-label="List view"
+                aria-pressed={viewMode === 'list'}
+              >
+                <List className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={
+                  'cursor-pointer rounded-md p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal ' +
+                  (viewMode === 'grid'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground')
+                }
+                title="Grid view"
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+              >
+                <LayoutGrid className="size-4" />
+              </button>
+            </div>
           </div>
+        </div>
 
-          <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Search pages..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal"
-            />
-          </div>
-        </div>
-      </div>
-
-      {filteredDocuments.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-12 text-center">
-          <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-            <FileText className="size-8 text-muted-foreground" />
-          </div>
-          <h3 className="text-lg font-medium mb-2">
-            {documents.length === 0
-              ? (sharedMode ? 'Nothing shared with you yet' : 'No pages yet')
-              : 'No results found'}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {documents.length === 0
-              ? (sharedMode
-                  ? 'Files that teammates share with you will show up here.'
-                  : 'Use the buttons above to create or import a page.')
-              : 'Try a different search query.'}
-          </p>
-        </div>
-      ) : viewMode === 'list' ? (
-        /* ── List view: compact rows ── */
-        <div className="divide-y divide-border rounded-2xl border border-border overflow-y-auto max-h-[60vh] bg-card">
-          {filteredDocuments.map((doc) => (
-            <DocumentRow
-              key={doc.id}
-              doc={doc}
-              isDeleting={deletingId === doc.id}
-              onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
-              onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
-              onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
-              onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
-              onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
-              isRemoving={removingId === doc.id || removingWsId === doc.id}
-              href={sharedMode ? shareHref(doc) : undefined}
-            />
-          ))}
-        </div>
-      ) : (
-        /* ── Grid / tile view ── */
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto">
-          {filteredDocuments.map((doc) => (
-            <DocumentTile
-              key={doc.id}
-              doc={doc}
-              isDeleting={deletingId === doc.id}
-              onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
-              onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
-              onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
-              onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
-              onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
-              isRemoving={removingId === doc.id || removingWsId === doc.id}
-              href={sharedMode ? shareHref(doc) : undefined}
-            />
-          ))}
-        </div>
-      )}
+        <CollapsibleContent className="pt-4">
+          {filteredDocuments.length === 0 ? (
+            <div className="rounded-xl border border-border bg-card p-10 text-center">
+              <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
+                <FileText className="size-7 text-muted-foreground" />
+              </div>
+              <h3 className="mb-2 text-lg font-medium">
+                {documents.length === 0
+                  ? (sharedMode ? 'Nothing shared with you yet' : 'No documents yet')
+                  : 'No documents found'}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {documents.length === 0
+                  ? (sharedMode
+                      ? 'Documents that teammates share with you will show up here.'
+                      : 'Use the buttons above to create or import a document.')
+                  : `No document titles match “${activeSearchQuery.trim()}”.`}
+              </p>
+            </div>
+          ) : viewMode === 'list' ? (
+            <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-card divide-y divide-border">
+              {filteredDocuments.map((doc) => (
+                <DocumentRow
+                  key={doc.id}
+                  doc={doc}
+                  isDeleting={deletingId === doc.id}
+                  onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
+                  onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
+                  onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
+                  onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
+                  onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
+                  isRemoving={removingId === doc.id || removingWsId === doc.id}
+                  href={sharedMode ? shareHref(doc) : undefined}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+              {filteredDocuments.map((doc) => (
+                <DocumentTile
+                  key={doc.id}
+                  doc={doc}
+                  isDeleting={deletingId === doc.id}
+                  onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
+                  onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
+                  onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
+                  onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
+                  onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
+                  isRemoving={removingId === doc.id || removingWsId === doc.id}
+                  href={sharedMode ? shareHref(doc) : undefined}
+                />
+              ))}
+            </div>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
 
       {moveTarget && (
         <MoveToFolderDialog
@@ -388,7 +480,7 @@ function DocumentRow({
               ref={titleRef}
               as="h3"
               value={doc.title}
-              onSave={onRename}
+              onSave={onRename ?? (async () => {})}
               onEditingChange={setEditing}
               editOnClick={false}
               readOnly={!onRename}
@@ -644,7 +736,7 @@ function DocumentTile({
                 ref={titleRef}
                 as="h3"
                 value={doc.title}
-                onSave={onRename}
+                onSave={onRename ?? (async () => {})}
                 onEditingChange={setEditing}
                 editOnClick={false}
                 readOnly={!onRename}

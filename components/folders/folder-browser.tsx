@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Folder as FolderIcon,
   FolderPlus,
   Home,
+  ChevronDown,
   ChevronRight,
   MoreVertical,
   Pencil,
@@ -41,6 +42,12 @@ import { PublishSiteDialog } from '@/components/sites/publish-site-dialog'
 import { renameFolder, deleteFolder, moveFolder } from '@/lib/actions/folders'
 import type { Folder } from '@/lib/types'
 import { toast } from 'sonner'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
+import { useDocumentsLibrary } from '@/components/dashboard/documents-library-context'
 
 export interface Crumb {
   id: string
@@ -71,6 +78,15 @@ export function FolderBrowser({
   const [renameValue, setRenameValue] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Folder | null>(null)
   const [siteTarget, setSiteTarget] = useState<Folder | null>(null)
+  const [foldersOpen, setFoldersOpen] = useState(true)
+  const library = useDocumentsLibrary()
+  const searchQuery = library?.searchQuery.trim().toLowerCase() ?? ''
+  const isFoldersOpen = searchQuery ? true : foldersOpen
+
+  const visibleFolders = useMemo(() => {
+    if (!searchQuery) return subfolders
+    return subfolders.filter((folder) => folder.title.toLowerCase().includes(searchQuery))
+  }, [searchQuery, subfolders])
 
   const refresh = () => router.refresh()
 
@@ -161,10 +177,33 @@ export function FolderBrowser({
         </div>
       </div>
 
-      {/* Folder grid */}
-      {subfolders.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {subfolders.map((folder) => (
+      <Collapsible
+        open={isFoldersOpen}
+        onOpenChange={(open) => {
+          if (!searchQuery) setFoldersOpen(open)
+        }}
+      >
+        <div className="border-b border-border pb-3">
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="group flex min-w-0 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2"
+            >
+              <ChevronDown
+                className={`size-4 shrink-0 text-muted-foreground transition-transform ${isFoldersOpen ? '' : '-rotate-90'}`}
+              />
+              <span className="font-serif text-xl font-semibold">Folders</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+                {searchQuery ? `${visibleFolders.length}/${subfolders.length}` : subfolders.length}
+              </span>
+            </button>
+          </CollapsibleTrigger>
+        </div>
+
+        <CollapsibleContent className="pt-3">
+          {visibleFolders.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {visibleFolders.map((folder) => (
             <div
               key={folder.id}
               className="group relative flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 transition-colors hover:bg-muted/40"
@@ -224,9 +263,15 @@ export function FolderBrowser({
                 </DropdownMenu>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+              ))}
+            </div>
+          ) : searchQuery && subfolders.length > 0 ? (
+            <p className="rounded-lg bg-muted/40 px-4 py-5 text-sm text-muted-foreground">
+              No folders match “{library?.searchQuery.trim()}”.
+            </p>
+          ) : null}
+        </CollapsibleContent>
+      </Collapsible>
 
       {/* Dialogs */}
       <CreateFolderDialog

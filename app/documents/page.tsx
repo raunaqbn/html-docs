@@ -1,7 +1,5 @@
 import { Suspense } from 'react'
 import { redirect, notFound } from 'next/navigation'
-import Link from 'next/link'
-import { Folder as FolderIcon } from 'lucide-react'
 import { getCachedUser } from '@/lib/supabase/current-user'
 import {
   getSharedWithMeDocuments,
@@ -19,6 +17,7 @@ import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { DashboardSidebarWithCounts } from '@/components/dashboard/sidebar-with-counts'
 import { FolderBrowser } from '@/components/folders/folder-browser'
+import { SharedFoldersSection } from '@/components/folders/shared-folders-section'
 import { AppNav } from '@/components/app-nav'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CoursesList, VideosList } from '@/components/dashboard/creation-lists'
@@ -129,25 +128,7 @@ async function TabBody({ tab }: { tab: Tab }) {
     return (
       <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 space-y-6">
         {sharedFolders.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-lg font-semibold">Folders shared with me</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {sharedFolders.map((folder) => (
-                <Link
-                  key={folder.id}
-                  href={`/documents?folder=${folder.id}`}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 transition-colors hover:bg-muted/40"
-                >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
-                    <FolderIcon className="size-5 text-accent" />
-                  </div>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {folder.title}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
+          <SharedFoldersSection folders={sharedFolders} />
         )}
         {sharedDocuments.length > 0 && (
           <DocumentsList initialDocuments={sharedDocuments} sharedMode eyebrow="Shared with me" />
