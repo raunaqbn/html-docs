@@ -1,17 +1,19 @@
 import { LandingPage } from '@/components/landing-page'
 import { JsonLd } from '@/components/seo/json-ld'
 import {
-  DEFAULT_DESCRIPTION,
-  DEFAULT_TITLE,
   SITE_NAME,
   SITE_URL,
   absoluteUrl,
   createPageMetadata,
 } from '@/lib/seo'
 
+const LANDING_TITLE = 'HTML Docs — The Shared Interface for HTML Artifacts'
+const LANDING_DESCRIPTION =
+  'Create HTML artifacts with any agent, collaborate with your team, and keep every comment and version in one artifact drive.'
+
 export const metadata = createPageMetadata({
-  title: DEFAULT_TITLE,
-  description: DEFAULT_DESCRIPTION,
+  title: LANDING_TITLE,
+  description: LANDING_DESCRIPTION,
   path: '/',
   keywords: [
     'publish AI HTML',
@@ -52,7 +54,7 @@ export default function HomePage() {
             '@id': `${SITE_URL}/#website`,
             url: SITE_URL,
             name: SITE_NAME,
-            description: DEFAULT_DESCRIPTION,
+            description: LANDING_DESCRIPTION,
             publisher: { '@id': `${SITE_URL}/#organization` },
             inLanguage: 'en-US',
           },
@@ -63,7 +65,7 @@ export default function HomePage() {
             url: SITE_URL,
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Web, macOS',
-            description: DEFAULT_DESCRIPTION,
+            description: LANDING_DESCRIPTION,
             offers: {
               '@type': 'Offer',
               price: '0',
@@ -71,18 +73,19 @@ export default function HomePage() {
               description: 'Free plan available',
             },
             featureList: [
-              'One-command HTML publishing',
+              'Shared HTML artifact workspace',
+              'Artifact drive',
               'Inline comments',
               'Real-time collaboration',
               'Version history',
-              'Agent API and CLI',
+              'Agent connectors and CLI',
             ],
           },
           {
             '@context': 'https://schema.org',
             '@type': 'WebPage',
-            name: DEFAULT_TITLE,
-            description: DEFAULT_DESCRIPTION,
+            name: LANDING_TITLE,
+            description: LANDING_DESCRIPTION,
             url: SITE_URL,
             isPartOf: { '@id': `${SITE_URL}/#website` },
             about: { '@type': 'Thing', name: 'AI-generated HTML collaboration' },
