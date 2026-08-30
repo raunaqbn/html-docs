@@ -1,3 +1,11 @@
+const chromiumTraceAssets = [
+  './node_modules/@sparticuz/chromium/bin/**',
+  // pnpm keeps the real package behind a symlink. Vercel's file tracer does
+  // not follow that symlink for the large Brotli assets, so include the store
+  // path that Chromium resolves at runtime as well.
+  './node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**',
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -48,11 +56,12 @@ const nextConfig = {
   // assets only in routes that launch Chromium; without them SPA imports,
   // screenshots, thumbnails, and PDFs silently lose their browser fallback.
   outputFileTracingIncludes: {
-    '/api/v1/docs': ['./node_modules/@sparticuz/chromium/bin/**'],
-    '/api/v1/docs/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
-    '/api/v1/docs/[id]/pdf': ['./node_modules/@sparticuz/chromium/bin/**'],
-    '/api/og/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
-    '/api/thumbnail/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/api/v1/docs': chromiumTraceAssets,
+    '/api/v1/docs/\\[id\\]': chromiumTraceAssets,
+    '/api/v1/docs/\\[id\\]/pdf': chromiumTraceAssets,
+    '/api/og/\\[id\\]': chromiumTraceAssets,
+    '/api/og/site/\\[slug\\]': chromiumTraceAssets,
+    '/api/thumbnail/\\[id\\]': chromiumTraceAssets,
   },
   experimental: {
     // Imported HTML travels to importDocument as a server-action argument, so

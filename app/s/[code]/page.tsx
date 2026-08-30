@@ -56,6 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     url: `/api/og/${document.id}?v=${OG_IMAGE_VERSION}`,
     width: 1200,
     height: 630,
+    type: 'image/png',
     alt: `${title} — HTML Docs`,
   }
 

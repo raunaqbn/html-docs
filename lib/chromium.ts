@@ -36,7 +36,9 @@ export async function resolveChromium(): Promise<{
       // The package's optimized args for serverless — includes
       // --no-zygote, --disable-extensions, GPU flags, etc.
       args: chromium.default.args,
-      headless: chromium.default.headless,
+      // Current @sparticuz/chromium builds ship headless_shell and no longer
+      // expose the old `.headless` property.
+      headless: 'shell',
     }
   }
 

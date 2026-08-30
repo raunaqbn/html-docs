@@ -60,18 +60,16 @@ const linkFocus =
 
 function InstallOptions() {
   const optionClass =
-    `group inline-flex min-h-10 items-center justify-between gap-5 rounded-md border border-foreground/12 bg-card px-4 text-sm font-medium transition-colors hover:border-foreground/25 hover:bg-muted ${linkFocus}`
+    `group inline-flex min-h-9 items-center justify-between gap-4 rounded-md border border-foreground/12 bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground/25 hover:bg-muted ${linkFocus}`
 
   return (
-    <section id="install" aria-labelledby="install-heading" className="border-y border-foreground/10 py-5">
-      <div className="grid gap-4 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center">
-        <div>
+    <section id="install" aria-labelledby="install-heading" className="border-y border-foreground/10 py-3">
+      <div className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <h2 id="install-heading" className="font-sans text-sm font-semibold tracking-normal">
             Install HTML Docs
           </h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Add the shared artifact workspace to your agent.
-          </p>
+          <p className="text-xs leading-5 text-muted-foreground">Add it to your agent.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
@@ -156,7 +154,7 @@ function TrustedBy() {
       className="mt-14 overflow-hidden rounded-xl bg-foreground text-background sm:mt-16"
     >
       <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-stretch">
-        <div className="flex items-center gap-3 px-5 py-5 sm:px-7 sm:py-6">
+        <div className="flex items-center gap-3 px-5 py-4 sm:px-6">
           <span className="size-2.5 shrink-0 rounded-full bg-citron-signal" aria-hidden="true" />
           <div>
             <h2
@@ -165,21 +163,155 @@ function TrustedBy() {
             >
               Trusted by 1,000+ people
             </h2>
-            <p className="mt-0.5 text-xs text-background/60">
-              One shared place for the work agents make.
-            </p>
+            <p className="mt-0.5 text-xs text-background/60">Across people and agent workflows.</p>
           </div>
         </div>
         <div
           className="grid grid-cols-2 border-t border-background/15 sm:border-l sm:border-t-0"
           aria-label="Teams using HTML Docs"
         >
-          <span className="flex min-w-32 items-center justify-center px-6 py-5 font-sans text-base font-semibold tracking-[-0.02em] sm:py-6">
-            Ciridae
-          </span>
-          <span className="flex min-w-32 items-center justify-center border-l border-background/15 px-6 py-5 font-sans text-base font-semibold tracking-[-0.02em] sm:py-6">
-            Utkrusht
-          </span>
+          <a
+            href="https://www.ciridae.com/"
+            target="_blank"
+            rel="noreferrer"
+            className={`flex min-w-36 items-center justify-center gap-2.5 px-5 py-4 transition-colors hover:bg-background/10 ${linkFocus}`}
+          >
+            <Image
+              src="/images/company-logos/ciridae.png"
+              alt=""
+              width={30}
+              height={30}
+              className="size-7 object-contain brightness-0 invert"
+            />
+            <span className="font-sans text-sm font-semibold tracking-[0.08em]">CIRIDAE</span>
+          </a>
+          <a
+            href="https://utkrusht.ai/"
+            target="_blank"
+            rel="noreferrer"
+            className={`flex min-w-36 items-center justify-center gap-2.5 border-l border-background/15 px-5 py-4 transition-colors hover:bg-background/10 ${linkFocus}`}
+          >
+            <Image
+              src="/images/company-logos/utkrusht.png"
+              alt=""
+              width={30}
+              height={30}
+              className="size-7 rounded-md object-contain"
+            />
+            <span className="font-serif text-base font-semibold">Utkrusht</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function PhoneBriefing() {
+  return (
+    <section
+      aria-labelledby="phone-briefing-heading"
+      className="mt-14 border-y border-foreground/10 py-10 sm:mt-16 sm:py-12"
+    >
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+        <div className="max-w-xl">
+          <h2
+            id="phone-briefing-heading"
+            className="text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+          >
+            Your briefing should not look like a wall of chat.
+          </h2>
+          <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
+            Ask Instinct, OpenClaw, or any MCP client to put the result in HTML Docs. You get a private link that opens as a designed, skimmable page.
+          </p>
+
+          <dl className="mt-6 grid max-w-lg gap-3 text-sm sm:grid-cols-2">
+            <div className="border-t border-foreground/15 pt-3">
+              <dt className="text-xs font-semibold text-muted-foreground">In chat</dt>
+              <dd className="mt-1 font-medium">Long paragraphs buried in bubbles.</dd>
+            </div>
+            <div className="border-t border-foreground/15 pt-3">
+              <dt className="text-xs font-semibold text-muted-foreground">In HTML Docs</dt>
+              <dd className="mt-1 font-medium">Sections, hierarchy, and one clean link.</dd>
+            </div>
+          </dl>
+
+          <Link
+            href="/plugins#instinct"
+            className={`group mt-7 inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${linkFocus}`}
+          >
+            Connect your agent
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-[19rem] lg:mr-3">
+          <div
+            className="absolute -inset-1.5 rotate-[1.2deg] rounded-[2.8rem] border border-foreground/35"
+            aria-hidden="true"
+          />
+          <div className="relative -rotate-[0.6deg] rounded-[2.65rem] border-2 border-foreground bg-foreground p-2 shadow-[5px_7px_0_rgba(21,21,19,0.12)]">
+            <div className="overflow-hidden rounded-[2.15rem] bg-[#101713] text-white">
+              <div className="flex h-7 items-end justify-center pb-1">
+                <span className="h-1.5 w-16 rounded-full bg-white/15" aria-hidden="true" />
+              </div>
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                <div>
+                  <p className="text-xs font-semibold">Instinct</p>
+                  <p className="text-[10px] text-white/50">online</p>
+                </div>
+                <span className="text-[10px] text-white/45">9:41</span>
+              </div>
+
+              <div className="space-y-3 px-3 py-4">
+                <div className="max-w-[88%] rounded-lg rounded-tl-sm bg-[#202a25] px-3 py-2.5 text-[10px] leading-[1.45] text-white/78">
+                  <p className="font-semibold text-white/90">Monday briefing</p>
+                  <p className="mt-1">
+                    Revenue held steady. The enterprise pilot needs a decision by Thursday. Two customer threads are blocked on legal, and the hiring loop moved to...
+                  </p>
+                </div>
+
+                <div className="ml-auto w-fit max-w-[84%] rounded-lg rounded-tr-sm bg-[#075e46] px-3 py-2 text-[10px] leading-4">
+                  Put this in HTML Docs instead.
+                </div>
+
+                <div className="relative rounded-lg rounded-tl-sm bg-[#075e46] p-1.5">
+                  <span
+                    className="absolute -left-9 top-7 rotate-[-15deg] font-serif text-3xl text-citron-signal"
+                    aria-hidden="true"
+                  >
+                    ↘
+                  </span>
+                  <div className="overflow-hidden rounded-md bg-[#f8f5ea] text-[#1b241f]">
+                    <div className="bg-[#183f34] px-3 py-3 text-white">
+                      <p className="text-[8px] font-medium text-white/65">ILLUSTRATIVE BRIEFING · MONDAY</p>
+                      <p className="mt-1 font-serif text-base font-semibold leading-5">Weekly operating brief</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 p-2.5">
+                      <div className="rounded border border-[#183f34]/12 bg-white p-2">
+                        <p className="text-[7px] font-semibold text-[#2b6d58]">01 · SIGNALS</p>
+                        <p className="mt-1 text-[8px] leading-3">Pipeline up. Two decisions due.</p>
+                      </div>
+                      <div className="rounded border border-[#183f34]/12 bg-white p-2">
+                        <p className="text-[7px] font-semibold text-[#2b6d58]">02 · ACTIONS</p>
+                        <p className="mt-1 text-[8px] leading-3">Owner, deadline, next step.</p>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between border-t border-[#183f34]/12 pt-2 text-[7px] text-[#53675f]">
+                        <span>4 meetings synthesized</span>
+                        <span>Private link</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="px-1 pb-0.5 pt-1.5 text-[9px] text-white/80">html-docs.com/s/brief</p>
+                </div>
+
+                <p className="text-center text-[9px] text-white/35">Private by default · share when ready</p>
+              </div>
+
+              <div className="mx-3 mb-3 flex items-center rounded-full bg-white/8 px-3 py-2 text-[10px] text-white/35">
+                Message
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -188,7 +320,7 @@ function TrustedBy() {
 
 function TestimonialCard({ item }: { item: (typeof testimonials)[number] }) {
   return (
-    <figure className="group flex min-h-64 flex-col rounded-xl border border-foreground/10 bg-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 sm:p-6">
+    <figure className="group flex min-h-56 flex-col rounded-xl border border-foreground/10 bg-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25">
       <div className="flex items-center justify-between gap-4">
         <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
         <a
@@ -203,11 +335,11 @@ function TestimonialCard({ item }: { item: (typeof testimonials)[number] }) {
         </a>
       </div>
 
-      <blockquote className="mt-5 flex-1 font-serif text-lg leading-7 tracking-[-0.012em]">
+      <blockquote className="mt-4 flex-1 font-serif text-lg leading-7 tracking-[-0.012em]">
         “{item.quote}”
       </blockquote>
 
-      <figcaption className="mt-7 flex items-center gap-3 border-t border-foreground/10 pt-4">
+      <figcaption className="mt-5 flex items-center gap-3 border-t border-foreground/10 pt-3.5">
         <Image
           src={item.avatar}
           alt={`${item.author}'s X profile image`}
@@ -226,20 +358,8 @@ function TestimonialCard({ item }: { item: (typeof testimonials)[number] }) {
 
 function Voices() {
   return (
-    <section aria-labelledby="voices-heading" className="mt-14 sm:mt-16">
-      <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
-        <h2
-          id="voices-heading"
-          className="font-sans text-xl font-semibold tracking-[-0.02em]"
-        >
-          What people are saying
-        </h2>
-        <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-          From people sharing with HTML Docs—and builders making HTML the new default.
-        </p>
-      </div>
-
-      <div className="mt-7 grid gap-4 md:grid-cols-2">
+    <section aria-label="What people are saying" className="mt-4">
+      <div className="grid gap-4 md:grid-cols-2">
         {testimonials.map((item) => (
           <TestimonialCard key={item.href} item={item} />
         ))}
@@ -300,6 +420,7 @@ export function LandingPage() {
         <div className="mt-16 sm:mt-20">
           <InstallOptions />
           <ArtifactDrive />
+          <PhoneBriefing />
           <TrustedBy />
           <Voices />
         </div>

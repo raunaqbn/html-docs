@@ -207,6 +207,7 @@ export async function GET(
         return new NextResponse(screenshot, {
           headers: {
             'Content-Type': 'image/png',
+            'Content-Length': String(screenshot.byteLength),
             'Cache-Control':
               'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
           },

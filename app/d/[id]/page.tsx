@@ -67,6 +67,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     url: `/api/og/${id}?v=${OG_IMAGE_VERSION}`,
     width: 1200,
     height: 630,
+    type: 'image/png',
     alt: `${title} — HTML Docs`,
   }
 
