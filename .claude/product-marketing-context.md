@@ -4,9 +4,9 @@
 
 ## Product Overview
 
-**One-liner:** HTML Docs is the shared specification layer between idea and implementation: people and agents shape a reviewable HTML spec, resolve feedback, and use the approved document to guide development.
-**What it does:** Agents and people can turn requirements, research, plans, or generated HTML into a structured specification instead of leaving decisions inside a chat transcript. Teams review the same page, comment on exact sections, resolve open questions, and give the approved HTML Doc to a coding agent or development team as implementation context. The same publishing and collaboration layer also supports reports, dashboards, explainers, and other substantial agent output.
-**Product category:** Collaborative specification layer for agent-assisted development and HTML documents.
+**One-liner:** HTML Docs is the shared drive for AI artifacts: people and agents organize, edit, review, comment on, and share generated work together in one place.
+**What it does:** AI-generated documents, images, audio, video, webpages, research, and plans live in one organized drive instead of separate tool libraries and chat threads. Teams share the same artifact, edit together, comment on exact sections, review versions, and let a person or connected agent make the next revision. The same collaboration layer supports spec-driven development, reports, dashboards, explainers, and other substantial agent output.
+**Product category:** Collaborative drive for AI-generated artifacts.
 **Product type:** SaaS web application with API, MCP, CLI, and desktop integrations.
 **Business model:** Free and paid plans, with usage-based feature limits and enterprise rollout options. Do not quote prices without checking the current pricing page.
 
@@ -14,7 +14,7 @@
 
 **Target companies:** Personal-agent users, AI-native teams, software companies, agencies, creators, and enterprises that receive substantial agent output and need a readable, shareable handoff.
 **Decision-makers:** Individual builders, engineering and product leads, design or marketing leads, and security/IT buyers for enterprise rollouts.
-**Primary use case:** Turn product requirements and agent output into a reviewable HTML specification that becomes the shared source for implementation.
+**Primary use case:** Keep AI-generated artifacts in one shared drive where people and agents can organize, edit, review, comment, and revise together.
 **Jobs to be done:**
 - Shape requirements, flows, constraints, and acceptance criteria into one structured specification.
 - Review product decisions in context before development begins.
@@ -44,7 +44,7 @@
 
 ## Problems & Pain Points
 
-**Core problem:** Product decisions and agent-generated requirements are often scattered across chats, documents, and feedback threads, so development starts without one reviewed source. More broadly, agents also complete valuable work as a long wall of text that is tiring to read, unattractive to share, and easy to lose inside a conversation.
+**Core problem:** AI artifacts and the feedback around them are scattered across private tool libraries, chats, documents, screenshots, and links. Teams cannot easily find the current version, work on it together, or keep comments and revisions attached to the same source.
 **Why alternatives fall short:**
 - Chat messages are optimized for conversation, not for presenting substantial finished work.
 - Static hosting publishes a result but does not create a document review workflow.
@@ -69,6 +69,7 @@
 - A direct path from long agent output to a polished, responsive HTML page.
 - Region-based editing that preserves the surrounding HTML design.
 - Comments, versions, sharing, realtime collaboration, and agent APIs around the same artifact.
+- A familiar shared-drive model for organizing every AI artifact while people and agents collaborate on the same source.
 - Both document-style structured editing and arbitrary imported HTML workflows.
 **How we do it differently:** HTML Docs treats the specification as a collaborative, programmable document rather than a static handoff or only a deployed web page.
 **Why that's better:** Product intent, review feedback, and implementation context remain attached to one durable source that people and agents can revisit.
@@ -95,9 +96,9 @@
 
 No verified voice-of-customer quote corpus is stored in this repository. Do not fabricate or present paraphrases as customer quotes.
 
-**User-provided customer language:** “a wall of text,” “view it in nice HTML,” and “the layer which is used for spec-driven development, where specs are reviewed and then eventually used to develop.” Treat these as directional language until supported by a larger verbatim quote set.
+**User-provided customer language:** “a wall of text,” “view it in nice HTML,” “Google Drive for AI artifacts,” and “the layer which is used for spec-driven development, where specs are reviewed and then eventually used to develop.” Treat these as directional language until supported by a larger verbatim quote set.
 
-**Words to use:** spec-driven development, shared specification layer, reviewed spec, build from the spec, implementation context, wall of text, beautiful page, nice HTML, worth reading, easy to share, publish, review, same link, private, shared by link, agent.
+**Words to use:** shared drive for AI artifacts, work on it together, edit together, comments in context, same artifact, spec-driven development, reviewed spec, build from the spec, implementation context, wall of text, beautiful page, nice HTML, worth reading, easy to share, publish, review, same link, private, shared by link, agent.
 **Words to avoid:** military-grade, bank-grade, unhackable, zero-knowledge, end-to-end encrypted, fully compliant, or any certification claim without evidence.
 
 | Term | Meaning |
@@ -172,6 +173,6 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 
 ## Goals
 
-**Business goal:** Make HTML Docs the default specification and review layer for agent-assisted development, while remaining the presentation and publishing layer for substantial agent output.
-**Conversion action:** Turn requirements or an agent answer into a reviewable HTML Doc, then share it for feedback or use it to guide implementation.
+**Business goal:** Make HTML Docs the default shared drive and collaboration layer for AI artifacts, with spec-driven development as a high-value workflow inside that broader category.
+**Conversion action:** Add an AI artifact to a shared drive, invite collaborators, and keep edits, comments, versions, and agent revisions connected to the same source.
 **Current metrics:** Not documented in this context; verify analytics before quoting.

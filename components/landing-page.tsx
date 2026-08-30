@@ -720,36 +720,36 @@ function CrossPlatformEcosystem() {
     >
       <div className="grid items-center gap-9 lg:grid-cols-[minmax(18rem,0.62fr)_minmax(0,1.38fr)] lg:gap-10">
         <div className="max-w-lg">
-          <p className="text-xs font-semibold text-muted-foreground">Every medium, one source</p>
+          <p className="text-xs font-semibold text-muted-foreground">Every AI tool, one shared drive</p>
           <h2
             id="cross-platform-heading"
             className="mt-2 text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl"
           >
-            One home for everything you create with AI.
+            Bring every AI artifact into one place.
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
-            Use HTML Docs as a durable repository for work from writing agents, image generators,
-            voice and music tools, and video studios. Keep the brief, source files, outputs, and
-            feedback together instead of scattering them across private tool libraries.
+            Bring work from writing agents, image generators, voice and music tools, and video
+            studios into one organized drive. Then invite your team to edit, comment, review, and
+            share the same artifacts.
           </p>
 
           <dl className="mt-6 max-w-lg border-y border-foreground/10 text-sm">
             <div className="grid gap-1 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
-              <dt className="font-semibold">Every medium</dt>
+              <dt className="font-semibold">One organized library</dt>
               <dd className="text-muted-foreground">
                 Organize documents, images, audio, and video beside the context that shaped them.
+              </dd>
+            </div>
+            <div className="grid gap-1 border-t border-foreground/10 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="font-semibold">Ready for teamwork</dt>
+              <dd className="text-muted-foreground">
+                Share access, edit together, leave comments, and review changes in context.
               </dd>
             </div>
             <div className="grid gap-1 border-t border-foreground/10 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
               <dt className="font-semibold">Tool-independent</dt>
               <dd className="text-muted-foreground">
                 Move between AI creators without rebuilding your content library from scratch.
-              </dd>
-            </div>
-            <div className="grid gap-1 border-t border-foreground/10 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
-              <dt className="font-semibold">Ready to reuse</dt>
-              <dd className="text-muted-foreground">
-                Keep approved outputs easy to find, share, revise, and use in the next project.
               </dd>
             </div>
           </dl>
@@ -761,34 +761,34 @@ function CrossPlatformEcosystem() {
   )
 }
 
-function HtmlDocsWorkflow() {
+function CollaborationWorkflow() {
   const steps = [
     {
-      title: 'Shape the HTML spec',
+      title: 'Add the artifact',
       description:
-        'Turn the product idea, requirements, flows, and acceptance criteria into one readable document.',
-      icon: FileText,
+        'Save a document, image, audio file, video, or webpage from the AI tool you already use.',
+      icon: FileCode2,
       tone: 'accent',
     },
     {
-      title: 'Review and approve',
+      title: 'Invite your team',
       description:
-        'People comment on exact sections, resolve open questions, and approve the source everyone will use.',
-      icon: MessageCircle,
+        'Share one link and decide who can view or edit, just like a file in a shared drive.',
+      icon: Users,
       tone: 'paper',
     },
     {
-      title: 'Let the agent build',
+      title: 'Work on it together',
       description:
-        'The coding agent reads the reviewed spec as implementation context and builds against the agreed decisions.',
-      icon: Bot,
+        'Edit live, comment on exact sections, resolve feedback, and review changes in context.',
+      icon: MessageCircle,
       tone: 'ink',
     },
     {
-      title: 'Test the product',
+      title: 'Revise the same source',
       description:
-        'The working product reveals new questions. Those findings return to the spec before the next build begins.',
-      icon: FileCode2,
+        'A teammate or connected agent can make the next revision while versions preserve what changed.',
+      icon: RefreshCw,
       tone: 'paper',
     },
   ] as const
@@ -801,45 +801,44 @@ function HtmlDocsWorkflow() {
 
   return (
     <section
-      aria-labelledby="workflow-heading"
+      id="collaboration"
+      aria-labelledby="collaboration-heading"
       className="border-b border-foreground/10 py-10 sm:py-12"
     >
       <div className="grid gap-7 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-12">
         <div className="max-w-md">
-          <p className="text-xs font-semibold text-muted-foreground">Spec-driven development</p>
+          <p className="text-xs font-semibold text-muted-foreground">Built for collaboration</p>
           <h2
-            id="workflow-heading"
+            id="collaboration-heading"
             className="mt-2 text-balance font-serif text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl"
           >
-            One reviewed spec keeps the whole build aligned.
+            Work together on the artifact—not around it.
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Spec-driven development means carrying the product idea into implementation through
-            one shared, reviewable document. HTML Docs makes that spec readable to people and
-            agents, so feedback changes the source before code changes the product.
+            HTML Docs gives AI output the collaboration layer people expect from a shared drive.
+            Teammates can edit together, comment on the exact content, review versions, and share
+            one up-to-date link.
           </p>
         </div>
 
         <div className="max-w-2xl border-y border-foreground/10 py-5 lg:self-end">
           <p className="text-balance font-serif text-2xl font-semibold leading-snug tracking-[-0.02em]">
-            The spec is not a handoff that disappears. It is the shared object the whole build
-            keeps returning to.
+            No screenshots, copied chat threads, or feedback scattered across tools.
           </p>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-            Product intent, human feedback, agent context, and implementation learning stay
-            connected to the same HTML Doc.
+            People review it. Agents can update it. Everyone keeps working from the same artifact.
           </p>
         </div>
       </div>
 
       <figure
         className="mx-auto mt-8 w-full max-w-[64rem] rounded-xl border border-foreground/10 bg-[#f4f2e8] p-3 sm:p-5 lg:p-6"
-        aria-labelledby="workflow-heading workflow-caption"
+        aria-labelledby="collaboration-heading collaboration-caption"
       >
         <div className="flex flex-col gap-1 border-b border-foreground/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs font-semibold">The spec-driven development loop</p>
+          <p className="text-xs font-semibold">How collaboration works</p>
           <p className="text-xs text-muted-foreground">
-            Review → approve → build → learn → review again
+            Add → share → discuss → revise
           </p>
         </div>
 
@@ -876,7 +875,7 @@ function HtmlDocsWorkflow() {
           <div className="mt-3 flex gap-3 rounded-xl bg-citron-wash px-3 py-2.5">
             <RefreshCw className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p className="text-xs leading-5">
-              New findings and product decisions loop back into the spec for the next review.
+              Comments and decisions stay attached to the artifact for the next revision.
             </p>
           </div>
         </div>
@@ -924,7 +923,7 @@ function HtmlDocsWorkflow() {
             >
               <defs>
                 <marker
-                  id="spec-loop-arrow"
+                  id="collaboration-loop-arrow"
                   markerWidth="8"
                   markerHeight="8"
                   refX="7"
@@ -942,18 +941,18 @@ function HtmlDocsWorkflow() {
                 strokeOpacity="0.22"
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
-                markerEnd="url(#spec-loop-arrow)"
+                markerEnd="url(#collaboration-loop-arrow)"
               />
             </svg>
             <div className="absolute left-1/2 top-10 -translate-x-1/2 bg-[#f4f2e8] px-4 text-center text-xs font-medium text-muted-foreground">
-              New findings and product decisions return to the spec.
+              Feedback stays connected to the next revision.
             </div>
           </div>
         </div>
 
-        <figcaption id="workflow-caption" className="mt-4 border-t border-foreground/10 pt-4 text-xs leading-5 text-muted-foreground md:mt-0">
-          The same HTML Doc carries the product intent, human decisions, agent instructions, and
-          what the team learns from the working product.
+        <figcaption id="collaboration-caption" className="mt-4 border-t border-foreground/10 pt-4 text-xs leading-5 text-muted-foreground md:mt-0">
+          Use sharing controls to decide who can view or edit. Comments, versions, and revisions
+          remain connected to one durable artifact.
         </figcaption>
       </figure>
     </section>
@@ -1212,31 +1211,31 @@ export function LandingPage() {
         >
           <div>
             <p className="mb-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground">
-              HTML Docs
+              Think Google Drive—for AI artifacts
             </p>
             <h1
               id="landing-heading"
               className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
             >
-              The cross-platform drive for everything you build with AI.
+              The simple, powerful way to share AI artifacts without losing team feedback.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg lg:mx-0">
-              Keep every artifact, file, and folder in one shared source of truth. Move between AI
-              agents without losing context or rebuilding your library inside another platform.
+              Keep documents, images, audio, video, and webpages in one place. Invite your team to
+              edit, comment, review versions, and share the same artifact with people and agents.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <Link
                 href="/auth/sign-up"
                 className={`group inline-flex min-h-11 items-center gap-3 rounded-md bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${linkFocus}`}
               >
-                Open your artifact drive
+                Create your shared drive
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
               <Link
-                href="/plugins"
+                href="#collaboration"
                 className={`rounded-md px-1 py-2 text-sm font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground hover:decoration-foreground ${linkFocus}`}
               >
-                Install for your AI agent
+                See how teams collaborate
               </Link>
             </div>
           </div>
@@ -1247,7 +1246,7 @@ export function LandingPage() {
         <div className="mt-10 sm:mt-12">
           <InstallOptions />
           <CrossPlatformEcosystem />
-          <HtmlDocsWorkflow />
+          <CollaborationWorkflow />
           <PhoneBriefing />
           <OrganizationMemory />
           <TrustedBy />
