@@ -1,40 +1,38 @@
 import { NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { unstable_cache } from 'next/cache'
 import { getRenderedHtml } from '@/lib/actions/documents'
+import { docCacheTag } from '@/lib/document-cache'
 
 /**
  * Returns the document's rendered HTML in a clean, self-contained page
  * suitable for embedding as a scaled-down iframe thumbnail preview.
  *
- * Strips scripts, simplifies for safe embedding, and adds aggressive
- * caching headers. Admin client is used because the dashboard already
- * authenticates the user — this just avoids sending html_content in
- * the documents-list payload.
+ * Strips scripts, simplifies for safe embedding, and caches the reconstructed
+ * HTML behind the same document tag that edit mutations invalidate. The
+ * versioned client URL is browser-private and immutable.
  */
 
 export const dynamic = 'force-dynamic'
 
+function getCachedPreviewHtml(id: string) {
+  return unstable_cache(
+    () => getRenderedHtml(id),
+    ['document-thumbnail-html', id],
+    { revalidate: 86_400, tags: [docCacheTag(id)] },
+  )()
+}
+
 export async function GET(
-  _req: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params
-
-    const admin = createAdminClient()
-    const { data: doc } = await admin
-      .from('documents')
-      .select('id, owner_id')
-      .eq('id', id)
-      .maybeSingle()
-
-    if (!doc) {
-      return new NextResponse('Not found', { status: 404 })
-    }
+    const version = new URL(request.url).searchParams.get('v')
 
     let html: string | null = null
     try {
-      html = await getRenderedHtml(doc.id)
+      html = await getCachedPreviewHtml(id)
     } catch {
       // fall through to fallback
     }
@@ -47,7 +45,7 @@ export async function GET(
         {
           headers: {
             'Content-Type': 'text/html; charset=utf-8',
-            'Cache-Control': 'public, max-age=60',
+            'Cache-Control': 'private, max-age=60',
           },
         },
       )
@@ -65,6 +63,7 @@ export async function GET(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
   <style>
     /* Prevent any interaction or selection */
     *, *::before, *::after {
@@ -87,7 +86,9 @@ export async function GET(
     return new NextResponse(page, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+        'Cache-Control': version
+          ? 'private, max-age=31536000, immutable'
+          : 'private, max-age=300, stale-while-revalidate=3600',
         'X-Robots-Tag': 'noindex',
       },
     })

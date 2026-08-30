@@ -62,10 +62,66 @@ type DocumentSort =
   | 'name-asc'
   | 'name-desc'
 
-// Preserve which previews have been requested while the user navigates around
-// the client app. The thumbnail response itself is browser/CDN cached, so a
-// remounted card can reuse it without waiting for another visibility pass.
+// Keep the actual versioned preview document alive across client-route and
+// workspace-view remounts. Remembering only that a preview was requested still
+// recreated its iframe against the API, forcing the HTML and its assets through
+// a fresh document load every time.
 const requestedPreviewKeys = new Set<string>()
+const loadedPreviewKeys = new Set<string>()
+const previewBlobUrls = new Map<string, string>()
+const previewRequests = new Map<string, Promise<string>>()
+const MAX_CACHED_PREVIEWS = 80
+
+function cachedPreviewUrl(key: string): string | null {
+  const url = previewBlobUrls.get(key)
+  if (!url) return null
+  // Refresh insertion order so the bounded cache behaves as an LRU.
+  previewBlobUrls.delete(key)
+  previewBlobUrls.set(key, url)
+  return url
+}
+
+function rememberPreviewUrl(key: string, url: string): string {
+  const previous = previewBlobUrls.get(key)
+  if (previous && previous !== url) URL.revokeObjectURL(previous)
+  previewBlobUrls.delete(key)
+  previewBlobUrls.set(key, url)
+
+  while (previewBlobUrls.size > MAX_CACHED_PREVIEWS) {
+    const oldest = previewBlobUrls.entries().next().value as
+      | [string, string]
+      | undefined
+    if (!oldest) break
+    previewBlobUrls.delete(oldest[0])
+    loadedPreviewKeys.delete(oldest[0])
+    requestedPreviewKeys.delete(oldest[0])
+    URL.revokeObjectURL(oldest[1])
+  }
+
+  return url
+}
+
+function loadPreviewDocument(key: string, endpoint: string): Promise<string> {
+  const cached = cachedPreviewUrl(key)
+  if (cached) return Promise.resolve(cached)
+
+  const pending = previewRequests.get(key)
+  if (pending) return pending
+
+  const request = fetch(endpoint, {
+    cache: 'force-cache',
+    credentials: 'same-origin',
+  })
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`Preview request failed (${response.status})`)
+      const blob = await response.blob()
+      return rememberPreviewUrl(key, URL.createObjectURL(blob))
+    })
+    .finally(() => previewRequests.delete(key))
+
+  previewRequests.set(key, request)
+  return request
+}
 
 interface WorkspaceDocumentContext {
   scope: 'shared' | 'mine'
@@ -391,7 +447,7 @@ export function DocumentsList({
             <div className="grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
               {renderedDocuments.map((doc) => (
                 <DocumentTile
-                  key={doc.id}
+                  key={`${doc.id}:${doc.updated_at}`}
                   doc={doc}
                   isDeleting={deletingId === doc.id}
                   onRename={
@@ -755,11 +811,17 @@ function DocumentTile({
   const previewRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
   const previewKey = `${doc.id}:${doc.updated_at}`
+  const previewEndpoint = `/api/thumbnail/${doc.id}?v=${encodeURIComponent(doc.updated_at)}`
   const hasNativePreview = doc.type === 'pdf' || doc.type === 'audio' || doc.type === 'video'
+  const initialPreviewUrl = cachedPreviewUrl(previewKey)
   const [previewRequested, setPreviewRequested] = useState(
-    () => requestedPreviewKeys.has(previewKey),
+    () => requestedPreviewKeys.has(previewKey) || Boolean(initialPreviewUrl),
   )
-  const [previewLoaded, setPreviewLoaded] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initialPreviewUrl)
+  const [previewLoaded, setPreviewLoaded] = useState(
+    () => Boolean(initialPreviewUrl && loadedPreviewKeys.has(previewKey)),
+  )
+  const [previewUnavailable, setPreviewUnavailable] = useState(false)
   const colors = iconColors(doc)
   const workspaceMeta = workspaceDocumentMeta(doc, workspaceContext)
 
@@ -790,6 +852,23 @@ function DocumentTile({
     observer.observe(preview)
     return () => observer.disconnect()
   }, [hasNativePreview, previewKey, previewRequested])
+
+  useEffect(() => {
+    if (hasNativePreview || !previewRequested || previewUrl) return
+
+    let cancelled = false
+    void loadPreviewDocument(previewKey, previewEndpoint)
+      .then((url) => {
+        if (!cancelled) setPreviewUrl(url)
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewUnavailable(true)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [hasNativePreview, previewEndpoint, previewKey, previewRequested, previewUrl])
 
   return (
     <div
@@ -903,13 +982,16 @@ function DocumentTile({
           </div>
         ) : (
           <>
-            {previewRequested && (
+            {previewUrl && (
               <iframe
-                src={`/api/thumbnail/${doc.id}?v=${encodeURIComponent(doc.updated_at)}`}
+                src={previewUrl}
                 title={`Preview of ${doc.title || 'Untitled'}`}
-                loading="lazy"
+                loading="eager"
                 sandbox="allow-same-origin"
-                onLoad={() => setPreviewLoaded(true)}
+                onLoad={() => {
+                  loadedPreviewKeys.add(previewKey)
+                  setPreviewLoaded(true)
+                }}
                 className={`absolute left-0 top-0 border-0 transition-opacity duration-200 ${previewLoaded ? 'opacity-100' : 'opacity-0'}`}
                 style={{
                   width: 800,
@@ -925,7 +1007,9 @@ function DocumentTile({
                 <span className="flex size-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                   <FileText className="size-8" />
                 </span>
-                <span className="text-xs font-medium">Loading preview…</span>
+                <span className="text-xs font-medium">
+                  {previewUnavailable ? 'Preview unavailable' : 'Loading preview…'}
+                </span>
               </div>
             )}
           </>
