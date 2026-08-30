@@ -144,62 +144,115 @@ function HeroDriveDiagram() {
 function ChatToPageDiagram() {
   return (
     <figure
-      className="relative mx-auto w-full max-w-[28rem]"
+      className="relative mx-auto w-full max-w-[34rem] pb-2"
       role="img"
-      aria-label="An illustrative comparison showing a long chat response becoming a structured HTML Docs page."
+      aria-label="A before-and-after comparison on two phones. A dense WhatsApp message becomes a polished, structured HTML Docs launch brief."
     >
-      <div className="grid grid-cols-[minmax(0,0.72fr)_2.5rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,0.7fr)_3.5rem_minmax(0,1fr)] sm:gap-3">
-        <div className="rounded-xl border border-foreground/10 bg-muted/35 p-3">
-          <div className="flex items-center gap-2 border-b border-foreground/10 pb-2.5">
-            <MessageCircle className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            <span className="text-[10px] font-semibold">In chat</span>
-          </div>
-          <div className="space-y-2.5 pt-3" aria-hidden="true">
-            <span className="block h-1.5 w-full rounded-full bg-foreground/12" />
-            <span className="block h-1.5 w-[92%] rounded-full bg-foreground/12" />
-            <span className="block h-1.5 w-full rounded-full bg-foreground/12" />
-            <span className="block h-1.5 w-[78%] rounded-full bg-foreground/12" />
-            <span className="block h-1.5 w-[88%] rounded-full bg-foreground/12" />
-            <span className="block h-1.5 w-[64%] rounded-full bg-foreground/12" />
-          </div>
-          <p className="mt-4 text-[9px] leading-4 text-muted-foreground">One long response</p>
-        </div>
-
-        <div className="grid size-8 place-items-center justify-self-center rounded-full border border-foreground/12 bg-card text-muted-foreground sm:size-9">
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </div>
-
-        <div className="relative rounded-xl bg-card p-3 shadow-[0_14px_34px_rgba(21,21,19,0.09)] sm:p-4">
-          <div className="flex items-start justify-between gap-3 border-b border-foreground/10 pb-3">
-            <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">HTML Docs</p>
-              <p className="mt-1 font-serif text-sm font-semibold">Weekly operating brief</p>
-            </div>
-            <span className="grid size-6 shrink-0 place-items-center rounded-md bg-citron-wash">
-              <FileCode2 className="size-3.5" aria-hidden="true" />
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-3">
-            {['Signals', 'Decisions', 'Owners', 'Next steps'].map((label, index) => (
-              <div key={label} className="min-h-14 rounded-md border border-foreground/8 bg-background p-2">
-                <p className="text-[8px] font-semibold text-muted-foreground">0{index + 1}</p>
-                <p className="mt-1 text-[9px] font-medium">{label}</p>
-                <span className="mt-2 block h-1 w-3/4 rounded-full bg-foreground/10" aria-hidden="true" />
+      <div className="relative grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] sm:gap-3">
+        <div className="min-w-0">
+          <p className="mb-2 text-center text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Before · WhatsApp
+          </p>
+          <div className="relative mx-auto w-full max-w-[11.5rem] rounded-[2rem] border-[5px] border-[#292927] bg-[#4a4a46] p-[2px] shadow-[0_18px_36px_rgba(21,21,19,0.22),inset_0_0_0_1px_rgba(255,255,255,0.24)] sm:max-w-[12.5rem] sm:rounded-[2.35rem]">
+            <span className="absolute -left-[7px] top-20 h-10 w-[3px] rounded-l-sm bg-[#222220]" aria-hidden="true" />
+            <span className="absolute -right-[7px] top-24 h-14 w-[3px] rounded-r-sm bg-[#222220]" aria-hidden="true" />
+            <div className="relative aspect-[0.485/1] overflow-hidden rounded-[1.6rem] bg-[#e7dfd4] sm:rounded-[1.95rem]">
+              <div className="absolute left-1/2 top-1.5 z-10 h-3.5 w-14 -translate-x-1/2 rounded-full bg-[#131312]" aria-hidden="true" />
+              <div className="flex items-center justify-between bg-[#075e54] px-3 pb-1.5 pt-3 text-[7px] font-semibold text-white/90">
+                <span>9:41</span>
+                <span className="tracking-[0.12em]">● ●</span>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-2.5 text-[9px] text-muted-foreground">
-            <span>One page</span>
-            <span className="flex items-center gap-1"><Share2 className="size-3" aria-hidden="true" /> Ready to share</span>
+              <div className="flex items-center gap-2 bg-[#075e54] px-2.5 pb-2 pt-1.5 text-white">
+                <span className="text-[11px]" aria-hidden="true">‹</span>
+                <span className="grid size-6 place-items-center rounded-full bg-[#d3ded6] text-[8px] font-bold text-[#075e54]">AI</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[8px] font-semibold">OpenClaw</span>
+                  <span className="block text-[6px] text-white/65">online</span>
+                </span>
+              </div>
+              <div
+                className="h-full px-2 py-2"
+                style={{
+                  backgroundColor: '#e7dfd4',
+                  backgroundImage: 'radial-gradient(rgba(84,73,60,.08) 0.7px, transparent 0.7px)',
+                  backgroundSize: '8px 8px',
+                }}
+              >
+                <div className="relative ml-auto w-[94%] rounded-lg rounded-tr-[2px] bg-[#d9fdd3] px-2.5 py-2 text-[#20231f] shadow-[0_1px_1px_rgba(0,0,0,0.08)]">
+                  <p className="text-[6.5px] leading-[1.45] sm:text-[7px]">
+                    Here&apos;s the launch plan. Monday: finalize the positioning and confirm owners. Tuesday: publish the landing page and email the waitlist. Wednesday: brief support and prepare the launch posts. Thursday: run final QA across mobile, analytics, and onboarding. Friday: ship at 9am, monitor sign-ups, and collect feedback. The biggest risk is that three analytics events are still untested. Priya owns the page, Marco owns lifecycle email, and Jules owns support. I&apos;d also recommend a short customer quote above the fold and a follow-up email 48 hours after launch.
+                  </p>
+                  <p className="mt-1 text-right text-[5.5px] text-[#607063]">9:41&nbsp; ✓✓</p>
+                </div>
+              </div>
+              <span className="absolute bottom-1 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-[#181817]/80" aria-hidden="true" />
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="absolute -bottom-6 right-5 flex items-center gap-2 rounded-lg bg-card px-3 py-2 shadow-[0_10px_24px_rgba(21,21,19,0.08)] sm:right-9">
-        <MessageCircle className="size-3 text-muted-foreground" aria-hidden="true" />
-        <span className="text-[9px] font-medium">Comments stay with the page</span>
+        <div className="grid size-8 place-items-center justify-self-center rounded-full border border-foreground/15 bg-card text-foreground shadow-[0_4px_12px_rgba(21,21,19,0.06)] sm:size-10">
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </div>
+
+        <div className="min-w-0">
+          <p className="mb-2 text-center text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            After · HTML Docs
+          </p>
+          <div className="relative mx-auto w-full max-w-[11.5rem] rounded-[2rem] border-[5px] border-[#292927] bg-[#4a4a46] p-[2px] shadow-[0_18px_36px_rgba(21,21,19,0.22),inset_0_0_0_1px_rgba(255,255,255,0.24)] sm:max-w-[12.5rem] sm:rounded-[2.35rem]">
+            <span className="absolute -left-[7px] top-20 h-10 w-[3px] rounded-l-sm bg-[#222220]" aria-hidden="true" />
+            <span className="absolute -right-[7px] top-24 h-14 w-[3px] rounded-r-sm bg-[#222220]" aria-hidden="true" />
+            <div className="relative aspect-[0.485/1] overflow-hidden rounded-[1.6rem] bg-white text-[#151513] sm:rounded-[1.95rem]">
+              <div className="absolute left-1/2 top-1.5 z-10 h-3.5 w-14 -translate-x-1/2 rounded-full bg-[#131312]" aria-hidden="true" />
+              <div className="flex items-center justify-between bg-[#f7f7f2] px-3 pb-1.5 pt-3 text-[7px] font-semibold">
+                <span>9:41</span>
+                <span className="tracking-[0.12em]">● ●</span>
+              </div>
+              <div className="border-b border-[#151513]/10 bg-[#f7f7f2] px-2.5 pb-2 pt-1">
+                <div className="flex h-5 items-center justify-center rounded-md bg-white px-2 text-[6px] text-[#706f67] shadow-[0_1px_2px_rgba(0,0,0,.05)]">
+                  html-docs.com/launch-week
+                </div>
+              </div>
+              <div className="px-3 pb-3 pt-3.5">
+                <div className="flex items-start justify-between gap-2 border-b border-[#151513]/10 pb-2.5">
+                  <div>
+                    <p className="text-[5.5px] font-bold uppercase tracking-[0.15em] text-[#77766e]">Launch brief · Week 34</p>
+                    <h3 className="mt-1 font-serif text-[13px] font-semibold leading-[1.05] tracking-[-0.02em]">The plan to ship by Friday.</h3>
+                  </div>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[#f2edc0] text-[8px] font-bold">H</span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 bg-[#151513] px-2.5 py-2 text-white">
+                  <div>
+                    <p className="text-[4.5px] uppercase tracking-[0.12em] text-white/55">Milestones</p>
+                    <p className="mt-0.5 font-serif text-[12px] font-semibold">4 days</p>
+                  </div>
+                  <div className="border-l border-white/15 pl-2.5">
+                    <p className="text-[4.5px] uppercase tracking-[0.12em] text-white/55">Owners</p>
+                    <p className="mt-0.5 font-serif text-[12px] font-semibold">3 people</p>
+                  </div>
+                </div>
+                <div className="mt-2.5">
+                  <p className="text-[5px] font-bold uppercase tracking-[0.14em] text-[#77766e]">Run of show</p>
+                  {[
+                    ['MON', 'Lock positioning'],
+                    ['TUE', 'Publish page + email'],
+                    ['WED', 'Brief support'],
+                    ['FRI', 'Ship & monitor'],
+                  ].map(([day, task]) => (
+                    <div key={day} className="grid grid-cols-[1.65rem_1fr] gap-1.5 border-b border-[#151513]/10 py-1.5">
+                      <span className="text-[5px] font-bold text-[#77766e]">{day}</span>
+                      <span className="text-[6px] font-semibold">{task}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 border-l-[3px] border-[#f0dc55] bg-[#faf8e9] px-2 py-1.5">
+                  <p className="text-[5px] font-bold uppercase tracking-[0.12em] text-[#77766e]">Top risk</p>
+                  <p className="mt-0.5 text-[5.5px] leading-[1.35]">Three analytics events still need QA.</p>
+                </div>
+              </div>
+              <span className="absolute bottom-1 left-1/2 h-1 w-16 -translate-x-1/2 rounded-full bg-[#181817]/80" aria-hidden="true" />
+            </div>
+          </div>
+        </div>
       </div>
     </figure>
   )
@@ -566,13 +619,23 @@ function TrustedBy() {
 }
 
 function PhoneBriefing() {
+  const chatAgents = [
+    { name: 'OpenClaw', logo: '/images/tool-logos/openclaw.svg' },
+    { name: 'Instinct', logo: '/images/tool-logos/instinct.svg' },
+    { name: 'ChatGPT', logo: '/images/tool-logos/openai.svg' },
+    { name: 'Claude', logo: '/images/tool-logos/claude.svg' },
+  ]
+
   return (
     <section
       aria-labelledby="phone-briefing-heading"
       className="border-b border-foreground/10 py-10 sm:py-12"
     >
-      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-14">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-10">
         <div className="max-w-xl">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            From chat to artifact
+          </p>
           <h2
             id="phone-briefing-heading"
             className="text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
@@ -580,19 +643,33 @@ function PhoneBriefing() {
             Your AI&apos;s best work shouldn&apos;t be buried in chat.
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
-            Ask ChatGPT, Claude, Instinct, or any connected AI to send its work to HTML Docs. Instead of another long chat response, you get a clean, shareable webpage.
+            Ask OpenClaw, Instinct, ChatGPT, Claude, or any connected agent to send its work to HTML Docs. The same answer becomes a clean page people can actually scan, discuss, and share.
           </p>
 
           <dl className="mt-6 grid max-w-lg gap-3 text-sm sm:grid-cols-2">
             <div className="border-t border-foreground/15 pt-3">
-              <dt className="text-xs font-semibold text-muted-foreground">In chat</dt>
-              <dd className="mt-1 font-medium">Long answers buried in conversation.</dd>
+              <dt className="text-xs font-semibold text-muted-foreground">In WhatsApp or Telegram</dt>
+              <dd className="mt-1 font-medium">One dense message, buried by the next.</dd>
             </div>
             <div className="border-t border-foreground/15 pt-3">
               <dt className="text-xs font-semibold text-muted-foreground">In HTML Docs</dt>
-              <dd className="mt-1 font-medium">A structured page with sections, visuals, and one link to share.</dd>
+              <dd className="mt-1 font-medium">Clear hierarchy, real structure, one link to share.</dd>
             </div>
           </dl>
+
+          <div className="mt-6 border-t border-foreground/10 pt-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Works with the agents you already chat with
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-3" aria-label="Supported AI agents">
+              {chatAgents.map((agent) => (
+                <div key={agent.name} className="flex items-center gap-1.5 text-xs font-semibold">
+                  <Image src={agent.logo} alt="" width={18} height={18} className="size-4 object-contain" />
+                  <span>{agent.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
           <Link
             href="/plugins#instinct"
