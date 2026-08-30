@@ -1,8 +1,8 @@
 const chromiumTraceAssets = [
-  './node_modules/@sparticuz/chromium/bin/**',
   // pnpm keeps the real package behind a symlink. Vercel's file tracer does
-  // not follow that symlink for the large Brotli assets, so include the store
-  // path that Chromium resolves at runtime as well.
+  // not follow that symlink for the large Brotli assets. Include only the
+  // store path Chromium resolves at runtime so the binary is not packaged
+  // twice and pushed over Vercel's function-size ceiling.
   './node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**',
 ]
 
