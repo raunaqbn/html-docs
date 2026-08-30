@@ -209,7 +209,7 @@ export function AgentsContent() {
               <Sparkles className="size-3.5" />
               An agent skill for Codex + Claude Code
             </div>
-            <h1 className="max-w-4xl font-serif text-5xl font-semibold leading-[.98] tracking-[-.055em] sm:text-6xl lg:text-7xl">
+            <h1 className="max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               Give your source to an agent. Get an explanation people can learn from.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-white/65 sm:text-lg">

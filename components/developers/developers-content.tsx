@@ -482,7 +482,7 @@ export function DevelopersContent() {
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-[1180px] px-6 py-14 sm:px-8">
           <p className="eyebrow mb-3">API reference · v1</p>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
             The HTML Docs <span className="text-accent">collaboration API</span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">

@@ -218,6 +218,20 @@
   background: var(--muted);
 }
 
+/* Public pages share one restrained typographic voice. The document drive and
+   document views do not render data-public-nav, so their product UI is untouched. */
+body:has(header[data-public-nav]) main h1,
+body:has(header[data-public-nav]) main h2,
+body:has(header[data-public-nav]) main h3 {
+  font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
+}
+
+body:has(header[data-public-nav]) main h1 {
+  font-size: clamp(2.25rem, 5vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
 .stat-number {
   @apply font-serif text-2xl font-semibold;
   color: var(--accent);

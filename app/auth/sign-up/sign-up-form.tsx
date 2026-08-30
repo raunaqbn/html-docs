@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { FileText, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import {
   isTurnstileEnabled,
   ManagedTurnstile,
@@ -84,28 +85,22 @@ export function SignUpForm() {
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
-      {/* Header — matches the landing page chrome */}
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
-          </Link>
+      <header className="border-b border-foreground/10">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
+          <HtmlDocsLogo href="/" size="sm" />
           <Link
             href={signInHref}
-            className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
+            className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Sign in
           </Link>
         </div>
       </header>
 
-      {/* Form */}
       <div className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <p className="eyebrow mb-3">Get started</p>
-            <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1] mb-3">
+            <h1 className="font-sans text-3xl font-semibold tracking-[-0.03em] leading-[1.1] mb-3">
               Create your account
             </h1>
             <p className="text-muted-foreground">
@@ -114,7 +109,7 @@ export function SignUpForm() {
           </div>
 
           <div
-            className="bg-card rounded-xl border p-8 shadow-sm"
+            className="rounded-md border bg-card p-6 sm:p-8"
             style={{ borderColor: 'var(--border)' }}
           >
             <GoogleSignInButton redirectTo={redirectTo} />

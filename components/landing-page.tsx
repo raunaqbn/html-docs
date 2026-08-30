@@ -45,15 +45,10 @@ function InstallOptions() {
             ChatGPT
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
-          <a
-            href="mailto:support@html-docs.com?subject=Instinct%20collaboration%20pilot"
-            className={optionClass}
-          >
-            <span>
-              Instinct <span className="font-normal text-muted-foreground">pilot</span>
-            </span>
-            <ArrowUpRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          </a>
+          <Link href="/plugins#instinct" className={optionClass}>
+            Instinct
+            <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>
@@ -136,7 +131,7 @@ export function LandingPage() {
         <section aria-labelledby="landing-heading" className="mx-auto max-w-3xl text-center">
           <h1
             id="landing-heading"
-            className="text-balance font-sans text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
+            className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
           >
             A shared interface for HTML artifacts.
           </h1>
@@ -151,12 +146,12 @@ export function LandingPage() {
               Open your artifact drive
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
-            <a
-              href="#install"
+            <Link
+              href="/plugins"
               className={`rounded-md px-1 py-2 text-sm font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground hover:decoration-foreground ${linkFocus}`}
             >
               Install for an agent
-            </a>
+            </Link>
           </div>
         </section>
 

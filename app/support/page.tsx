@@ -10,7 +10,7 @@ export default function SupportPage() {
       <AppNav />
       <section className="mx-auto max-w-4xl px-6 py-16 sm:px-8">
         <p className="eyebrow">Help</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold">HTML Docs support</h1>
+        <h1 className="mt-2 font-sans text-3xl font-semibold tracking-[-0.03em]">HTML Docs support</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">Help with documents, connectors, meeting imports, account access, privacy, or security.</p>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground">We acknowledge support and privacy requests within two business days. Include the affected account email and do not send passwords, API keys, or OAuth tokens.</p>
         <div className="mt-10 grid gap-5 sm:grid-cols-2">

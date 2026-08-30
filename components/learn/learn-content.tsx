@@ -65,7 +65,7 @@ export function LearnContent() {
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-12">
           <p className="eyebrow mb-2">For humans</p>
-          <h1 className="mb-4 font-serif text-3xl font-semibold leading-[1.05] tracking-tight md:text-5xl">
+          <h1 className="mb-4 font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
             Create docs your way.
           </h1>
           <p className="max-w-2xl text-base text-muted-foreground">

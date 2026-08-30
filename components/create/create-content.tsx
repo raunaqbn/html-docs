@@ -522,7 +522,7 @@ export function CreateContent() {
 
           <div className="py-10 border-b" style={{ borderColor: 'var(--border)' }}>
             <p className="eyebrow mb-3">For agents</p>
-            <h1 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
+            <h1 className="font-sans text-3xl font-semibold tracking-[-0.03em]">
               Give your agent the power to{' '}
               <mark className="bg-citron-mark px-1 text-foreground">create review-ready documents</mark>.
             </h1>

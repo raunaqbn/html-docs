@@ -89,7 +89,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
                 }).format(new Date(`${article.publishedAt}T00:00:00Z`))}
               </time>
             </div>
-            <h1 className="mt-6 max-w-4xl font-serif text-5xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-6xl">
+            <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               {article.title}
             </h1>
             <p className="mt-6 max-w-3xl text-xl leading-8 text-muted-foreground">

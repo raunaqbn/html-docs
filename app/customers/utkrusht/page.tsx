@@ -91,7 +91,7 @@ export default function UtkrushtCustomerStoryPage() {
             <p className="mt-10 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Customer story · Technical assessment
             </p>
-            <h1 className="mt-4 max-w-5xl font-serif text-5xl font-semibold leading-[1.01] tracking-[-0.04em] sm:text-6xl">
+            <h1 className="mt-4 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               3 simple ways Utkrusht keeps technical reviews clear.
             </h1>
             <p className="mt-6 max-w-3xl text-xl leading-8 text-muted-foreground">

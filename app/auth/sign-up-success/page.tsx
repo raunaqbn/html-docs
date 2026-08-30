@@ -1,27 +1,22 @@
 import Link from 'next/link'
-import { FileText, Mail, ArrowLeft } from 'lucide-react'
+import { Mail, ArrowLeft } from 'lucide-react'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export default function SignUpSuccessPage() {
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
-          </Link>
+      <header className="border-b border-foreground/10">
+        <div className="mx-auto flex h-16 max-w-5xl items-center px-5 sm:px-8">
+          <HtmlDocsLogo href="/" size="sm" />
         </div>
       </header>
 
-      {/* Content */}
       <main className="mx-auto max-w-md px-8 py-16">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center size-16 rounded-full mb-6" style={{ background: 'var(--callout-green-bg)' }}>
             <Mail className="size-8" style={{ color: 'var(--callout-green)' }} />
           </div>
-          <p className="eyebrow mb-3">ALMOST THERE</p>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight mb-2">
+          <h1 className="mb-2 font-sans text-3xl font-semibold tracking-[-0.03em]">
             Check your email
           </h1>
           <p className="text-muted-foreground">
@@ -29,7 +24,7 @@ export default function SignUpSuccessPage() {
           </p>
         </div>
 
-        <div className="card-editorial text-center">
+        <div className="rounded-md border border-foreground/10 p-6 text-center">
           <p className="text-sm text-muted-foreground mb-4">
             Didn&apos;t receive the email? Check your spam folder or try signing up again.
           </p>

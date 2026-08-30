@@ -52,7 +52,7 @@ export default function GuidesPage() {
             <BookOpen className="size-4" aria-hidden="true" />
             Practical guides
           </p>
-          <h1 className="mt-5 max-w-4xl font-serif text-5xl font-semibold leading-[.98] tracking-[-.045em] sm:text-6xl">
+          <h1 className="mt-5 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
             Publish the artifact. Keep the review loop.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-white/65">

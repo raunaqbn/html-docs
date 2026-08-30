@@ -116,7 +116,7 @@ export function ShowcaseContent() {
                 <Sparkles className="size-3.5" />
                 Made entirely with HTML Docs
               </div>
-              <h1 className="mt-6 max-w-4xl font-serif text-5xl font-semibold leading-[.98] tracking-[-.055em] sm:text-6xl lg:text-7xl">
+              <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
                 Boring source material, rebuilt for understanding.
               </h1>
             </div>

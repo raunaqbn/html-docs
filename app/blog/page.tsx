@@ -32,7 +32,7 @@ export default function BlogPage() {
                 <FileCode2 className="size-3.5" />
                 The HTML field guide
               </div>
-              <h1 className="mt-6 max-w-4xl font-serif text-5xl font-semibold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+              <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
                 24 HTML best practices for fast, accessible pages.
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">

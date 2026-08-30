@@ -99,7 +99,7 @@ export default async function GuidePage({
             <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
               {guide.eyebrow}
             </p>
-            <h1 className="mt-4 max-w-4xl font-serif text-4xl font-semibold leading-[1.02] tracking-[-.04em] sm:text-6xl">
+            <h1 className="mt-4 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               {guide.heading}
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">

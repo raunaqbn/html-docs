@@ -4,8 +4,9 @@ import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { FileText, KeyRound, Loader2 } from 'lucide-react'
+import { KeyRound, Loader2 } from 'lucide-react'
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import {
   isTurnstileEnabled,
   ManagedTurnstile,
@@ -95,28 +96,22 @@ export function LoginForm() {
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
-      {/* Header — matches the landing page chrome */}
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
-          </Link>
+      <header className="border-b border-foreground/10">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
+          <HtmlDocsLogo href="/" size="sm" />
           <Link
             href={signUpHref}
-            className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
+            className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Sign up
           </Link>
         </div>
       </header>
 
-      {/* Form */}
       <div className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <p className="eyebrow mb-3">Welcome back</p>
-            <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1] mb-3">
+            <h1 className="font-sans text-3xl font-semibold tracking-[-0.03em] leading-[1.1] mb-3">
               Sign in to your account
             </h1>
             <p className="text-muted-foreground">
@@ -125,7 +120,7 @@ export function LoginForm() {
           </div>
 
           <div
-            className="bg-card rounded-xl border p-8 shadow-sm"
+            className="rounded-md border bg-card p-6 sm:p-8"
             style={{ borderColor: 'var(--border)' }}
           >
             {ssoRequired ? (
@@ -178,7 +173,7 @@ export function LoginForm() {
 
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
-                <span className="text-[11px] text-muted-foreground">or use a password</span>
+                <span className="text-xs text-muted-foreground">or use a password</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
 

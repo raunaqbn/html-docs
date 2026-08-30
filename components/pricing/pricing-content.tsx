@@ -66,7 +66,7 @@ export function PricingContent() {
       {/* Hero */}
       <section className="mx-auto max-w-4xl px-6 pt-16 pb-10 text-center">
         <p className="eyebrow mb-3">Pricing</p>
-        <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">
+        <h1 className="font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
           Bring AI work into <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>collaborative review.</mark>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">

@@ -67,7 +67,7 @@ export default function SecurityPage() {
             <ShieldCheck className="size-4" aria-hidden="true" />
             Security and trust
           </div>
-          <h1 className="mt-6 max-w-5xl font-serif text-5xl font-semibold leading-[.98] tracking-[-.045em] sm:text-6xl">
+          <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
             Know what a link means before you publish it.
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
