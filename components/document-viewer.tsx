@@ -141,7 +141,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -554,8 +553,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [isSavingShared, setIsSavingShared] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
-  // Publishing is intentionally kept under Settings > Advanced. Slug and
-  // published-at mirror the document so the control updates without a reload.
+  // Slug and published-at mirror the document so the publish control updates
+  // without a reload.
   const [publishOpen, setPublishOpen] = useState(false)
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
   const [publishedSlug, setPublishedSlug] = useState<string | null>(
@@ -5994,30 +5993,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   </button>
 
                   {!isShared && (
-                    <details className="group mt-1 border-t border-border pt-1">
-                      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary">
-                        <Settings className="size-4 shrink-0" />
-                        <span>Settings</span>
-                      </summary>
-                      <details className="group/advanced ml-4 border-l border-border pl-2">
-                        <summary className="cursor-pointer list-none rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary">
-                          Advanced
-                        </summary>
-                        <button
-                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-secondary"
-                          onClick={() => {
-                            setMobileToolsOpen(false)
-                            setTimeout(() => {
-                              if (user) setPublishOpen(true)
-                              else setShowSignInPrompt(true)
-                            }, 150)
-                          }}
-                        >
-                          <Globe className="size-4 shrink-0 text-muted-foreground" />
-                          <span>Publish</span>
-                        </button>
-                      </details>
-                    </details>
+                    <>
+                      <div className="h-px bg-border my-1" />
+                      <button
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm text-foreground transition-colors hover:bg-secondary"
+                        onClick={() => {
+                          setMobileToolsOpen(false)
+                          setTimeout(() => {
+                            if (user) setPublishOpen(true)
+                            else setShowSignInPrompt(true)
+                          }, 150)
+                        }}
+                      >
+                        <Globe className="size-4 shrink-0 text-muted-foreground" />
+                        <span>Publish</span>
+                      </button>
+                    </>
                   )}
 
                   {/* Delete document — mobile only; mirrors Settings > Delete on desktop */}
@@ -6116,8 +6107,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             {/* Meeting transcription — DEPRECATED, hidden from UI.
                 To re-enable: uncomment this block and the imports above. */}
 
-            {/* The trigger is intentionally hidden. Publishing is opened only
-                from Settings > Advanced > Publish. */}
+            {/* The trigger is intentionally hidden. Publishing is opened from
+                the visible Publish menu item. */}
             {!isShared && (
               <PublishPopover
                 hideTrigger
@@ -6175,7 +6166,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Settings — Beautify, Version history, Delete. Everything
+            {/* Settings — Beautify, Version history, Publish, Delete. Everything
                 that used to live in the removed "Tools" text-menu and
                 doesn't have its own icon. Hidden on mobile; accessible via Tools drawer. */}
             <DropdownMenu>
@@ -6284,28 +6275,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <span>Version history</span>
                 </DropdownMenuItem>
                 {!isShared && (
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="cursor-pointer gap-2">
-                      <Settings className="size-4" />
-                      Advanced
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuPortal>
-                      <DropdownMenuSubContent sideOffset={6} className="w-44">
-                        <DropdownMenuItem
-                          className="cursor-pointer gap-2"
-                          onClick={() => {
-                            setTimeout(() => {
-                              if (user) setPublishOpen(true)
-                              else setShowSignInPrompt(true)
-                            }, 100)
-                          }}
-                        >
-                          <Globe className="size-4" />
-                          <span>Publish</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuPortal>
-                  </DropdownMenuSub>
+                  <DropdownMenuItem
+                    className="cursor-pointer gap-2"
+                    onClick={() => {
+                      setTimeout(() => {
+                        if (user) setPublishOpen(true)
+                        else setShowSignInPrompt(true)
+                      }, 100)
+                    }}
+                  >
+                    <Globe className="size-4" />
+                    <span>Publish</span>
+                  </DropdownMenuItem>
                 )}
                 {canDelete && (
                   <>
