@@ -132,7 +132,7 @@ export function LandingPage() {
   return (
     <main className="min-h-dvh bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
-        <HtmlDocsLogo href="/" size="sm" />
+        <HtmlDocsLogo href="/" variant="terminal" size="sm" caret={false} />
         <nav className="flex items-center gap-1" aria-label="Account">
           <Link
             href="/auth/login"
