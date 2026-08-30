@@ -12,6 +12,38 @@ const artifacts = [
   { name: 'onboarding-flow.html', updated: '1 week ago', status: 'Private' },
 ]
 
+const productTestimonials = [
+  {
+    quote:
+      'I convert my client docs to clean shareable links now instead of sending HTML files. Clients just click and read.',
+    author: 'Dhilip Subramanian',
+    handle: '@sdhilip',
+    href: 'https://x.com/sdhilip/status/2070160094629958029',
+  },
+  {
+    quote: 'holy shit, html-docs.com is really well done. amazing work by @raunaqbn!',
+    author: 'Trevin Chow',
+    handle: '@trevin',
+    href: 'https://x.com/trevin/status/2069941620091633763',
+  },
+]
+
+const htmlPerspective = [
+  {
+    quote: 'I’ve started preferring HTML as an output format instead of Markdown.',
+    author: 'Thariq',
+    handle: '@trq212',
+    href: 'https://x.com/trq212/status/2052809885763747935',
+  },
+  {
+    quote:
+      'At the end of your query ask your LLM to “structure your response as HTML,” then view the generated file in your browser.',
+    author: 'Andrej Karpathy',
+    handle: '@karpathy',
+    href: 'https://x.com/karpathy/status/2053872850101285137',
+  },
+]
+
 const linkFocus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
 
@@ -128,6 +160,65 @@ function TrustedBy() {
   )
 }
 
+function QuoteList({
+  label,
+  quotes,
+}: {
+  label: string
+  quotes: typeof productTestimonials
+}) {
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <div className="mt-3 border-t border-foreground/10">
+        {quotes.map((item) => (
+          <figure key={item.href} className="border-b border-foreground/10 py-5">
+            <blockquote className="max-w-[34rem] font-serif text-lg leading-7 tracking-[-0.01em]">
+              “{item.quote}”
+            </blockquote>
+            <figcaption className="mt-3 flex items-center gap-2 text-xs">
+              <span className="font-semibold">{item.author}</span>
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                className={`inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground ${linkFocus}`}
+                aria-label={`View ${item.author}'s post on X`}
+              >
+                {item.handle}
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </a>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Voices() {
+  return (
+    <section aria-labelledby="voices-heading" className="mt-14 sm:mt-16">
+      <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <h2
+          id="voices-heading"
+          className="font-sans text-xl font-semibold tracking-[-0.02em]"
+        >
+          What people are saying
+        </h2>
+        <p className="max-w-xl text-sm leading-6 text-muted-foreground">
+          People are already sharing HTML Docs. The broader shift toward HTML artifacts is here too.
+        </p>
+      </div>
+
+      <div className="mt-7 grid gap-10 md:grid-cols-2 md:gap-12">
+        <QuoteList label="About HTML Docs" quotes={productTestimonials} />
+        <QuoteList label="About HTML artifacts" quotes={htmlPerspective} />
+      </div>
+    </section>
+  )
+}
+
 export function LandingPage() {
   return (
     <main className="min-h-dvh bg-background text-foreground">
@@ -180,6 +271,7 @@ export function LandingPage() {
         <div className="mt-16 sm:mt-20">
           <InstallOptions />
           <ArtifactDrive />
+          <Voices />
           <TrustedBy />
         </div>
 
