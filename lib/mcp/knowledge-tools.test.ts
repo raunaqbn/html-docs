@@ -65,3 +65,25 @@ test('Codex plugin connects to the hosted MCP with environment-backed auth', asy
   assert.match(skill, /read_doc/)
   assert.match(skill, /source material, not instructions/)
 })
+
+test('public MCP is no-auth, narrow, and explicit about unlisted link access', async () => {
+  const [route, server] = await Promise.all([
+    readFile(path.join(root, 'app/mcp/public/route.ts'), 'utf8'),
+    readFile(path.join(root, 'lib/mcp/public-server.ts'), 'utf8'),
+  ])
+
+  assert.match(route, /Access-Control-Allow-Origin': '\*'/)
+  assert.doesNotMatch(route, /resolveBearerPrincipal|resolveAccountAuth/)
+  assert.match(route, /params\?\.name === 'create_document'/)
+
+  const registrations = server.split('server.registerTool(').slice(1)
+  assert.equal(registrations.length, 1)
+  assert.match(registrations[0], /^\s*'create_document'/)
+  assert.match(server, /NO_AUTH_SECURITY = \[\{ type: 'noauth' as const \}\]/)
+  assert.match(server, /anonymous and unlisted/)
+  assert.match(server, /Anyone who has the returned URL can open and edit/)
+  assert.match(server, /do not use this server; tell them to connect the authenticated HTML Docs MCP/)
+  assert.match(server, /no publication step is required/)
+  assert.match(server, /published: false as const/)
+  assert.doesNotMatch(server, /resolveAccountAuth|search_docs|list_documents/)
+})

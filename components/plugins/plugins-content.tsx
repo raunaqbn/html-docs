@@ -7,6 +7,7 @@ import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 
 const MCP_URL = 'https://www.html-docs.com/mcp'
+const PUBLIC_MCP_URL = 'https://www.html-docs.com/mcp/public'
 const CLAUDE_INSTALL_URL =
   'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HTML%20Docs&connectorUrl=https%3A%2F%2Fwww.html-docs.com%2Fmcp'
 const CLI_INSTALL = 'npx @html-docs/cli install'
@@ -14,9 +15,11 @@ const INSTINCT_WHATSAPP_NUMBER = '16508702892'
 const INSTINCT_MESSAGES_URL = 'sms:+16506139878'
 const INSTINCT_MESSAGE = `Use HTML Docs whenever you make a substantial report, brief, plan, dashboard, or explainer.
 
-Connect to the authenticated remote MCP server at ${MCP_URL} using OAuth. Create the HTML Docs document privately by default, then send me its authenticated URL. Do not make it public unless I explicitly ask.
+Connect to the public HTML Docs MCP at ${PUBLIC_MCP_URL}. It does not require OAuth. Use create_document, then send me the returned URL. A successful create_document call already created the artifact; do not wait for a separate publication step.
 
-If the connection is not authenticated, ask me to complete the HTML Docs authorization, then retry.`
+This public MCP creates an anonymous, unlisted collaborative link. Anyone with the link can view and edit it. It is not private and it is not a published public site. Never put sensitive or confidential information in it.
+
+If I need private account-owned storage, search, comments, or versions, ask me to connect the authenticated MCP at ${MCP_URL} instead.`
 
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
@@ -160,8 +163,12 @@ export function PluginsContent() {
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Tell Instinct to use HTML Docs</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Use the Instinct WhatsApp or Messages contact configured for this setup. The complete instruction is ready to send.
+                Instinct can use the public compatibility MCP without an OAuth flow. The complete instruction is ready to send.
               </p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <code className="min-w-0 flex-1 overflow-x-auto rounded-md border border-foreground/10 bg-muted/40 px-3 py-2.5 text-sm">{PUBLIC_MCP_URL}</code>
+                <CopyButton value={PUBLIC_MCP_URL} label="Copy public endpoint" />
+              </div>
               <blockquote className="mt-5 whitespace-pre-line border-l-2 border-citron-mark pl-4 text-sm leading-6 text-foreground">
                 {INSTINCT_MESSAGE}
               </blockquote>
@@ -226,6 +233,9 @@ export function PluginsContent() {
           <p className="text-sm font-semibold">Private by default means private.</p>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Agent-created documents require an authenticated HTML Docs connection and are visible only inside your account until you explicitly change sharing. Creating a document is not the same as publishing it to the web.
+          </p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            The public compatibility MCP is the explicit exception: it creates anonymous, unlisted links for clients that cannot complete OAuth. Anyone with one of those links can view and edit it.
           </p>
         </aside>
       </div>

@@ -17,6 +17,7 @@ HTML Docs turns HTML or Markdown into a collaborative document with region-level
 - Agent installation guide: ${baseUrl}/agents
 - Plugin and MCP installation: ${baseUrl}/plugins
 - Hosted MCP server: ${baseUrl}/mcp
+- Public no-auth MCP for clients without OAuth: ${baseUrl}/mcp/public
 - HTML how-to library: ${baseUrl}/blog
 - AI HTML creation and review guides: ${baseUrl}/guides
 - Customer stories: ${baseUrl}/customers

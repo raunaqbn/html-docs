@@ -1202,6 +1202,13 @@ export function DevelopersContent() {
               Claude, ChatGPT, Claude Code, Codex, and other current MCP clients. Every
               user signs into their own HTML Docs account; credentials are never tool arguments.
             </p>
+            <p>
+              Clients that cannot complete OAuth can use the narrow public compatibility
+              endpoint at <code className="font-mono text-foreground">{HOST}/mcp/public</code>.
+              It exposes only <code className="font-mono text-foreground">create_document</code>
+              and creates an anonymous, unlisted link that anyone holding it can view and edit.
+              Use the authenticated endpoint for private or account-owned work.
+            </p>
           </div>
 
           <Code
@@ -1253,6 +1260,7 @@ export function DevelopersContent() {
               </table>
             </div>
             <p className="text-sm text-muted-foreground">Read-only, mutating, and destructive tools carry MCP annotations. Clients can therefore show approval UI before a block update or version restore. New documents and imported meetings are private by default.</p>
+            <p className="text-sm text-muted-foreground">The no-auth <code className="font-mono text-xs">/mcp/public</code> compatibility endpoint is intentionally limited to anonymous unlisted creation. It cannot search an account, read private documents, comment, update blocks, or restore versions.</p>
             <p className="text-sm text-muted-foreground">For local stdio workflows, <code className="font-mono text-xs">npx @html-docs/cli --mcp</code> remains available and authenticates with an agent key. The hosted connector is recommended for consumer apps.</p>
           </div>
 
