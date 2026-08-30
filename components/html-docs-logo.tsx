@@ -3,7 +3,7 @@ import type { MouseEventHandler } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * The `$ html-docs` terminal badge — the canonical brand mark.
+ * The HTML Docs brand marks.
  *
  * Renders as an inline-flex element so it tucks neatly into nav bars and
  * toolbars. The badge is drawn with type and utility classes, not an image,
@@ -20,9 +20,10 @@ interface HtmlDocsLogoProps {
    * `brackets` — the legacy inline `<HTML Docs/>` angle-bracket mark.
    * `knockout` — the wordmark reversed out of a solid ink block with a
    * citron `/>`, for hero placements that need a large, weighty mark.
+   * `storage` — an original archive-box mark paired with the HTML Docs wordmark.
    * `terminal` (default) — `$ html-docs` set in mono on a dark shell chip.
    */
-  variant?: 'brackets' | 'knockout' | 'terminal'
+  variant?: 'brackets' | 'knockout' | 'storage' | 'terminal'
   /**
    * Terminal variant only — render the trailing blinking caret. Defaults to
    * `false`; use it only where an active command prompt is intentional.
@@ -77,6 +78,60 @@ const SIZES = {
 }
 
 type LogoSize = 'sm' | 'md' | 'lg' | 'xl'
+
+const STORAGE_SIZES: Record<
+  LogoSize,
+  { icon: string; text: string; gap: string }
+> = {
+  sm: { icon: 'size-7', text: 'text-sm', gap: 'gap-2' },
+  md: { icon: 'size-9', text: 'text-lg', gap: 'gap-2.5' },
+  lg: { icon: 'size-12', text: 'text-2xl', gap: 'gap-3' },
+  xl: { icon: 'size-16', text: 'text-4xl', gap: 'gap-4' },
+}
+
+/**
+ * A webpage stored in an archive box. The silhouette deliberately avoids the
+ * triangular loop and four-color construction associated with Google Drive.
+ */
+function StorageMark({ size = 'md' }: { size?: LogoSize }) {
+  const s = STORAGE_SIZES[size]
+
+  return (
+    <span className={cn('inline-flex items-center select-none', s.gap)}>
+      <svg
+        aria-hidden="true"
+        className={cn('shrink-0', s.icon)}
+        viewBox="0 0 32 32"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="#151513" />
+        <path d="M11.25 7.25h6.6l3.4 3.4v4.6h-10v-8Z" fill="#F0DC55" />
+        <path
+          d="M17.85 7.25v3.4h3.4"
+          stroke="#151513"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M7 14.25h18l-1.65 4H8.65L7 14.25Z" fill="#FAFAF7" />
+        <path
+          d="M8.65 18.25h14.7v5.5A2.25 2.25 0 0 1 21.1 26H10.9a2.25 2.25 0 0 1-2.25-2.25v-5.5Z"
+          fill="#FAFAF7"
+        />
+        <path
+          d="M13.4 21.5h5.2"
+          stroke="#151513"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className={cn('font-sans font-semibold tracking-[-0.02em] text-foreground', s.text)}>
+        HTML Docs
+      </span>
+    </span>
+  )
+}
 
 function LogoMark({ size = 'md' }: { size?: LogoSize }) {
   const s = SIZES[size]
@@ -181,6 +236,8 @@ export function HtmlDocsLogo({
   const mark =
     variant === 'knockout' ? (
       <KnockoutMark size={size} />
+    ) : variant === 'storage' ? (
+      <StorageMark size={size} />
     ) : variant === 'terminal' ? (
       <TerminalMark size={size} caret={caret} />
     ) : (
