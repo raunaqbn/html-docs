@@ -84,16 +84,6 @@ export function UserMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/slides" className="cursor-pointer">
-            Slides
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/artifacts" className="cursor-pointer">
-            Artifacts
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
           <Link href="/settings/workspaces" className="cursor-pointer">
             <Users className="mr-2 h-4 w-4" />
             Workspaces
