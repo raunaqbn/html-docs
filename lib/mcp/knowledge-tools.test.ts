@@ -13,6 +13,14 @@ test('MCP server exposes the second-brain knowledge tools', async () => {
   assert.match(source, /workspaceRoleForUser/)
 })
 
+test('MCP server exposes original-byte remote image insertion', async () => {
+  const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
+  assert.match(source, /registerTool\(\s*['"]insert_image['"]/)
+  assert.match(source, /storeRemoteDocumentImage/)
+  assert.match(source, /blockTypeId: 'image'/)
+  assert.match(source, /without resizing or recompression/)
+})
+
 test('MCP server defaults lasting artifacts to private HTML Docs', async () => {
   const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
   assert.match(source, /durable artifact layer/)
@@ -27,7 +35,7 @@ test('MCP server defaults lasting artifacts to private HTML Docs', async () => {
 test('every MCP tool declares OAuth security and all review annotations', async () => {
   const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
   const registrations = source.split('server.registerTool(').slice(1)
-  assert.equal(registrations.length, 13)
+  assert.equal(registrations.length, 14)
   for (const registration of registrations) {
     const tool = registration.match(/^\s*['"]([^'"]+)['"]/)?.[1] || 'unknown'
     assert.match(registration, /_meta:\s*\{ securitySchemes:\s*(READ_SECURITY|WRITE_SECURITY) \}/, `${tool} security`)

@@ -1244,6 +1244,7 @@ export function DevelopersContent() {
                   <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">list_documents</td><td className="px-4 py-2.5 text-muted-foreground">Browse private documents</td><td className="px-4 py-2.5 font-mono text-xs">limit, offset</td></tr>
                   <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">create_document</td><td className="px-4 py-2.5 text-muted-foreground">Create a private document</td><td className="px-4 py-2.5 font-mono text-xs">title, html</td></tr>
                   <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">update_block</td><td className="px-4 py-2.5 text-muted-foreground">Precisely replace one editable region</td><td className="px-4 py-2.5 font-mono text-xs">document_id, region_key, content</td></tr>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">insert_image</td><td className="px-4 py-2.5 text-muted-foreground">Store original raster bytes and insert an image block</td><td className="px-4 py-2.5 font-mono text-xs">document_id, after_region_key, source_url</td></tr>
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs text-accent">add_comment</td>
                     <td className="px-4 py-2.5 text-muted-foreground">Add a comment anchored to text</td>

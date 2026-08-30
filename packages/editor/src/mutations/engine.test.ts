@@ -270,6 +270,24 @@ test('insertBlockAfter: video is an atomic insertOnly media block', () => {
   assert.notEqual(r.newRegionKey, r.mediaRegionKey)
 })
 
+test('insertBlockAfter: image can persist original-quality markup and alt text', () => {
+  const r = expectOk(
+    applyStructuralOp('<p data-editable-region="region-a">{{region-a}}</p>', {
+      kind: 'insertBlockAfter',
+      afterRegionKey: 'region-a',
+      blockTypeId: 'image',
+      mediaUrl: 'https://cdn.example.test/original.png',
+      blockContent:
+        '<img src="https://cdn.example.test/original.png" alt="Architecture" style="max-width:100%;width:auto;height:auto" />' +
+        '<figcaption>Original diagram</figcaption>',
+    }),
+  )
+  assert.ok(r.mediaRegionKey)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /alt="Architecture"/)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /width:auto/)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /<figcaption>Original diagram<\/figcaption>/)
+})
+
 test('insertBlockAfter: table keeps its placeholder out of invalid table markup', () => {
   const r = expectOk(
     applyStructuralOp(SHELL, {

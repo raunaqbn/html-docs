@@ -625,7 +625,9 @@ function applyInsertBlock(
 
   let initialRegionContent = ''
   if (blockTypeId === 'image') {
-    initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+    initialRegionContent = blockContent?.trim()
+      ? sanitizeHtmlBlockContent(blockContent)
+      : `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
   } else if (blockTypeId === 'video') {
     initialRegionContent =
       `<video src="${escapeHtml(mediaUrl ?? '')}" controls playsinline preload="metadata" ` +
