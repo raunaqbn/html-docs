@@ -3,27 +3,29 @@
 **Campaign window:** 30 days  
 **Status:** Ready to execute  
 **Primary owner:** Founder-led from the HTML Docs account, amplified by the founder's personal account  
-**Primary conversion:** Join the Instinct collaboration pilot  
+**Primary conversion:** Join the Instinct output-to-page pilot
 **Secondary conversion:** Create and share a first HTML Doc
 
 ## Bottom line
 
-Use the attention around Instinct to introduce a broader category: **shared workspaces for people and personal agents**.
+Use the attention around Instinct to make one immediate promise: **turn a long agent answer into a beautiful HTML page people will actually read and share**.
 
 The central idea is simple:
 
-> Instinct can do the work. HTML Docs can make that work visible, shareable, discussable, and safely editable with other people.
+> Your agent wrote the answer. HTML Docs makes it worth reading.
+
+HTML Docs already attracts OpenClaw users for this workflow. That is the bridge to Instinct: both products are personal agents that can produce substantial research, plans, and explanations, while HTML Docs gives that output a polished place to live outside the chat.
 
 The campaign must not imply that an official Instinct integration exists. Until Instinct confirms a supported integration, describe the product as a concept, pilot, or agent-ready workflow.
 
 ## Campaign objective
 
-In 30 days, establish HTML Docs as the natural collaboration layer for personal agents and produce enough real demand to support a partnership conversation with Instinct.
+In 30 days, establish HTML Docs as the presentation layer for personal-agent output and produce enough Instinct-specific demand to support a partnership conversation.
 
 The campaign should generate:
 
 - A qualified pilot list of Instinct users and agent-first early adopters.
-- Five completed people-plus-agent workflow demonstrations.
+- Five completed wall-of-text-to-beautiful-page demonstrations.
 - Ten customer-development conversations.
 - Three publishable, permissioned user stories.
 - A warm conversation with Instinct's product or partnerships team.
@@ -35,24 +37,24 @@ These are campaign goals, not existing proof points. Do not present them publicl
 
 ### Category
 
-**Agent-ready shared documents**
+**Beautiful pages for agent output**
 
 ### Primary message
 
-**Give your personal agent a place to work with people.**
+**Your agent wrote the answer. Make it worth reading.**
 
 ### Supporting message
 
-Turn plans, research, notes, and decisions into one living HTML Doc. People can read and comment. Authorized agents can answer questions, propose changes, and keep the same shared page current.
+Turn a long answer from Instinct, OpenClaw, or another agent into a polished HTML page with headings, visuals, diagrams, and a clean share link. Comments, revisions, and agent follow-through become the second act—not the headline.
 
 ### The contrast
 
-| Instinct | HTML Docs |
+| Agent chat | HTML Docs |
 |---|---|
-| Understands personal context | Holds deliberately shared context |
-| Communicates through text and calls | Communicates through pages and anchored threads |
-| Takes action across applications | Makes the output visible to collaborators |
-| Optimizes for one person's assistant | Coordinates people and authorized agents |
+| Produces the research, plan, or explanation | Presents it as a polished HTML page |
+| Returns text inside a conversation | Creates a durable link outside the chat |
+| Optimizes for rapid interaction | Optimizes for reading and sharing |
+| Continues the conversation | Preserves the finished artifact |
 
 ### Language rules
 
@@ -60,10 +62,11 @@ Use:
 
 - “A concept for Instinct users”
 - “Designed for personal agents like Instinct”
+- “Turn a wall of text into a beautiful page”
+- “Make agent output worth reading”
+- “Already used with OpenClaw”
 - “Join the pilot”
-- “Shared workspace for people and agents”
-- “Read-only by default”
-- “Proposed changes” and “human approval”
+- “One clean link instead of a pasted answer”
 
 Do not use:
 
@@ -81,14 +84,20 @@ Do not use:
 1. **Instinct beta users**
    - Already believe in personal agents.
    - Have completed real tasks through text or calls.
-   - Need to share the resulting plans with partners, family, clients, or colleagues.
+   - Receive substantial plans, research, comparisons, and explanations in chat.
+   - Want a more readable format or need to share the result with another person.
 
-2. **AI-native founders and operators**
+2. **Existing and prospective OpenClaw users**
+   - Already understand skills and agent-created artifacts.
+   - Provide real product proof and the first amplification community.
+   - Can demonstrate the workflow before a native Instinct connection exists.
+
+3. **AI-native founders and operators**
    - Use ChatGPT, Claude, Codex, or personal assistants daily.
    - Produce plans, research, briefs, and decisions that leave the chat.
    - Feel the pain of copying agent output into another collaboration tool.
 
-3. **Agent builders and researchers**
+4. **Agent builders and researchers**
    - Care about tools, permissions, context, auditability, and human approval.
    - Can validate the MCP/API architecture and amplify a credible demo.
 
@@ -105,6 +114,10 @@ Search X daily for:
 - `Instinct agent`
 - `@noahrshinn Instinct`
 - `personal agent`
+- `OpenClaw report`
+- `OpenClaw research`
+- `agent wall of text`
+- `long AI answer`
 - `AI assistant trip`
 - `AI wedding planning`
 - `agent collaboration`
@@ -118,25 +131,25 @@ Do not reply to every mention. Join conversations only when HTML Docs adds a con
 
 ### Recommended bio
 
-> Shared documents for people and AI agents. Publish, comment, revise, and keep one link current.
+> Turn long agent answers into beautiful HTML pages people will actually read and share.
 
 ### Recommended name field
 
-> HTML Docs — documents for people + agents
+> HTML Docs — beautiful pages for agent output
 
 ### Header image message
 
-> One shared page. Human feedback. Agent follow-through.
+> From wall of text to beautiful page.
 
 ### Pinned post
 
-> Personal agents can plan the trip, research the purchase, and organize the project.
+> Your agent can do hours of research and still hand you a wall of text.
 >
-> But the result still has to leave the private chat.
+> HTML Docs turns that output into a beautiful HTML page with structure, visuals, and one clean link.
 >
-> HTML Docs is a shared workspace where people can review the plan, comment on exact details, and let an authorized agent propose the next revision.
+> OpenClaw users already use HTML Docs for this. We think the same workflow is especially useful for Instinct.
 >
-> We're opening a small pilot for people using agents like Instinct.
+> We're opening a small Instinct pilot.
 >
 > [pilot link]
 
@@ -150,44 +163,65 @@ Until a native connection is confirmed, the page should say:
 
 ### Headline
 
-> Give your personal agent a place to work with people.
+> Stop sending 2,000-word agent replies. Share one beautiful page.
 
 ### Subheadline
 
-> Turn a plan, research pack, or decision into one living page. Share it with people, collect comments, and use your agent to keep it current.
+> Turn a long answer from Instinct into a polished HTML Doc with clear sections, visuals, and one link worth sharing.
 
 ### Primary CTA
 
-> Join the Instinct collaboration pilot
+> Turn my next agent answer into a page
 
 ### Disclosure
 
 > HTML Docs is not currently an official Instinct integration. This pilot is exploring shared workflows for Instinct users and other personal-agent early adopters.
 
+### Headline alternatives tested
+
+The bundled headline scorer favored three clear, concrete variants. All scored 61/100, above its 60-point publishing floor:
+
+1. **Stop sending 2,000-word agent replies. Share one beautiful page.** — Best pain-to-outcome contrast; recommended.
+2. **Transform 2,000 words of agent output into one beautiful page.** — Strong transformation framing; test for product-led traffic.
+3. **The simple way to make 2,000-word AI answers readable.** — Clearest educational option; test for colder audiences.
+
+Each scored full marks for length, numbers, and clarity; the difference is tone. Use option 1 for X because it creates the sharpest visual contrast.
+
 ## Content pillars
 
 Use a 60/30/10 mix: 60% useful thinking and demonstrations, 30% conversation and building in public, 10% direct conversion.
 
-### 1. The missing shared surface — 25%
+### 1. Wall of text → beautiful page — 35%
 
-Explain why private agent conversations are insufficient once a task involves another person.
+Show the product transformation as plainly as possible.
 
 Examples:
 
-- “The best personal agent still needs a place to show its work.”
-- “Agent memory is personal. A shared plan is social.”
-- “A wedding plan cannot live only in one person's text thread.”
+- “Your agent did the research. Do not make people read it as a chat transcript.”
+- “A useful answer can still be painful to read.”
+- “One prompt. One long answer. One beautiful page.”
 
-### 2. Show the workflow — 30%
+### 2. Show the before and after — 30%
 
 Demonstrate concrete before-and-after use cases:
 
-- Instinct plans a trip → HTML Docs becomes the group itinerary.
-- Instinct researches a purchase → HTML Docs becomes the comparison and approval page.
-- Instinct helps plan a wedding → HTML Docs becomes the shared planning hub.
-- Instinct follows up on a meeting → HTML Docs holds decisions and proposed changes.
+- Raw Instinct research → visual research brief.
+- Long travel answer → scannable itinerary.
+- Dense purchase comparison → cards and decision table.
+- Wedding-planning text → timeline and checklist.
+- OpenClaw research output → polished page and share link.
 
-### 3. Trust and control — 20%
+### 3. OpenClaw proof and agent ecosystem — 20%
+
+Show that HTML Docs already serves personal-agent users:
+
+- OpenClaw can use the HTML Docs skill.
+- The agent creates the page instead of making the person format it.
+- The same pattern can extend to Instinct when a supported integration becomes available.
+
+Do not publish a user count until it is measured.
+
+### 4. Read, share, then collaborate — 10%
 
 Teach the permission model:
 
@@ -199,11 +233,11 @@ Teach the permission model:
 
 Avoid using Instinct's current controversy as engagement bait. Discuss the design principles positively and apply them to all agents.
 
-### 4. Build in public — 15%
+### 5. Build in public — 5%
 
 Share product decisions, prototypes, permission controls, and what pilot users teach us.
 
-### 5. Invitation and collaboration — 10%
+### 6. Invitation and collaboration — 5%
 
 Ask for pilot users, edge cases, introductions, and direct feedback.
 
@@ -231,102 +265,93 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 | Day | Main post | Format | CTA |
 |---|---|---|---|
-| 1 | Introduce “the missing shared surface” thesis | Pinned thread | Join pilot |
-| 2 | A personal agent can plan a trip; the group still needs one itinerary | Short post + mockup | Reply with use case |
-| 3 | Four levels of agent permission | Diagram | Save/share |
-| 4 | Wedding planning workflow | 30–45 sec demo | Join pilot |
-| 5 | Ask: what is the last agent output you copied into another app? | Question | Reply |
-| 6 | Week-one recap and strongest community replies | Recap | Follow |
-| 7 | Why the same durable link matters | Short post | Create a doc |
-| 8 | Trip planning: chat → shared itinerary → comments → revision | Thread | Join pilot |
-| 9 | Build-in-public share dialog concept | Screenshot | Give feedback |
-| 10 | “Agent memory is personal; a shared plan is social” | Text post | Repost if useful |
-| 11 | Purchase research comparison | Carousel or GIF | Try template |
-| 12 | Read-only-by-default design decision | Founder note | Reply with concern |
-| 13 | Respond to three recurring objections | Thread | Ask a question |
+| 1 | Introduce “wall of text → beautiful page” | Pinned before/after thread | Try HTML Docs |
+| 2 | Show a raw 2,000-word answer beside the finished page | Split-screen GIF | Create a page |
+| 3 | OpenClaw users already use agents to create HTML Docs | Community post | OpenClaw users reply |
+| 4 | Long travel answer → scannable itinerary | 30–45 sec demo | Join Instinct pilot |
+| 5 | Ask: what is the last agent answer you wished looked better? | Question | Reply |
+| 6 | Week-one before/after recap | Carousel | Follow |
+| 7 | Why a great answer can still be painful to read | Short post | Create a page |
+| 8 | Research dump → visual research brief | Thread | Join pilot |
+| 9 | Build-in-public “Create as HTML Doc” handoff | Screenshot | Give feedback |
+| 10 | “Chat is for asking. Pages are for reading.” | Text post | Repost if useful |
+| 11 | Long purchase comparison → decision table | Carousel or GIF | Try HTML Docs |
+| 12 | OpenClaw setup and real output example | Demo | Install skill |
+| 13 | Three reasons agent output goes unread | Thread | Ask a question |
 | 14 | Pilot update with verified numbers only | Progress card | Join pilot |
-| 15 | Client brief workflow for AI-native agencies | Demo | Create a doc |
-| 16 | Why comments are a better agent instruction channel than screenshots | Short thread | Try commenting |
-| 17 | Show agent attribution and version recovery | GIF | Join pilot |
-| 18 | “What should an agent never change without asking?” | Poll/question | Vote/reply |
-| 19 | Publish the permission manifesto | Single-page HTML Doc | Read/share |
-| 20 | Week-three lessons from users | Founder post | Apply to pilot |
-| 21 | Meeting decisions and follow-up workflow | Demo | Try template |
-| 22 | The open protocol story: MCP, API, and webhooks | Technical thread | Read developer docs |
-| 23 | Show a human rejecting an agent proposal | GIF | Discuss control |
-| 24 | Family or household coordination example | Visual post | Reply with scenario |
-| 25 | Before/after: fragmented messages vs one living page | Carousel | Create a doc |
+| 15 | Wall-of-text client brief → presentation-ready page | Demo | Create a page |
+| 16 | Good formatting is part of the answer | Short thread | Try HTML Docs |
+| 17 | Show headings, callouts, diagram, and citations appearing | GIF | Join pilot |
+| 18 | “What agent output most needs a better format?” | Poll/question | Vote/reply |
+| 19 | Publish “Chat is not the final format” as an HTML Doc | Single-page HTML Doc | Read/share |
+| 20 | What OpenClaw users taught us about agent artifacts | Founder post | Join pilot |
+| 21 | Meeting transcript → decisions and action page | Demo | Try HTML Docs |
+| 22 | How skills let agents publish their own work | Technical thread | Install skill |
+| 23 | Show raw answer → agent-generated page in one flow | GIF | Create a page |
+| 24 | Long wedding plan → timeline and checklist | Visual post | Reply with scenario |
+| 25 | Before/after: chat transcript vs beautiful HTML page | Carousel | Try HTML Docs |
 | 26 | Public request for an Instinct collaboration | Founder post | Intro/DM |
-| 27 | Publish first permissioned pilot story | Case-study thread | Join pilot |
-| 28 | Template collection announcement | Video/carousel | Use a template |
-| 29 | What we would build with official Instinct support | Product concept thread | Partner feedback |
+| 27 | Publish first permissioned wall-of-text transformation | Case-study thread | Join pilot |
+| 28 | OpenClaw + personal-agent output gallery | Video/carousel | Create a page |
+| 29 | What a one-click “View as HTML Doc” Instinct handoff could look like | Product concept thread | Partner feedback |
 | 30 | Campaign recap: evidence, lessons, next build | Transparent recap | Join next cohort |
 
 ## Ready-to-post launch thread
 
 **Post 1**
 
-> Personal agents can plan a trip, research a purchase, and organize a wedding.
+> Your personal agent can do hours of work and still hand you a wall of text.
 >
-> But the result still has to leave the private chat.
->
-> We're exploring HTML Docs as the shared workspace where people and personal agents work together. 🧵
+> HTML Docs turns that answer into a beautiful page people will actually read and share. 🧵
 
 **Post 2**
 
-> The problem isn't generating the plan.
+> Chat is a great place to ask.
 >
-> It's getting everyone else into it without sending 14 screenshots, copying everything into another tool, or losing track of the latest version.
+> It is often a bad place to present the finished answer: long paragraphs, buried findings, no visual hierarchy, and an awkward handoff to anyone else.
 
 **Post 3**
 
-> An HTML Doc gives the work a durable home:
+> An HTML Doc turns the same information into:
 >
-> • one link  
-> • comments on exact details  
-> • clear sharing permissions  
-> • visible agent contributions  
-> • versions you can restore
+> • clear sections
+> • diagrams and callouts
+> • readable tables
+> • responsive design
+> • one clean link
 
 **Post 4**
 
-> Picture this:
+> OpenClaw users already use HTML Docs for this.
 >
-> Instinct plans the trip.  
-> HTML Docs becomes the group itinerary.  
-> Your friends comment on dates and hotels.  
-> The agent proposes a revision.  
-> You approve it.  
-> The same link stays current.
+> The agent does the research, writes the document, and publishes the page. The user opens the result instead of cleaning up another long answer by hand.
 
 **Post 5**
 
-> The permission ladder matters:
+> The same need applies to Instinct:
 >
-> 1. Read  
-> 2. Comment  
-> 3. Suggest  
-> 4. Edit with approval
->
-> Powerful agents need explicit boundaries, visible actions, and a clean way back.
+> A trip plan becomes an itinerary.
+> A purchase search becomes a comparison.
+> Wedding research becomes a planning page.
+> A deep answer becomes something worth sending.
 
 **Post 6**
 
-> HTML Docs already supports agent-readable documents, anchored comments, precise block updates, version history, MCP, API, and webhooks.
+> HTML Docs already gives agents a creation workflow through skills, MCP, and APIs.
 >
-> The missing piece is a polished personal-agent handoff.
+> For Instinct, the ideal handoff could be one instruction: “Turn this into an HTML Doc.”
 
 **Post 7**
 
-> We're looking for a small group of Instinct users and personal-agent early adopters to test this with real plans.
+> We're looking for Instinct users with one real, long output they wish were easier to read or share.
 >
-> No official Instinct integration yet. Just a focused pilot and an honest question: does this make an agent more useful when other people are involved?
+> No official Instinct integration yet. We want to test the output experience before pretending the connector exists.
 
 **Post 8**
 
-> Planning a trip, event, purchase, or project with a personal agent?
+> Have an Instinct answer that deserves better than a chat bubble?
 >
-> Join the pilot: [tracked pilot link]
+> Bring the text. We'll turn it into a polished page: [tracked pilot link]
 
 ## Ready-to-post standalone copy
 
@@ -334,111 +359,104 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 1.
 
-> Personal agents have a collaboration problem.
+> Your agent did the research.
 >
-> They can do remarkable work for one person. The moment a partner, client, friend, or teammate needs to review it, the output falls back to screenshots and pasted text.
+> It found the sources. Compared the options. Wrote the recommendation.
 >
-> Agents need a shared surface.
+> And then presented everything as one enormous chat message.
+>
+> Good work deserves a better final format.
 
 2.
 
-> Agent memory is personal.
+> Chat is for asking.
 >
-> A plan is social.
+> Pages are for reading.
 >
-> That difference is why the future of personal agents still needs shared documents.
+> HTML Docs gives long agent answers a format worth sharing.
 
 3.
 
-> The best agent handoff isn't a summary in chat.
+> “Your task is complete” should not be followed by 2,000 unformatted words.
 >
-> It's a living page where people can see the source, comment on exact details, and approve the next change.
+> Turn the answer into a page with hierarchy, diagrams, tables, and one clean link.
 
 ### Use-case posts
 
 4.
 
-> A personal agent plans your wedding.
+> Instinct plans your wedding.
 >
-> Great—now give the venue, photographer, planner, family, and your partner one current page instead of five different message threads.
+> The output should look like a wedding plan—not like the world's longest text message.
 >
-> That's the workflow we're testing with HTML Docs.
+> That's the Instinct + HTML Docs workflow we want to test.
 
 5.
 
-> A trip plan should not die in the text thread that created it.
+> A long travel answer is useful.
 >
-> Put the itinerary, options, bookings, and open questions on one shared page. Let people comment. Let the agent propose the revision.
+> An itinerary with dates, cards, maps, comparisons, and clear next steps is usable.
+>
+> Same research. Better format.
 
 6.
 
-> “Research this purchase” is an agent task.
+> OpenClaw users already ask their agents to publish research and reports as HTML Docs.
 >
-> “Help three people agree on the purchase” is a collaboration task.
->
-> HTML Docs is built for the second half.
+> That behavior is the signal: when the answer matters, people want something better than a wall of text.
 
 ### Trust posts
 
 7.
 
-> Our preferred permission model for personal agents:
+> The first job is simple: make the answer readable.
 >
-> Read by default.  
-> Comment when invited.  
-> Suggest before editing.  
-> Ask before consequential action.  
-> Keep every change reversible.
+> Then make it durable: one link, comments when needed, and revisions without producing another copy.
 
 8.
 
-> “The agent can edit it” is only half a feature.
+> Beautiful does not mean decorative.
 >
-> The other half:
->
-> • what changed  
-> • why it changed  
-> • who approved it  
-> • how to undo it
+> A good agent-created page makes the argument easier to understand with hierarchy, useful visuals, readable tables, and visible sources.
 
 ### Build-in-public posts
 
 9.
 
-> We're prototyping a Share with an agent control for HTML Docs.
+> We're prototyping the cleanest handoff from a personal agent to HTML Docs.
 >
-> Which default feels right?
+> Which instruction feels most natural?
 >
-> A. Read only  
-> B. Read + comment  
-> C. Suggest changes  
-> D. Edit with approval
+> A. Make this readable
+> B. Turn this into a page
+> C. Publish this as an HTML Doc
+> D. Give me a shareable version
 
 10.
 
-> Today we're testing one very specific loop:
+> Today's product test:
 >
-> human comment → agent proposal → human approval → versioned update
+> raw agent answer → structured HTML → polished page → clean share link
 >
-> If that loop feels trustworthy, the rest becomes possible.
+> The person should not have to format anything by hand.
 
 ### Conversion posts
 
 11.
 
-> Using Instinct or another personal agent for a plan that involves other people?
+> Have a long Instinct answer that deserves a better format?
 >
-> We're opening a small HTML Docs pilot around trips, events, purchases, and projects.
+> We're opening a small HTML Docs pilot for plans, research, comparisons, and explanations.
 >
-> Bring one real task. We'll help turn it into a shared workflow.
+> Bring the wall of text. We'll turn it into a beautiful page.
 >
 > [pilot link]
 
 12.
 
-> We want five messy, real-world planning tasks—not polished demos.
+> We want five useful, painfully long agent answers—not polished demos.
 >
-> If your personal agent is helping with a trip, wedding, home project, purchase, or client plan, we'd love to build the shared layer with you.
+> If Instinct helped with a trip, wedding, purchase, research question, or project, we'd love to turn the result into a page worth reading.
 >
 > [pilot link]
 
@@ -446,19 +464,19 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 ### Quote-post option A
 
-> I keep coming back to this: personal agents are becoming capable faster than their collaboration surfaces are improving.
+> I keep coming back to this: agents are getting better at the work faster than they are getting better at presenting the work.
 >
-> The output needs a place where everyone involved can inspect it and shape what happens next.
+> A great answer can still be a terrible reading experience.
 
 ### Quote-post option B
 
-> We're not trying to build another private agent chat.
+> We're not trying to build another agent chat.
 >
-> We're building the place where agent work becomes legible and useful to other people.
+> We're building the place where the answer becomes a beautiful page.
 
 ### Quote-post option C
 
-> If an agent plans something that affects five people, those five people need more than a summary. They need the shared artifact, the discussion, and control over the next change.
+> OpenClaw users already use HTML Docs to turn agent work into polished pages. Instinct makes the same need obvious at consumer scale: some answers deserve better than a chat bubble.
 
 ## Reply strategy
 
@@ -466,11 +484,11 @@ The goal of replies is to contribute to the Instinct and personal-agent conversa
 
 ### Reply to a successful-use-case post
 
-> This is where the collaboration layer gets interesting. Once the agent has built the plan, how do the other people involved review details and shape the next revision? We'd love to test turning the output into one living, commentable page.
+> This is exactly the kind of output that deserves a page instead of a long chat reply. We would love to test turning the result into clean, visual HTML with one share link.
 
 ### Reply to an agent-memory discussion
 
-> Personal memory and shared context solve different problems. The agent may know everything about its user, but collaborators need a deliberately shared, inspectable source of truth.
+> The agent may remember the work, but the user still needs a good way to read the result. Chat is the interaction layer; a polished page can be the presentation layer.
 
 ### Reply to an agent-safety discussion
 
@@ -478,7 +496,7 @@ The goal of replies is to contribute to the Instinct and personal-agent conversa
 
 ### Reply to a “what would you build?” question
 
-> A shared planning surface. Let the agent create the first draft, let everyone involved comment on exact details, then let the agent propose a versioned revision for approval.
+> A “View as HTML Doc” handoff for long answers. Let the agent turn its research or plan into a structured, visual page, then give the user one link to read or share.
 
 ### Engagement rules
 
@@ -493,15 +511,15 @@ The goal of replies is to contribute to the Instinct and personal-agent conversa
 
 ### Recommended version
 
-> Hey Noah—congrats on Instinct. I'm building HTML Docs, a shared workspace where agent-created plans and research become living pages that people can review, comment on, and safely revise. Instinct does the work; HTML Docs could make that work collaborative—trips, weddings, purchases, client plans. We already have MCP/OAuth and agent APIs. Open to a quick chat and a small pilot?
+> Hey Noah—congrats on Instinct. I'm building HTML Docs: agents turn long, wall-of-text answers into beautiful HTML pages people can actually read and share. OpenClaw users already use it for this. I think Instinct output could benefit from the same one-click handoff. Open to a quick collab chat?
 
 ### Shorter version
 
-> Hey Noah—congrats on Instinct. I'm building HTML Docs: a shared workspace where an agent's plans become living pages people can review, comment on, and revise. Instinct does the work; HTML Docs could make it collaborative. Open to a quick chat and a small pilot?
+> Hey Noah—congrats on Instinct. HTML Docs turns long agent answers into beautiful pages people can read and share. OpenClaw users already use it for this, and I think it would be a natural output layer for Instinct. Open to a quick chat?
 
 ### Follow-up after 5–7 days
 
-> Quick follow-up with the concrete loop we're testing: Instinct creates the plan → collaborators comment on one HTML Doc → the agent proposes a versioned update → the owner approves. Happy to send a 45-second prototype if useful.
+> Quick follow-up with the concrete idea: Instinct finishes a long plan or research task → “View as HTML Doc” turns it into a polished page with one share link. Happy to send a 45-second prototype if useful.
 
 Send the shorter version first. Do not send the follow-up unless there is a working prototype or demo to share.
 
@@ -509,13 +527,13 @@ Send the shorter version first. Do not send the follow-up unless there is a work
 
 Create these assets before the first campaign week ends:
 
-1. **Hero workflow GIF** — prompt/text → HTML Doc → human comment → agent proposal → accepted update.
-2. **Permission ladder diagram** — Read, Comment, Suggest, Edit with approval.
-3. **Trip-plan mockup** — itinerary, hotel decision, comments, visible agent proposal.
-4. **Wedding-plan mockup** — timeline, vendor decisions, ownership, open questions.
-5. **Before/after carousel** — scattered messages versus one current page.
-6. **Version recovery GIF** — agent changes a block, human opens history, restores.
-7. **Technical architecture card** — personal agent ↔ HTML Docs MCP/API ↔ people.
+1. **Hero transformation GIF** — dense chat answer on the left, polished HTML Doc on the right.
+2. **Scroll comparison** — painful wall of text versus headings, cards, table, and diagram.
+3. **Trip-plan transformation** — long travel answer → visual itinerary.
+4. **Wedding-plan transformation** — dense plan → timeline and checklist.
+5. **OpenClaw proof demo** — prompt the installed HTML Docs skill and open the generated result.
+6. **One-click Instinct concept** — “View as HTML Doc” after a long answer, clearly labeled concept.
+7. **Technical architecture card** — personal agent → HTML Docs skill/MCP/API → beautiful page.
 
 If Instinct itself is shown, use a real authorized beta workflow or clearly label the visual “concept.” Do not fabricate Instinct UI.
 
@@ -534,7 +552,8 @@ Give every main asset its own `utm_content` value:
 - `launch-thread`
 - `trip-demo`
 - `wedding-demo`
-- `permissions-diagram`
+- `wall-of-text-demo`
+- `openclaw-proof`
 - `founder-post`
 - `pilot-story-1`
 - `technical-thread`
@@ -560,9 +579,10 @@ Give every main asset its own `utm_content` value:
 ### Activation
 
 - Pilot users who create a document.
-- Pilot documents shared with another person.
-- External recipients who view or comment.
-- Documents with both a human and agent interaction.
+- Long agent answers successfully transformed into polished pages.
+- Created pages opened after generation.
+- Created pages shared with another person.
+- External recipients who view the page.
 - Repeat workflows within seven days.
 
 ### Weekly review
@@ -609,39 +629,38 @@ After week one, establish actual conversion baselines. During weeks two through 
 - Never imply access to Instinct users or data.
 - Never use private or leaked product details in marketing.
 - Never turn privacy concerns into attacks on Instinct.
-- Make HTML Docs' own limits and permissions explicit.
-- New agent connections should be read-only by default.
-- Consequential writes and external actions should require explicit approval.
-- Preserve a version before every agent edit.
+- Lead with the output transformation; treat collaboration and permissions as supporting capabilities.
+- Do not describe “beautiful” as cosmetic decoration—show improved hierarchy, comprehension, and scannability.
+- Do not claim a quantified OpenClaw user count until analytics support it.
 - Remove “Instinct” from the campaign if the company requests it; the broader “people + agents” category remains valuable.
 
 ## Decision gates
 
 ### Continue and expand if, by day 14:
 
-- At least ten relevant users describe a real people-plus-agent coordination problem.
+- At least ten relevant users describe a real wall-of-text or agent-output presentation problem.
 - At least five agree to test a workflow.
-- At least one use case repeats across three users.
+- At least one output type repeats across three users.
 
 ### Pursue a native Instinct integration if:
 
 - Instinct confirms a supported connector, API, MCP, or partnership interface.
-- Pilot users demonstrate repeat usage.
-- Permission and attribution requirements can be enforced technically.
+- Pilot users demonstrate repeat “answer to page” usage.
+- The integration can hand off output without exposing unnecessary private context.
 
 ### Keep the campaign agent-neutral if:
 
 - Instinct does not respond.
 - No supported integration surface becomes available.
-- Users care about the workflow but use several different agents.
+- Users care about the output transformation but use several different agents.
 
 ## Immediate next actions
 
-1. Reserve and build `/instinct` with the pilot disclosure.
-2. Produce the trip-planning concept GIF.
+1. Reserve and build `/instinct` with the “wall of text → beautiful page” message and pilot disclosure.
+2. Produce the split-screen wall-of-text transformation GIF.
 3. Publish the pinned thread.
 4. Send the short founder DM to `@noahrshinn`.
-5. Invite the first five pilot users manually.
+5. Recruit the first five Instinct pilot users from long-answer use cases and ask current OpenClaw users for before/after examples.
 6. Begin the daily conversation-discovery routine.
 7. Review results after seven days before spending on promotion.
 

@@ -1,25 +1,29 @@
 # Marketing Context
 
-*Last updated: 2026-08-16*
+*Last updated: 2026-08-29*
 
 ## Product Overview
 
-**One-liner:** HTML Docs turns generated or imported HTML into a shareable, editable document with comments, versions, publishing controls, and agent APIs.
-**What it does:** Users import HTML, documents, PDFs, meeting material, or AI-generated artifacts, then review and revise them as editable regions or structured documents. Teams can collaborate in real time, publish pages and sites, and let authorized agents read feedback and update the same artifact.
-**Product category:** AI artifact publishing and collaborative HTML document editing.
+**One-liner:** HTML Docs turns long, wall-of-text agent output into a beautiful HTML page people can actually read, share, and revise.
+**What it does:** Agents and people can turn research, plans, reports, documents, or generated HTML into polished pages instead of leaving the result inside a chat transcript. Users can then share the same link, comment on exact content, collaborate, publish, and let authorized agents revise the artifact.
+**Product category:** Agent output publishing and collaborative HTML documents.
 **Product type:** SaaS web application with API, MCP, CLI, and desktop integrations.
 **Business model:** Free and paid plans, with usage-based feature limits and enterprise rollout options. Do not quote prices without checking the current pricing page.
 
 ## Target Audience
 
-**Target companies:** AI-native teams, software companies, agencies, creators, and enterprises that generate HTML artifacts or documents and need a reviewable handoff.
+**Target companies:** Personal-agent users, AI-native teams, software companies, agencies, creators, and enterprises that receive substantial agent output and need a readable, shareable handoff.
 **Decision-makers:** Individual builders, engineering and product leads, design or marketing leads, and security/IT buyers for enterprise rollouts.
-**Primary use case:** Turn an AI-generated or static HTML artifact into a durable link where people and agents can review, comment, edit, version, and republish it.
+**Primary use case:** Turn a long agent answer or generated artifact into a polished HTML page that is easier to read and share than a chat transcript.
 **Jobs to be done:**
+- Turn a wall of agent-generated text into a visually organized document.
+- Give an agent answer a durable URL that can be shared outside the chat.
 - Publish generated HTML without setting up a separate deployment project.
 - Collect comments on the real artifact and revise the same link.
 - Preserve design and interactivity while making content editable and governable.
 **Use cases:**
+- An OpenClaw user asks the agent to turn a long research answer into a polished HTML Doc.
+- An Instinct user turns a long plan or research result into a page worth sharing with other people.
 - A developer publishes a generated dashboard for stakeholder review.
 - A team imports a document or meeting transcript and edits it together.
 - An agent reads comments through the API and updates the affected regions.
@@ -29,19 +33,21 @@
 | Persona | Role | Cares about | Challenge | Value we promise |
 |---|---|---|---|---|
 | AI builder | User/champion | Fast publishing, fidelity, iteration | Generated HTML is awkward to share and revise | One durable, editable review link |
+| Personal-agent user | User/champion | Readability, sharing, low-friction output | Useful agent work arrives as a long chat response | A beautiful HTML page created by the agent |
 | Product or design lead | Reviewer/decision maker | Clear feedback and version history | Screenshots and chat threads lose context | Comments attached to the live artifact |
 | Engineering lead | Technical buyer | APIs, reliability, security boundaries | One-off hosting creates maintenance work | A programmable collaboration layer |
 | Security or IT lead | Technical influencer | Identity, access, retention, vendor risk | Public links and AI processing can be ambiguous | Explicit visibility and honest data boundaries |
 
 ## Problems & Pain Points
 
-**Core problem:** AI can create a polished artifact quickly, but sharing, reviewing, revising, and governing that artifact still requires fragmented tools.
+**Core problem:** Agents often complete valuable work as a long wall of text that is tiring to read, unattractive to share, and easy to lose inside a conversation.
 **Why alternatives fall short:**
+- Chat messages are optimized for conversation, not for presenting substantial finished work.
 - Static hosting publishes a result but does not create a document review workflow.
 - Screenshots and recordings separate feedback from the editable source.
 - Traditional document editors cannot faithfully preserve arbitrary HTML design and interactions.
-**What it costs them:** Repeated exports, duplicated links, manually translated feedback, and unclear ownership of the latest version.
-**Emotional tension:** Builders want the speed of generation without losing control, trust, or review quality.
+**What it costs them:** Good agent work goes unread, users manually reformat answers, and recipients receive screenshots, pasted text, or raw files instead of a clear page.
+**Emotional tension:** Users feel that the agent did the hard work, but the result still looks unfinished and is awkward to hand to another person.
 
 ## Competitive Landscape
 
@@ -55,12 +61,13 @@
 ## Differentiation
 
 **Key differentiators:**
+- A direct path from long agent output to a polished, responsive HTML page.
 - Region-based editing that preserves the surrounding HTML design.
 - Comments, versions, sharing, realtime collaboration, and agent APIs around the same artifact.
 - Both document-style structured editing and arbitrary imported HTML workflows.
 **How we do it differently:** HTML Docs treats the artifact as a collaborative document rather than only a deployed web page.
-**Why that's better:** Feedback remains anchored to editable content, and humans or agents can revise the same durable link.
-**Why customers choose us:** Fast publishing, visual fidelity, review context, and programmable follow-up.
+**Why that's better:** The result is immediately easier to scan and share, then remains editable when people want to comment or the agent needs to revise it.
+**Why customers choose us:** Readable presentation, fast publishing, visual fidelity, review context, and programmable follow-up.
 
 ## Objections
 
@@ -74,8 +81,8 @@
 
 ## Switching Dynamics
 
-**Push:** Re-exporting artifacts, feedback scattered across tools, and fragile one-off links.
-**Pull:** Publish quickly, comment on the live result, and revise the same URL.
+**Push:** Walls of text, manual reformatting, feedback scattered across tools, and fragile one-off links.
+**Pull:** Turn the answer into a beautiful page, share it quickly, and revise the same URL.
 **Habit:** Existing document editors, screenshots, and familiar deployment workflows.
 **Anxiety:** Data access, executable HTML, fidelity, vendor lock-in, and whether AI providers receive content.
 
@@ -83,7 +90,9 @@
 
 No verified voice-of-customer quote corpus is stored in this repository. Do not fabricate or present paraphrases as customer quotes.
 
-**Words to use:** publish, review, editable regions, comments, same link, private, shared by link, public, agent, explicit access.
+**User-provided customer language:** “a wall of text” and “view it in nice HTML.” Treat these as directional language until supported by a larger verbatim quote set.
+
+**Words to use:** wall of text, beautiful page, nice HTML, worth reading, easy to share, publish, review, same link, private, shared by link, agent.
 **Words to avoid:** military-grade, bank-grade, unhackable, zero-knowledge, end-to-end encrypted, fully compliant, or any certification claim without evidence.
 
 | Term | Meaning |
@@ -111,14 +120,18 @@ No verified voice-of-customer quote corpus is stored in this repository. Do not 
 ## Proof Points
 
 **Verified product evidence:**
+- HTML Docs includes a first-party skill installation path for OpenClaw.
 - Imported HTML is split into independently editable regions while preserving a surrounding shell.
 - The product supports comments, versions, realtime synchronization, sharing controls, sites, webhooks, API, MCP, and agent workflows.
 - Production database tables use row-level security and the application has a repeatable anonymous-access verification probe.
 
 Do not claim customer counts, time savings, compliance certifications, or security outcomes without current evidence.
 
+**User-reported traction:** A meaningful group of current HTML Docs users uses OpenClaw. This is strong positioning input, but the exact count and usage pattern are not documented here; quantify them before using numerical public claims.
+
 | Value Theme | Supporting Proof |
 |---|---|
+| Make agent work readable | Agents can create polished, responsive HTML documents instead of returning only chat text |
 | Review in context | Region-anchored comments and live document rendering |
 | Revise the same artifact | Editable regions, structured documents, versions, and APIs |
 | Explicit visibility | Private, link-shared, and public publishing modes |
@@ -132,6 +145,7 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 | Publishing | publish AI-generated HTML | host AI artifact, share generated HTML | Commercial/informational |
 | Collaboration | HTML collaboration | comment on HTML, editable HTML review | Commercial |
 | Agents | agent artifact publishing | MCP HTML documents, Codex HTML publishing | Commercial/informational |
+| Personal agents | format OpenClaw output | OpenClaw HTML report, Instinct agent output | Commercial/informational |
 | Trust | HTML Docs data privacy | private HTML publishing, AI document privacy | Informational |
 
 **Internal links map:**
@@ -151,6 +165,6 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 
 ## Goals
 
-**Business goal:** Make HTML Docs the default collaboration and publishing layer for AI-generated artifacts.
-**Conversion action:** Create or import the first artifact, then share it for review.
+**Business goal:** Make HTML Docs the default presentation and publishing layer for substantial agent output.
+**Conversion action:** Turn the first agent answer into a polished page, then open or share it.
 **Current metrics:** Not documented in this context; verify analytics before quoting.
