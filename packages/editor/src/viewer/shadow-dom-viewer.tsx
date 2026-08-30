@@ -30,6 +30,7 @@ import {
   type RegionSaveStatus,
 } from '../runtime/region-save-queue'
 import { stripEditorHighlights } from '../runtime/highlight-sanitize'
+import { serializeCheckboxChange } from '../runtime/checkbox-state'
 
 export interface RegionInputActivity {
   regionKey: string
@@ -1613,9 +1614,33 @@ export function ShadowDomViewer({
         scheduleSave(regionKey, content)
       })
 
+      // Native checkbox state lives in the `checked` DOM property. It does
+      // not update the checked attribute that innerHTML serializes, so an
+      // imported checklist used to look correct until the next reload and
+      // then revert. Delegate from the region so checkboxes introduced by a
+      // paste or a remote patch are covered without individual listeners.
+      if (!readOnly) {
+        element.addEventListener('change', (evt: Event) => {
+          const content = serializeCheckboxChange(element, evt.target)
+          if (content === null) return
+          recentlyEditedRef.current[regionKey] = Date.now()
+          void saveRegion(regionKey, content)
+        })
+      }
+
       // Handle input - schedule debounced save
       element.addEventListener('input', (evt: Event) => {
         if (isHtmlBlock) return
+        // Checkboxes emit input before change, while their checked attribute
+        // still contains the old serialized value. The change listener above
+        // mirrors the property and performs the one authoritative save.
+        const inputTarget = evt.target as HTMLInputElement | null
+        if (
+          inputTarget?.tagName === 'INPUT' &&
+          inputTarget.type === 'checkbox'
+        ) {
+          return
+        }
         // Defer all save work to compositionend while an IME is active —
         // the intermediate insertCompositionText events carry partial
         // text and saving them mangles the composition.
@@ -1748,32 +1773,6 @@ export function ShadowDomViewer({
       element.addEventListener('dragstart', (e) => {
         e.preventDefault()
       })
-
-      // Todo checkbox click — toggle checked attribute (NOT just the
-      // property) so the state survives shell rebuilds, which serialize
-      // innerHTML and only see attributes. Then save the row so reloads
-      // restore the state.
-      if (element.tagName === 'DIV' && element.classList.contains('todo')) {
-        const checkbox = element.querySelector(
-          'input[type="checkbox"]',
-        ) as HTMLInputElement | null
-        if (checkbox) {
-          checkbox.addEventListener('click', (e) => {
-            e.stopPropagation()
-            // Browser already toggled .checked property by the time
-            // this fires. Mirror to the attribute for serialization.
-            if (checkbox.checked) {
-              checkbox.setAttribute('checked', '')
-            } else {
-              checkbox.removeAttribute('checked')
-            }
-            // Persist via the standard save path. Use saveRegion
-            // (immediate) so the click feels confirmed; the keystroke
-            // debounce isn't right for a discrete state change.
-            void saveRegion(regionKey, element.innerHTML)
-          })
-        }
-      }
 
       // Handle right-click context menu
       element.addEventListener('contextmenu', (e: MouseEvent) => {
