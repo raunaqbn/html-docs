@@ -39,6 +39,7 @@ import {
   Database,
   FolderOpen,
   Search,
+  Mic,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -72,6 +73,8 @@ import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 import { precompileHtml } from '@/lib/actions/precompile'
 import { usePromptHistory } from '@/hooks/use-prompt-history'
 import type { WorkspaceSearchStatus } from '@/lib/workspace-types'
+import { DocsmithCharacter } from '@/components/docsmith/docsmith-character'
+import { DocsmithLibraryVoiceMode } from '@/components/docsmith/docsmith-library-voice-mode'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -135,8 +138,10 @@ function createToolIds(messages: UIMessage[]): string[] {
 
 export function DocsmithChatPage({
   knowledgeStatus = null,
+  isAuthenticated = false,
 }: {
   knowledgeStatus?: WorkspaceSearchStatus | null
+  isAuthenticated?: boolean
 }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -170,10 +175,20 @@ export function DocsmithChatPage({
   const [artifactOpen, setArtifactOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [creatingBlank, setCreatingBlank] = useState(false)
+  const [voiceModeOpen, setVoiceModeOpen] = useState(false)
+  const [voiceStartRequest, setVoiceStartRequest] = useState(0)
 
   // Document preview state (split pane)
-  const [previewDoc, setPreviewDoc] = useState<{ title: string; html: string } | null>(null)
-  const [mobilePreviewDoc, setMobilePreviewDoc] = useState<{ title: string; html: string } | null>(null)
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string
+    html: string
+    documentId?: string
+  } | null>(null)
+  const [mobilePreviewDoc, setMobilePreviewDoc] = useState<{
+    title: string
+    html: string
+    documentId?: string
+  } | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const promptHistory = usePromptHistory({ scope: 'chat-page', textareaRef, setInput })
@@ -286,6 +301,11 @@ export function DocsmithChatPage({
       return
     }
     setPreviewDoc(document)
+  }, [])
+
+  const openVoiceMode = useCallback((startImmediately = false) => {
+    setVoiceModeOpen(true)
+    if (startImmediately) setVoiceStartRequest((request) => request + 1)
   }, [])
 
   // Auto-scroll on new messages
@@ -498,6 +518,31 @@ export function DocsmithChatPage({
     }
   }, [creatingBlank, router])
 
+  const handleVoiceCreate = useCallback(
+    async ({ title, html }: CreateDocumentInput) => {
+      let normalizedHtml = html
+      if (!/<html[\s>]/i.test(normalizedHtml) && !/<!doctype/i.test(normalizedHtml)) {
+        normalizedHtml = `<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>${title || 'Untitled'}</title></head>
+<body>${normalizedHtml}</body>
+</html>`
+      }
+
+      const doc = await importDocument(normalizedHtml, title, 'upload')
+      localStorage.setItem('pendingClaimDocId', doc.id)
+      const voicePreview = { title, html: normalizedHtml, documentId: doc.id }
+      if (window.innerWidth < 1024) {
+        setMobilePreviewDoc(voicePreview)
+      } else {
+        setPreviewDoc(voicePreview)
+      }
+      toast.success('Document created. It is ready to preview or open.')
+      return { documentId: doc.id, url: `/documents/${doc.id}` }
+    },
+    [],
+  )
+
   // ── Auto-resize textarea ─────────────────────────────────────────
 
   const adjustTextarea = useCallback(() => {
@@ -637,7 +682,7 @@ export function DocsmithChatPage({
             disabled={sessionLoading}
             rows={1}
             className={cn(
-              'w-full resize-none text-sm rounded-xl px-4 py-3 pr-20 focus:outline-none transition-all',
+              'w-full resize-none text-sm rounded-xl px-4 py-3 pr-28 focus:outline-none transition-all',
               hasMessages
                 ? 'border border-border focus:ring-2 focus:ring-citron-signal/20 focus:border-accent'
                 : 'border-2 border-border bg-card shadow-md focus:ring-2 focus:ring-citron-signal/30 focus:border-accent focus:shadow-lg',
@@ -648,6 +693,15 @@ export function DocsmithChatPage({
             'absolute right-2 flex items-center gap-1',
             hasMessages ? 'bottom-2' : 'bottom-2.5',
           )}>
+            <button
+              type="button"
+              onClick={() => openVoiceMode(true)}
+              className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal dark:hover:bg-blue-950/50 dark:hover:text-blue-300"
+              title="Talk to Docsmith"
+              aria-label="Talk to Docsmith"
+            >
+              <Mic className="size-3.5" />
+            </button>
             <AttachmentMenu
               onImageFiles={(files) => addImageFiles(files)}
               onFiles={(files) => setPendingFiles(prev => [...prev, ...Array.from(files)])}
@@ -770,13 +824,26 @@ export function DocsmithChatPage({
       <div className="flex-1 flex items-center justify-center px-4 pb-12 sm:px-6">
         <div className="w-full max-w-2xl">
           <div className="mb-7 flex flex-col items-center text-center">
-            <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <Sparkles className="size-5" />
+            <div className="relative -mb-1 h-28 w-28">
+              <DocsmithCharacter
+                status={isStreaming ? 'thinking' : 'idle'}
+                audioLevel={0}
+                className="h-28 w-28"
+                title={isStreaming ? 'Docsmith is thinking' : 'Docsmith is ready'}
+              />
             </div>
-            <h1 className="font-serif text-3xl">Docsmith</h1>
+            <h1 className="font-serif text-3xl font-semibold tracking-[-0.02em]">Docsmith</h1>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Ask across your library or create a polished document.
+              Ask across your library, create a polished document, or talk it through out loud.
             </p>
+            <button
+              type="button"
+              onClick={() => openVoiceMode(true)}
+              className="mt-4 inline-flex h-9 items-center gap-2 rounded-full bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+            >
+              <Mic className="size-3.5" />
+              Talk to Docsmith
+            </button>
           </div>
           {composerJsx}
         </div>
@@ -903,6 +970,15 @@ export function DocsmithChatPage({
                   {activeSessionTitle || 'New conversation'}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => openVoiceMode(true)}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
+                title="Talk to Docsmith"
+              >
+                <Mic className="size-3.5" />
+                <span className="hidden sm:inline">Voice</span>
+              </button>
             </header>
 
             {/* Chat content */}
@@ -916,6 +992,11 @@ export function DocsmithChatPage({
                 title={previewDoc.title}
                 html={previewDoc.html}
                 onClose={() => setPreviewDoc(null)}
+                onOpenDocument={
+                  previewDoc.documentId
+                    ? () => router.push(`/documents/${previewDoc.documentId}`)
+                    : undefined
+                }
               />
             </div>
           )}
@@ -950,12 +1031,27 @@ export function DocsmithChatPage({
               title={mobilePreviewDoc.title}
               html={mobilePreviewDoc.html}
               onClose={() => setMobilePreviewDoc(null)}
+              onOpenDocument={
+                mobilePreviewDoc.documentId
+                  ? () => router.push(`/documents/${mobilePreviewDoc.documentId}`)
+                  : undefined
+              }
             />
           )}
         </SheetContent>
       </Sheet>
 
       {dialogs}
+
+      <DocsmithLibraryVoiceMode
+        open={voiceModeOpen}
+        onOpenChange={setVoiceModeOpen}
+        startRequest={voiceStartRequest}
+        isAuthenticated={isAuthenticated}
+        indexedDocumentCount={knowledgeStatus?.indexedDocumentCount ?? 0}
+        contextSources={attachedSources}
+        onCreateDocument={handleVoiceCreate}
+      />
     </div>
   )
 }

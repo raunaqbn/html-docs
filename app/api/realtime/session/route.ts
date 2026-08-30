@@ -12,6 +12,7 @@ const REALTIME_MODEL = 'gpt-realtime-2.1'
 
 type SessionRequest = {
   documentId?: string
+  scope?: 'document' | 'library'
 }
 
 /**
@@ -27,8 +28,9 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Invalid JSON body.' }, { status: 400 })
   }
 
-  const documentId = body.documentId?.trim()
-  if (!documentId) {
+  const scope = body.scope === 'library' ? 'library' : 'document'
+  const documentId = body.documentId?.trim() || null
+  if (scope === 'document' && !documentId) {
     return Response.json({ error: 'A document is required.' }, { status: 400 })
   }
 
@@ -52,16 +54,19 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient()
-  const access = await resolveDocumentRealtimeAccess(admin, documentId, {
-    userId: user.id,
-    email: user.email,
-    isSystemAdmin: isAdmin(user),
-    ssoProviderId: ssoProviderId(user),
-  })
-  if (!access.exists) {
+  const access =
+    scope === 'library'
+      ? { canEdit: false, editorEngine: 'regions' as const }
+      : await resolveDocumentRealtimeAccess(admin, documentId!, {
+          userId: user.id,
+          email: user.email,
+          isSystemAdmin: isAdmin(user),
+          ssoProviderId: ssoProviderId(user),
+        })
+  if ('exists' in access && !access.exists) {
     return Response.json({ error: 'Document not found.' }, { status: 404 })
   }
-  if (!access.canView) {
+  if ('canView' in access && !access.canView) {
     return Response.json(
       { error: 'You do not have access to this document.' },
       { status: 403 },
@@ -74,7 +79,7 @@ export async function POST(request: Request) {
     admin,
     user.id,
     'chat',
-    documentId,
+    documentId ?? undefined,
   )
   if (!gate.ok) {
     return Response.json(
@@ -152,6 +157,7 @@ export async function POST(request: Request) {
       model: REALTIME_MODEL,
       canEdit: access.canEdit,
       editorEngine: access.editorEngine,
+      scope,
     },
     {
       headers: {

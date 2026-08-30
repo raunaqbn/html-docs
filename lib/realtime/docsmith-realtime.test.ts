@@ -3,6 +3,8 @@ import test from 'node:test'
 import {
   buildDocsmithVoiceResponse,
   buildDocsmithInstructions,
+  buildDocsmithLibraryInstructions,
+  buildDocsmithLibraryTools,
   buildDocsmithTools,
   classifyDocsmithVoiceIntent,
   DocsmithRealtimeSession,
@@ -90,6 +92,21 @@ test('structured voice mode exposes exact range marks and clean hierarchy guidan
   })
   assert.match(instructions, /node-relative character offsets/)
   assert.match(instructions, /consistent section-heading levels/)
+})
+
+test('library voice mode searches and creates with the same Docsmith identity', () => {
+  const tools = buildDocsmithLibraryTools()
+  assert.deepEqual(
+    tools.map((tool) => tool.name),
+    ['search_my_documents', 'create_document'],
+  )
+  assert.match(JSON.stringify(tools), /indexed HTML Docs library/)
+  assert.match(JSON.stringify(tools), /semantic HTML/)
+
+  const instructions = buildDocsmithLibraryInstructions()
+  assert.match(instructions, /same embodied paperclip writing partner/)
+  assert.match(instructions, /call search_my_documents before answering/)
+  assert.match(instructions, /Voice is another way to work with the same Docsmith/)
 })
 
 test('classifies explicit voice edits without turning brainstorm questions into mutations', () => {

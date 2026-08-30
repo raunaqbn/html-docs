@@ -16,7 +16,10 @@ export default async function ChatPage() {
 
   return (
     <Suspense>
-      <DocsmithChatPage knowledgeStatus={knowledgeStatus} />
+      <DocsmithChatPage
+        knowledgeStatus={knowledgeStatus}
+        isAuthenticated={Boolean(user)}
+      />
     </Suspense>
   )
 }

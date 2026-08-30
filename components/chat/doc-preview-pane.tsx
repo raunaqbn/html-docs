@@ -1,6 +1,6 @@
 'use client'
 
-import { X } from 'lucide-react'
+import { ArrowUpRight, X } from 'lucide-react'
 import { useRef, useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { precompileHtml } from '@/lib/actions/precompile'
@@ -9,6 +9,7 @@ interface DocPreviewPaneProps {
   title: string
   html: string
   onClose: () => void
+  onOpenDocument?: () => void
 }
 
 /**
@@ -20,7 +21,12 @@ interface DocPreviewPaneProps {
  * <style>) before rendering so there's no FOUC from the CDN script
  * loading asynchronously.
  */
-export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
+export function DocPreviewPane({
+  title,
+  html,
+  onClose,
+  onOpenDocument,
+}: DocPreviewPaneProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [compiledHtml, setCompiledHtml] = useState<string | null>(null)
   const [isCompiling, setIsCompiling] = useState(true)
@@ -28,7 +34,9 @@ export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
   // Precompile Tailwind classes server-side whenever the HTML changes
   useEffect(() => {
     let cancelled = false
-    setIsCompiling(true)
+    queueMicrotask(() => {
+      if (!cancelled) setIsCompiling(true)
+    })
 
     precompileHtml(html).then((result) => {
       if (!cancelled) {
@@ -88,13 +96,26 @@ export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
       {/* Header */}
       <div className="shrink-0 flex items-center justify-between px-4 py-2.5 border-b bg-muted/30" style={{ borderColor: 'var(--border)' }}>
         <span className="text-sm font-medium truncate pr-4">{title}</span>
-        <button
-          onClick={onClose}
-          className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer shrink-0"
-          title="Close preview"
-        >
-          <X className="size-4 text-muted-foreground" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {onOpenDocument && (
+            <button
+              type="button"
+              onClick={onOpenDocument}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-xs font-medium text-background transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+            >
+              Open document
+              <ArrowUpRight className="size-3.5" />
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+            title="Close preview"
+            aria-label="Close preview"
+          >
+            <X className="size-4 text-muted-foreground" />
+          </button>
+        </div>
       </div>
 
       {/* Document content */}
