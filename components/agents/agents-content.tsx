@@ -185,6 +185,7 @@ export function AgentsContent() {
               height={720}
               unoptimized
               priority
+              loading="eager"
               alt="A narrated HTML Docs lesson generated from a codebase"
               className="aspect-video w-full object-cover"
             />
