@@ -31,6 +31,7 @@ export default async function WorkspacePage({
         role={data.role}
         documents={data.documents}
         members={data.members}
+        currentUserId={user.id}
       />
     </main>
   )

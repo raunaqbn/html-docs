@@ -9,7 +9,7 @@ import {
   Search,
   Pencil,
   FolderInput,
-  FolderMinus,
+  LogOut,
   List,
   LayoutGrid,
   ArrowUpDown,
@@ -67,6 +67,12 @@ type DocumentSort =
 // remounted card can reuse it without waiting for another visibility pass.
 const requestedPreviewKeys = new Set<string>()
 
+interface WorkspaceDocumentContext {
+  scope: 'shared' | 'mine'
+  currentUserId: string
+  memberLabels: Record<string, string>
+}
+
 interface DocumentsListProps {
   initialDocuments: Document[]
   /** Show a "Move to folder" action per row (dashboard/folder views). */
@@ -78,9 +84,18 @@ interface DocumentsListProps {
   eyebrow?: string
   /** When set, each row gets a "Remove from workspace" action. */
   workspaceId?: string
+  /** Workspace-only ownership filter and access provenance. */
+  workspaceContext?: WorkspaceDocumentContext
 }
 
-export function DocumentsList({ initialDocuments, enableMove = false, sharedMode = false, eyebrow, workspaceId }: DocumentsListProps) {
+export function DocumentsList({
+  initialDocuments,
+  enableMove = false,
+  sharedMode = false,
+  eyebrow,
+  workspaceId,
+  workspaceContext,
+}: DocumentsListProps) {
   const router = useRouter()
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
@@ -96,7 +111,7 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
   const activeSearchQuery = library?.searchQuery ?? searchQuery
   const isDocumentsOpen = activeSearchQuery.trim() ? true : documentsOpen
 
-  const filteredDocuments = useMemo(() => {
+  const searchedDocuments = useMemo(() => {
     const q = activeSearchQuery.trim().toLowerCase()
     const matches = documents.filter((doc) => {
       if (q && !doc.title.toLowerCase().includes(q)) return false
@@ -118,6 +133,25 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
       return sort === 'updated-asc' ? -comparison : comparison
     })
   }, [activeSearchQuery, documents, sort])
+
+  const filteredDocuments = useMemo(
+    () =>
+      workspaceContext?.scope === 'mine'
+        ? searchedDocuments.filter(
+            (document) => document.owner_id === workspaceContext.currentUserId,
+          )
+        : searchedDocuments,
+    [searchedDocuments, workspaceContext],
+  )
+
+  // Keep every workspace card mounted while switching between Shared drive and
+  // My documents. Loaded iframe previews therefore remain warm in memory.
+  const renderedDocuments = workspaceContext ? searchedDocuments : filteredDocuments
+  const hasNoScopedDocuments =
+    workspaceContext?.scope === 'mine' &&
+    !activeSearchQuery.trim() &&
+    filteredDocuments.length === 0
+  const isSourceEmpty = documents.length === 0 || hasNoScopedDocuments
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -205,7 +239,9 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
                 {activeSearchQuery.trim()
                   ? `${filteredDocuments.length}/${documents.length}`
-                  : documents.length}
+                  : workspaceContext?.scope === 'mine'
+                    ? filteredDocuments.length
+                    : documents.length}
               </span>
             </button>
           </CollapsibleTrigger>
@@ -287,53 +323,112 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
                 <FileText className="size-7 text-muted-foreground" />
               </div>
               <h3 className="mb-2 text-lg font-medium">
-                {documents.length === 0
-                  ? (sharedMode ? 'Nothing shared with you yet' : 'No documents yet')
+                {isSourceEmpty
+                  ? workspaceContext?.scope === 'mine'
+                    ? 'No documents created by you'
+                    : workspaceContext
+                      ? 'The shared drive is empty'
+                      : (sharedMode ? 'Nothing shared with you yet' : 'No documents yet')
                   : 'No documents found'}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {documents.length === 0
-                  ? (sharedMode
+                {isSourceEmpty
+                  ? workspaceContext?.scope === 'mine'
+                    ? 'Create or import a document here and it will appear in both views.'
+                    : workspaceContext
+                      ? 'Create or import the first document for this workspace.'
+                      : (sharedMode
                       ? 'Documents that teammates share with you will show up here.'
                       : 'Use the buttons above to create or import a document.')
                   : `No document titles match “${activeSearchQuery.trim()}”.`}
               </p>
             </div>
-          ) : viewMode === 'list' ? (
+          ) : null}
+
+          {filteredDocuments.length > 0 ||
+          (workspaceContext && renderedDocuments.length > 0) ? (
+            viewMode === 'list' ? (
             <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-card divide-y divide-border">
-              {filteredDocuments.map((doc) => (
+              {renderedDocuments.map((doc) => (
                 <DocumentRow
                   key={doc.id}
                   doc={doc}
                   isDeleting={deletingId === doc.id}
-                  onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
-                  onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
+                  onRename={
+                    sharedMode ||
+                    (workspaceContext &&
+                      doc.owner_id !== workspaceContext.currentUserId)
+                      ? undefined
+                      : (next) => handleRename(doc, next)
+                  }
+                  onDelete={
+                    sharedMode ||
+                    (workspaceContext &&
+                      doc.owner_id !== workspaceContext.currentUserId)
+                      ? undefined
+                      : () =>
+                          setDeleteTarget({ id: doc.id, title: doc.title })
+                  }
                   onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
                   onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
-                  onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
+                  onRemoveFromWorkspace={
+                    workspaceId &&
+                    doc.owner_id === workspaceContext?.currentUserId
+                      ? () => handleRemoveFromWorkspace(doc)
+                      : undefined
+                  }
                   isRemoving={removingId === doc.id || removingWsId === doc.id}
                   href={sharedMode ? shareHref(doc) : undefined}
+                  workspaceContext={workspaceContext}
+                  isHidden={
+                    workspaceContext?.scope === 'mine' &&
+                    doc.owner_id !== workspaceContext.currentUserId
+                  }
                 />
               ))}
             </div>
-          ) : (
+            ) : (
             <div className="grid max-h-[60vh] grid-cols-1 gap-3 overflow-y-auto min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-              {filteredDocuments.map((doc) => (
+              {renderedDocuments.map((doc) => (
                 <DocumentTile
                   key={doc.id}
                   doc={doc}
                   isDeleting={deletingId === doc.id}
-                  onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
-                  onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
+                  onRename={
+                    sharedMode ||
+                    (workspaceContext &&
+                      doc.owner_id !== workspaceContext.currentUserId)
+                      ? undefined
+                      : (next) => handleRename(doc, next)
+                  }
+                  onDelete={
+                    sharedMode ||
+                    (workspaceContext &&
+                      doc.owner_id !== workspaceContext.currentUserId)
+                      ? undefined
+                      : () =>
+                          setDeleteTarget({ id: doc.id, title: doc.title })
+                  }
                   onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
                   onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
-                  onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
+                  onRemoveFromWorkspace={
+                    workspaceId &&
+                    doc.owner_id === workspaceContext?.currentUserId
+                      ? () => handleRemoveFromWorkspace(doc)
+                      : undefined
+                  }
                   isRemoving={removingId === doc.id || removingWsId === doc.id}
                   href={sharedMode ? shareHref(doc) : undefined}
+                  workspaceContext={workspaceContext}
+                  isHidden={
+                    workspaceContext?.scope === 'mine' &&
+                    doc.owner_id !== workspaceContext.currentUserId
+                  }
                 />
               ))}
             </div>
-          )}
+            )
+          ) : null}
         </CollapsibleContent>
       </Collapsible>
 
@@ -452,6 +547,8 @@ interface DocumentRowProps {
   isRemoving?: boolean
   /** Override the default /documents/<id> href. */
   href?: string
+  workspaceContext?: WorkspaceDocumentContext
+  isHidden?: boolean
 }
 
 function DocumentRow({
@@ -464,15 +561,23 @@ function DocumentRow({
   onRemoveFromWorkspace,
   isRemoving,
   href,
+  workspaceContext,
+  isHidden,
 }: DocumentRowProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
   const [editing, setEditing] = useState(false)
   const colors = iconColors(doc)
+  const workspaceMeta = workspaceDocumentMeta(doc, workspaceContext)
 
   return (
     <div
       className="relative flex items-center justify-between px-3 py-2 sm:px-4 sm:py-2.5 hover:bg-muted/30 transition-colors group"
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '52px' }}
+      aria-hidden={isHidden || undefined}
+      style={{
+        display: isHidden ? 'none' : undefined,
+        contentVisibility: 'auto',
+        containIntrinsicSize: '52px',
+      }}
     >
       {/* Full-row anchor behind inline controls. Hidden during rename. */}
       {!editing && (
@@ -527,6 +632,16 @@ function DocumentRow({
           <span className="text-xs text-muted-foreground flex-shrink-0 pointer-events-none hidden sm:inline">
             {formatDate(doc.updated_at)}
           </span>
+          {workspaceMeta ? (
+            <>
+              <span className="hidden shrink-0 text-xs text-muted-foreground lg:inline">
+                ·
+              </span>
+              <span className="hidden min-w-0 truncate text-xs text-muted-foreground lg:inline">
+                Created by {workspaceMeta.owner} · {workspaceMeta.access}
+              </span>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -594,9 +709,10 @@ function DocumentRow({
             }}
             disabled={isRemoving}
             className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
-            title="Remove from workspace"
+            title="Move to personal documents"
+            aria-label="Move to personal documents"
           >
-            <FolderMinus className="size-3.5" />
+            <LogOut className="size-3.5" />
           </button>
         )}
       </div>
@@ -618,6 +734,8 @@ interface DocumentTileProps {
   onRemoveFromWorkspace?: () => void
   isRemoving?: boolean
   href?: string
+  workspaceContext?: WorkspaceDocumentContext
+  isHidden?: boolean
 }
 
 function DocumentTile({
@@ -630,6 +748,8 @@ function DocumentTile({
   onRemoveFromWorkspace,
   isRemoving,
   href,
+  workspaceContext,
+  isHidden,
 }: DocumentTileProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
   const previewRef = useRef<HTMLDivElement>(null)
@@ -641,6 +761,7 @@ function DocumentTile({
   )
   const [previewLoaded, setPreviewLoaded] = useState(false)
   const colors = iconColors(doc)
+  const workspaceMeta = workspaceDocumentMeta(doc, workspaceContext)
 
   useEffect(() => {
     if (hasNativePreview || previewRequested) return
@@ -673,7 +794,12 @@ function DocumentTile({
   return (
     <div
       className="relative rounded-xl border border-border bg-card overflow-hidden group hover:shadow-md hover:border-border/80 transition-all"
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}
+      aria-hidden={isHidden || undefined}
+      style={{
+        display: isHidden ? 'none' : undefined,
+        contentVisibility: 'auto',
+        containIntrinsicSize: '260px',
+      }}
     >
       {/* Full-card anchor behind everything. Hidden during rename. */}
       {!editing && (
@@ -751,9 +877,10 @@ function DocumentTile({
             }}
             disabled={isRemoving}
             className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
-            title="Remove from workspace"
+            title="Move to personal documents"
+            aria-label="Move to personal documents"
           >
-            <FolderMinus className="size-3.5" />
+            <LogOut className="size-3.5" />
           </button>
         )}
       </div>
@@ -840,12 +967,42 @@ function DocumentTile({
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5 pointer-events-none">
-              {formatDate(doc.updated_at)}
-            </p>
+            {workspaceMeta ? (
+              <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                <p className="truncate">Created by {workspaceMeta.owner}</p>
+                <p className="truncate">
+                  {workspaceMeta.access} · {formatDate(doc.updated_at)}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground mt-0.5 pointer-events-none">
+                {formatDate(doc.updated_at)}
+              </p>
+            )}
           </div>
         </div>
       </div>
     </div>
   )
+}
+
+function workspaceDocumentMeta(
+  doc: Document,
+  context?: WorkspaceDocumentContext,
+): { owner: string; access: string } | null {
+  if (!context) return null
+
+  const owner =
+    doc.owner_id === context.currentUserId
+      ? 'You'
+      : (doc.owner_id && context.memberLabels[doc.owner_id]) ||
+        (doc.owner_id ? 'Workspace member' : 'Workspace')
+  const access =
+    doc.visibility === 'public'
+      ? `Workspace + public link`
+      : doc.visibility === 'unlisted'
+        ? `Workspace + link access`
+        : `Workspace members`
+
+  return { owner, access }
 }
