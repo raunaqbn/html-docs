@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Lock, Send, Check, LogIn, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { requestDocumentAccess } from '@/lib/actions/access-requests'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 interface RequestAccessPageProps {
   documentId: string
@@ -51,16 +52,7 @@ export function RequestAccessPage({
       {/* Header */}
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-3xl px-6 py-4 flex items-center gap-2">
-          <Link
-            href="/"
-            className="flex items-center gap-2 text-foreground hover:opacity-80 transition-opacity"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
-              <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
-            </svg>
-            <span className="font-semibold text-sm">HTML Docs</span>
-          </Link>
+          <HtmlDocsLogo href="/" size="sm" />
         </div>
       </header>
 

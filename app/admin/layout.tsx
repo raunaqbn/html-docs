@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { AdminTabs } from '@/components/admin/admin-tabs'
 import { isAdmin } from '@/lib/auth/admin'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export const metadata = {
   robots: { index: false, follow: false },
@@ -30,10 +29,7 @@ export default async function AdminLayout({
       {/* Header */}
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
-          </Link>
+          <HtmlDocsLogo href="/" size="sm" />
           <div className="flex items-center gap-3">
             <span className="hidden sm:block text-sm text-muted-foreground">
               {user?.email}

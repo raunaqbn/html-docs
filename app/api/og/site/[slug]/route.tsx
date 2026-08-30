@@ -140,23 +140,22 @@ function fallbackCard(title: string, bodyText: string) {
             paddingBottom: 8,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: 38, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>&lt;</span>
-            <span
-              style={{
-                fontSize: 28,
-                fontWeight: 700,
-                color: INK,
-                letterSpacing: -0.5,
-                borderBottom: '3px solid #ca8a04',
-                paddingBottom: 2,
-                paddingLeft: 4,
-                paddingRight: 4,
-              }}
-            >
-              HTML Docs
-            </span>
-            <span style={{ fontSize: 38, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>/&gt;</span>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '12px 16px',
+              borderRadius: 10,
+              backgroundColor: '#232320',
+              color: '#e8e8e2',
+              fontFamily: 'monospace',
+              fontSize: 24,
+              fontWeight: 700,
+            }}
+          >
+            <span style={{ color: CITRON, fontWeight: 400 }}>$</span>
+            <span>html-docs</span>
           </div>
           <div style={{ display: 'flex', fontSize: 16, color: INK_FAINT, lineHeight: 1.4 }}>
             Beautiful documents with the richness of HTML

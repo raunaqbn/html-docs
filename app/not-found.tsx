@@ -1,15 +1,12 @@
 import Link from 'next/link'
-import { FileText } from 'lucide-react'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export default function NotFound() {
   return (
     <main className="min-h-screen bg-background flex flex-col">
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
-          </Link>
+          <HtmlDocsLogo href="/" size="sm" />
         </div>
       </header>
 

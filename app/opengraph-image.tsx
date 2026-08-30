@@ -17,19 +17,24 @@ export default function OpenGraphImage() {
           background: '#11130f',
           color: '#fafaf7',
           padding: '72px 80px',
-          fontFamily: 'Arial, sans-serif',
+          fontFamily: 'Inter, Arial, sans-serif',
         }}
       >
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
-            fontSize: 30,
+            alignSelf: 'flex-start',
+            gap: 10,
+            padding: '12px 16px',
+            borderRadius: 10,
+            background: '#232320',
+            fontFamily: 'monospace',
+            fontSize: 24,
             fontWeight: 700,
           }}
         >
-          <span style={{ color: '#d8ff45', fontFamily: 'monospace' }}>$</span>
+          <span style={{ color: '#f0dc55', fontWeight: 400 }}>$</span>
           <span>html-docs</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>

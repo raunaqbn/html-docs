@@ -1,10 +1,9 @@
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
-import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { UserMenu } from '@/components/user-menu'
 import { IntegrationsManager } from '@/components/settings/integrations-manager'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export const metadata = {
   title: 'Integrations',
@@ -29,7 +28,7 @@ export default async function IntegrationsPage() {
     <main className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-8 sm:py-4">
-          <Link href="/documents" className="flex items-center gap-2"><FileText className="size-5 text-accent" /><span className="font-semibold">HTML Docs</span></Link>
+          <HtmlDocsLogo href="/documents" size="sm" />
           <UserMenu />
         </div>
       </header>

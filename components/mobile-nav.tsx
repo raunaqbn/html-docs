@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/sheet'
 import { useAuth } from '@/lib/auth-context'
 import { listChatSessions, type ChatSession } from '@/lib/actions/chat-sessions'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 const NAV_ITEMS = [
   { href: '/documents', label: 'My documents', icon: FolderOpen },
@@ -37,12 +38,29 @@ export function MobileNav() {
 
   // Load recent chats when the sheet opens and user is authenticated
   useEffect(() => {
-    if (open && user) {
+    let cancelled = false
+
+    async function loadRecentChats() {
       setChatsLoading(true)
-      listChatSessions(10).then((sessions) => {
+      try {
+        const sessions = await listChatSessions(10)
+        if (cancelled) return
         setRecentChats(sessions)
-        setChatsLoading(false)
-      }).catch(() => setChatsLoading(false))
+      } catch {
+        if (!cancelled) setRecentChats([])
+      } finally {
+        if (!cancelled) {
+          setChatsLoading(false)
+        }
+      }
+    }
+
+    if (open && user) {
+      void loadRecentChats()
+    }
+
+    return () => {
+      cancelled = true
     }
   }, [open, user])
 
@@ -72,9 +90,8 @@ export function MobileNav() {
       </SheetTrigger>
       <SheetContent side="left" className="w-64 p-0">
         <SheetTitle className="sr-only">Navigation</SheetTitle>
-        <div className="flex items-center gap-2 px-4 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
-          <FileText className="size-5 text-accent shrink-0" />
-          <span className="font-semibold">HTML Docs</span>
+        <div className="flex items-center px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+          <HtmlDocsLogo href="/" size="sm" onClick={() => setOpen(false)} />
         </div>
         <nav className="flex flex-col py-2">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {

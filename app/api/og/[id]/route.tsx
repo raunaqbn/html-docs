@@ -135,21 +135,23 @@ function fallbackCard(title: string, bodyText: string) {
         </div>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', marginTop: 44 }}>
-        <span style={{ fontSize: 32, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>&lt;</span>
-        <span
-          style={{
-            fontSize: 26,
-            fontWeight: 700,
-            color: INK,
-            letterSpacing: -0.5,
-            borderBottom: '3px solid #ca8a04',
-            padding: '0 6px 2px',
-          }}
-        >
-          HTML Docs
-        </span>
-        <span style={{ fontSize: 32, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>/&gt;</span>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          marginTop: 44,
+          padding: '12px 16px',
+          borderRadius: 10,
+          backgroundColor: '#232320',
+          color: '#e8e8e2',
+          fontFamily: 'monospace',
+          fontSize: 24,
+          fontWeight: 700,
+        }}
+      >
+        <span style={{ color: CITRON, fontWeight: 400 }}>$</span>
+        <span>html-docs</span>
       </div>
 
       <div style={{ display: 'flex', position: 'absolute', bottom: 0, left: 0, right: 0, height: 10, backgroundColor: CITRON }} />

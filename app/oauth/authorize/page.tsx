@@ -1,11 +1,12 @@
 import { redirect } from 'next/navigation'
-import { FileText, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   issueAuthorizationCode,
   validateAuthorizationRequest,
 } from '@/lib/oauth-server'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 type Query = Record<string, string | string[] | undefined>
 
@@ -114,7 +115,7 @@ export default async function OAuthAuthorizePage({ searchParams }: { searchParam
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-12">
       <section className="w-full max-w-md rounded-2xl border bg-background p-7 shadow-xl" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-2 text-sm font-semibold"><FileText className="size-5 text-accent" /> HTML Docs</div>
+        <HtmlDocsLogo href="/" size="sm" />
         <div className="mt-8 text-center">
           {validated.client.logo_uri ? (
             // eslint-disable-next-line @next/next/no-img-element

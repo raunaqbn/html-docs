@@ -1,12 +1,13 @@
 import Link from 'next/link'
+import type { MouseEventHandler } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * The `<HTML Docs/>` angle-bracket logo — the canonical brand mark.
+ * The `$ html-docs` terminal badge — the canonical brand mark.
  *
- * Renders as an inline-flex element so it tucks neatly into nav bars
- * and toolbars. The golden angle brackets and underline are drawn with
- * utility classes, not an image, so the mark scales with the font.
+ * Renders as an inline-flex element so it tucks neatly into nav bars and
+ * toolbars. The badge is drawn with type and utility classes, not an image,
+ * so it stays crisp at every size.
  *
  * Pass `href` to make the whole mark a link (defaults to `/`).
  * Pass `size="sm"` for toolbars, `size="md"` (default) for nav headers.
@@ -16,20 +17,19 @@ interface HtmlDocsLogoProps {
   href?: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
   /**
-   * `brackets` (default) — the inline `<HTML Docs/>` angle-bracket mark.
+   * `brackets` — the legacy inline `<HTML Docs/>` angle-bracket mark.
    * `knockout` — the wordmark reversed out of a solid ink block with a
    * citron `/>`, for hero placements that need a large, weighty mark.
-   * `terminal` — `$ html-docs` set in mono on a dark shell chip with a
-   * blinking citron caret; the CLI-forward hero treatment.
+   * `terminal` (default) — `$ html-docs` set in mono on a dark shell chip.
    */
   variant?: 'brackets' | 'knockout' | 'terminal'
   /**
    * Terminal variant only — render the trailing blinking caret. Defaults to
-   * `true`; set `false` for compact placements (e.g. the top nav) where a
-   * blinking cursor is distracting.
+   * `false`; use it only where an active command prompt is intentional.
    */
   caret?: boolean
   className?: string
+  onClick?: MouseEventHandler<HTMLAnchorElement>
 }
 
 const SIZES = {
@@ -40,7 +40,7 @@ const SIZES = {
     gap: 'gap-0',
     padding: 'px-0.5 pb-px',
     // knockout: block padding + slash size
-    block: 'px-3 py-2 rounded-lg gap-1.5',
+    block: 'px-2.5 py-2 rounded-md gap-1.5',
     knockText: 'text-lg font-serif font-semibold tracking-tight',
     slash: 'text-lg',
   },
@@ -125,7 +125,7 @@ function KnockoutMark({ size = 'md' }: { size?: LogoSize }) {
 
 /** Mono font-size per logo size for the terminal chip. */
 const TERM_TEXT: Record<LogoSize, string> = {
-  sm: 'text-base',
+  sm: 'text-sm',
   md: 'text-xl',
   lg: 'text-3xl',
   xl: 'text-4xl sm:text-5xl',
@@ -135,7 +135,7 @@ const TERM_TEXT: Record<LogoSize, string> = {
  * `$ html-docs` set in mono on a dark shell chip with a blinking citron
  * caret — the CLI-forward hero treatment.
  */
-function TerminalMark({ size = 'md', caret = true }: { size?: LogoSize; caret?: boolean }) {
+function TerminalMark({ size = 'md', caret = false }: { size?: LogoSize; caret?: boolean }) {
   const s = SIZES[size]
   return (
     <span
@@ -173,9 +173,10 @@ function TerminalMark({ size = 'md', caret = true }: { size?: LogoSize; caret?: 
 export function HtmlDocsLogo({
   href = '/',
   size = 'md',
-  variant = 'brackets',
-  caret = true,
+  variant = 'terminal',
+  caret = false,
   className,
+  onClick,
 }: HtmlDocsLogoProps) {
   const mark =
     variant === 'knockout' ? (
@@ -187,7 +188,7 @@ export function HtmlDocsLogo({
     )
   if (href) {
     return (
-      <Link href={href} className={cn('inline-flex items-center', className)}>
+      <Link href={href} className={cn('inline-flex items-center', className)} onClick={onClick}>
         {mark}
       </Link>
     )

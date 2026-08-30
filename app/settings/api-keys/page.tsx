@@ -1,10 +1,9 @@
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
-import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { listAgentKeys } from '@/lib/actions/agent-keys'
 import { UserMenu } from '@/components/user-menu'
 import { ApiKeysManager } from '@/components/settings/api-keys-manager'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export const metadata = {
   title: 'API Keys',
@@ -34,10 +33,7 @@ export default async function ApiKeysPage() {
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="mx-auto max-w-4xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <Link href="/documents" className="flex items-center gap-2 min-w-0">
-            <FileText className="size-5 text-accent shrink-0" />
-            <span className="font-semibold truncate">HTML Docs</span>
-          </Link>
+          <HtmlDocsLogo href="/documents" size="sm" />
           <nav className="flex items-center shrink-0">
             <UserMenu />
           </nav>

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { FileText, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
@@ -10,6 +10,7 @@ import {
   getUserPlan,
 } from '@/lib/billing-ops'
 import { UserMenu } from '@/components/user-menu'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export const metadata = {
   title: 'Billing',
@@ -87,10 +88,7 @@ export default async function BillingPage({
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="mx-auto max-w-4xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <Link href="/documents" className="flex items-center gap-2 min-w-0">
-            <FileText className="size-5 text-accent shrink-0" />
-            <span className="font-semibold truncate">HTML Docs</span>
-          </Link>
+          <HtmlDocsLogo href="/documents" size="sm" />
           <nav className="flex items-center shrink-0">
             <UserMenu />
           </nav>
