@@ -47,10 +47,10 @@ export default function OpenGraphImage() {
               fontWeight: 700,
             }}
           >
-            Publish the artifact. Review it together. Revise the same link.
+            One shared drive for everything you build with AI.
           </div>
           <div style={{ fontSize: 28, color: '#b7bbaa' }}>
-            The collaborative review layer for AI-generated HTML.
+            Create, edit, review, and share webpages with your team and AI agents.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', fontSize: 22 }}>

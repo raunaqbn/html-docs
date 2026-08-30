@@ -7,9 +7,9 @@ import {
   createPageMetadata,
 } from '@/lib/seo'
 
-const LANDING_TITLE = 'HTML Docs — The Shared Interface for HTML Artifacts'
+const LANDING_TITLE = 'HTML Docs — One Shared Drive for Everything You Build With AI'
 const LANDING_DESCRIPTION =
-  'Create HTML artifacts with any agent, collaborate with your team, and keep every comment and version in one artifact drive.'
+  'Create, edit, review, and share webpages with your team and AI agents. Keep every HTML artifact, comment, and version organized in one place.'
 
 export const metadata = createPageMetadata({
   title: LANDING_TITLE,

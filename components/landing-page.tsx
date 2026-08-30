@@ -67,9 +67,8 @@ function InstallOptions() {
       <div className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <h2 id="install-heading" className="font-sans text-sm font-semibold tracking-normal">
-            Install HTML Docs
+            Works with the tools you already use
           </h2>
-          <p className="text-xs leading-5 text-muted-foreground">Add it to your agent.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
@@ -104,7 +103,8 @@ function ArtifactDrive() {
           <h2 id="drive-heading" className="font-sans text-xl font-semibold tracking-[-0.02em]">
             Your artifact drive
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Private by default. Ready to share.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Private by default. Ready to share when you are.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Everything your AI creates, organized in one place.</p>
         </div>
         <Link
           href="/auth/sign-up"
@@ -218,20 +218,20 @@ function PhoneBriefing() {
             id="phone-briefing-heading"
             className="text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
           >
-            Your briefing should not look like a wall of chat.
+            Your AI&apos;s best work shouldn&apos;t be buried in chat.
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
-            Ask Instinct, OpenClaw, or any MCP client to put the result in HTML Docs. You get a private link that opens as a designed, skimmable page.
+            Ask ChatGPT, Claude, Instinct, or any connected AI to send its work to HTML Docs. Instead of another long chat response, you get a clean, shareable webpage.
           </p>
 
           <dl className="mt-6 grid max-w-lg gap-3 text-sm sm:grid-cols-2">
             <div className="border-t border-foreground/15 pt-3">
               <dt className="text-xs font-semibold text-muted-foreground">In chat</dt>
-              <dd className="mt-1 font-medium">Long paragraphs buried in bubbles.</dd>
+              <dd className="mt-1 font-medium">Long answers buried in conversation.</dd>
             </div>
             <div className="border-t border-foreground/15 pt-3">
               <dt className="text-xs font-semibold text-muted-foreground">In HTML Docs</dt>
-              <dd className="mt-1 font-medium">Sections, hierarchy, and one clean link.</dd>
+              <dd className="mt-1 font-medium">A structured page with sections, visuals, and one link to share.</dd>
             </div>
           </dl>
 
@@ -239,7 +239,7 @@ function PhoneBriefing() {
             href="/plugins#instinct"
             className={`group mt-7 inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${linkFocus}`}
           >
-            Connect your agent
+            Connect your AI
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
@@ -271,7 +271,7 @@ function PhoneBriefing() {
                 </div>
 
                 <div className="ml-auto w-fit max-w-[84%] rounded-lg rounded-tr-sm bg-[#075e46] px-3 py-2 text-[10px] leading-4">
-                  Put this in HTML Docs instead.
+                  Turn this into an HTML Docs page.
                 </div>
 
                 <div className="relative rounded-lg rounded-tl-sm bg-[#075e46] p-1.5">
@@ -391,14 +391,17 @@ export function LandingPage() {
 
       <div className="mx-auto w-full max-w-5xl px-5 pb-8 pt-16 sm:px-8 sm:pb-10 sm:pt-24">
         <section aria-labelledby="landing-heading" className="mx-auto max-w-3xl text-center">
+          <p className="mb-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground">
+            HTML Docs
+          </p>
           <h1
             id="landing-heading"
             className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
           >
-            A shared interface for HTML artifacts.
+            One shared drive for everything you build with AI.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-            Collaborate with people and agents, then keep every artifact, comment, and version in one drive.
+            Create, edit, review, and share webpages with your team and AI agents. Every HTML artifact, comment, and version stays organized in one place.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
             <Link
@@ -412,7 +415,7 @@ export function LandingPage() {
               href="/plugins"
               className={`rounded-md px-1 py-2 text-sm font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground hover:decoration-foreground ${linkFocus}`}
             >
-              Install for an agent
+              Install for your AI agent
             </Link>
           </div>
         </section>
