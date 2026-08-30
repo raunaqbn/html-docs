@@ -34,6 +34,12 @@ const links: { key: AppNavKey; href: string; label: string }[] = [
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
 
+const headerClassName =
+  'sticky top-0 z-40 border-b border-foreground/10 bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85'
+
+const headerGridClassName =
+  'grid h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-8 lg:grid-cols-[minmax(15rem,1fr)_minmax(18rem,32rem)_minmax(15rem,1fr)] lg:gap-x-4'
+
 /** A deliberately quiet header for every public HTML Docs surface. */
 export function AppNav({
   active,
@@ -58,15 +64,27 @@ export function AppNav({
 
   if (workspaceMode) {
     return (
-      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
-        <div className="mx-auto flex max-w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:px-8">
-          <div className="flex min-w-0 items-center gap-2">
+      <header data-app-nav data-nav-mode="workspace" className={headerClassName}>
+        <div className={headerGridClassName}>
+          <div
+            data-nav-zone="left"
+            className="flex min-w-0 items-center gap-2 justify-self-start"
+          >
             <MobileNav />
             <HtmlDocsLogo href="/documents" variant="terminal" size="sm" caret={false} />
             <WorkspaceSwitcher activeSlug={activeWorkspaceSlug} />
           </div>
-          {documentsLibrary && <DocumentsLibrarySearch />}
-          <nav className="flex shrink-0 items-center gap-1" aria-label="Workspace navigation">
+          <div
+            data-nav-zone="center"
+            className="hidden w-full min-w-0 lg:block"
+          >
+            {documentsLibrary && <DocumentsLibrarySearch />}
+          </div>
+          <nav
+            data-nav-zone="right"
+            className="col-start-2 flex shrink-0 items-center gap-1 justify-self-end lg:col-start-3"
+            aria-label="Workspace navigation"
+          >
             <Link
               href={libraryHref}
               className={`hidden rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:inline-flex ${
@@ -98,11 +116,28 @@ export function AppNav({
   }
 
   return (
-    <header data-public-nav className="border-b border-foreground/10 bg-background">
-      <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
-        <HtmlDocsLogo href="/" size="sm" />
+    <header
+      data-app-nav
+      data-public-nav
+      data-nav-mode="public"
+      className={headerClassName}
+    >
+      <div className={headerGridClassName}>
+        <div
+          data-nav-zone="left"
+          className="flex min-w-0 items-center gap-2 justify-self-start"
+        >
+          <MobileNav />
+          <HtmlDocsLogo href="/" variant="terminal" size="sm" caret={false} />
+        </div>
 
-        <nav className="flex items-center gap-1" aria-label="Primary navigation">
+        <div data-nav-zone="center" className="hidden lg:block" aria-hidden="true" />
+
+        <nav
+          data-nav-zone="right"
+          className="col-start-2 flex items-center gap-1 justify-self-end lg:col-start-3"
+          aria-label="Primary navigation"
+        >
           {links.map((link, index) => (
             <Link
               key={link.key}

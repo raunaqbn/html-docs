@@ -33,7 +33,7 @@ export function useDocumentsLibrary() {
 }
 
 /** Drive-style location search shared by the folder and document sections. */
-export function DocumentsLibrarySearch() {
+export function DocumentsLibrarySearch({ mobile = false }: { mobile?: boolean }) {
   const library = useDocumentsLibrary()
   const searchParams = useSearchParams()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -46,7 +46,10 @@ export function DocumentsLibrarySearch() {
     const focusSearch = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       const isTyping = target?.matches('input, textarea, [contenteditable="true"]')
-      if (event.key === '/' && !isTyping) {
+      const matchesViewport = window.matchMedia(
+        mobile ? '(max-width: 1023px)' : '(min-width: 1024px)',
+      ).matches
+      if (event.key === '/' && !isTyping && matchesViewport) {
         event.preventDefault()
         inputRef.current?.focus()
       }
@@ -54,13 +57,19 @@ export function DocumentsLibrarySearch() {
 
     window.addEventListener('keydown', focusSearch)
     return () => window.removeEventListener('keydown', focusSearch)
-  }, [isLibraryView])
+  }, [isLibraryView, mobile])
 
   if (!library || !isLibraryView) return null
 
   return (
-    <div className="order-3 w-full sm:order-none sm:flex sm:flex-1 sm:justify-center sm:px-4">
-      <div className="relative min-w-0 flex-1 sm:max-w-2xl">
+    <div
+      className={
+        mobile
+          ? 'border-b border-border bg-background px-4 py-3 lg:hidden'
+          : 'hidden w-full min-w-0 lg:block'
+      }
+    >
+      <div className="relative min-w-0 flex-1">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"

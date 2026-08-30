@@ -21,6 +21,7 @@ import { SharedFoldersSection } from '@/components/folders/shared-folders-sectio
 import { AppNav } from '@/components/app-nav'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CoursesList, VideosList } from '@/components/dashboard/creation-lists'
+import { DocumentsLibrarySearch } from '@/components/dashboard/documents-library-context'
 
 export const metadata = {
   title: 'My Documents',
@@ -70,6 +71,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
     return (
       <main className="min-h-screen bg-background flex flex-col">
         <AppNav active="documents" />
+        <DocumentsLibrarySearch mobile />
         <div className="flex flex-1 min-h-0">
           <Suspense fallback={null}>
             <DashboardSidebar counts={emptyCounts} />
@@ -99,6 +101,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
   return (
     <main className="min-h-screen bg-background flex flex-col">
       <AppNav active="documents" />
+      <DocumentsLibrarySearch mobile />
 
       <div className="flex flex-1 min-h-0">
         <Suspense fallback={<DashboardSidebar counts={emptyCounts} />}>
