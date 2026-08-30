@@ -9,10 +9,13 @@ import {
   FileCode2,
   FileText,
   Film,
+  FolderClosed,
+  Globe2,
   LockKeyhole,
   MessageCircle,
   RefreshCw,
   Share2,
+  Users,
 } from 'lucide-react'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
@@ -503,6 +506,236 @@ function InstallOptions() {
   )
 }
 
+function CrossPlatformEcosystemDiagram() {
+  const agents = [
+    { name: 'ChatGPT', logo: '/images/tool-logos/openai.svg' },
+    { name: 'Claude', logo: '/images/tool-logos/claude.svg' },
+    { name: 'Codex', logo: '/images/tool-logos/openai.svg' },
+    { name: 'OpenClaw', logo: '/images/tool-logos/openclaw.svg' },
+  ]
+
+  const agentNode = (agent: (typeof agents)[number], className = '') => (
+    <div
+      className={`flex items-center gap-2.5 rounded-lg bg-background px-3 py-2.5 text-xs font-semibold shadow-[0_8px_22px_rgba(21,21,19,0.06)] ${className}`}
+    >
+      <span className="grid size-7 shrink-0 place-items-center rounded-md bg-white">
+        <Image src={agent.logo} alt="" width={18} height={18} aria-hidden="true" />
+      </span>
+      <span>{agent.name}</span>
+    </div>
+  )
+
+  const driveContents = (
+    <div className="overflow-hidden rounded-lg bg-card">
+      <div className="flex items-center justify-between border-b border-foreground/10 px-3 py-2.5">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          Shared folders
+        </span>
+        <span className="flex items-center gap-1 text-[9px] font-medium text-muted-foreground">
+          <LockKeyhole className="size-2.5" aria-hidden="true" />
+          Your access rules
+        </span>
+      </div>
+      {[
+        ['Product', 'launch-brief.html'],
+        ['Research', 'customer-notes.md'],
+        ['Media', 'product-demo.mp4'],
+      ].map(([folder, file], index) => (
+        <div
+          key={folder}
+          className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 ${
+            index > 0 ? 'border-t border-foreground/8' : ''
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold">
+            <FolderClosed className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {folder}
+          </span>
+          <span className="max-w-32 truncate font-mono text-[8px] text-muted-foreground sm:max-w-none">
+            {file}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+
+  return (
+    <figure
+      className="overflow-hidden rounded-xl border border-foreground/10 bg-[#f4f2e8]"
+      role="img"
+      aria-label="ChatGPT, Claude, Codex, OpenClaw, and people all read and write the same folders and files in a cross-platform HTML Docs artifact drive. Switching agents keeps the shared context intact."
+    >
+      <div className="flex items-center justify-between gap-4 border-b border-foreground/10 px-4 py-3 sm:px-5">
+        <div className="flex items-center gap-2">
+          <Globe2 className="size-4" aria-hidden="true" />
+          <p className="text-xs font-semibold">Cross-platform artifact ecosystem</p>
+        </div>
+        <span className="hidden text-[10px] font-medium text-muted-foreground sm:block">
+          Same source · every agent
+        </span>
+      </div>
+
+      <div className="p-4 md:hidden">
+        <div className="grid grid-cols-2 gap-2" aria-hidden="true">
+          {agents.map((agent) => (
+            <div key={agent.name}>{agentNode(agent, 'h-full')}</div>
+          ))}
+        </div>
+        <div className="flex h-11 items-center justify-center" aria-hidden="true">
+          <div className="h-full w-px bg-foreground/20" />
+          <span className="absolute bg-[#f4f2e8] px-2 text-[9px] font-semibold text-muted-foreground">
+            READ + WRITE
+          </span>
+        </div>
+        <div className="rounded-xl bg-citron-wash p-3">
+          <div className="mb-3 flex items-center justify-between gap-3 px-1">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                HTML Docs
+              </p>
+              <p className="mt-0.5 font-serif text-lg font-semibold">Your artifact drive</p>
+            </div>
+            <span className="grid size-8 place-items-center rounded-md bg-foreground text-background">
+              <FolderClosed className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          {driveContents}
+        </div>
+      </div>
+
+      <div className="relative hidden h-[25rem] md:block" aria-hidden="true">
+        <svg
+          viewBox="0 0 760 400"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full text-foreground"
+        >
+          <defs>
+            <marker
+              id="ecosystem-arrow"
+              markerWidth="6"
+              markerHeight="6"
+              refX="5"
+              refY="3"
+              orient="auto"
+              markerUnits="strokeWidth"
+            >
+              <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.24"
+            strokeWidth="1.5"
+            markerEnd="url(#ecosystem-arrow)"
+          >
+            <path d="M160 84 C230 84 221 148 270 157" />
+            <path d="M600 84 C530 84 539 148 490 157" />
+            <path d="M160 316 C230 316 221 252 270 243" />
+            <path d="M600 316 C530 316 539 252 490 243" />
+          </g>
+          <g
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.12"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          >
+            <path d="M280 175 C226 163 218 104 165 104" />
+            <path d="M480 175 C534 163 542 104 595 104" />
+            <path d="M280 225 C226 237 218 296 165 296" />
+            <path d="M480 225 C534 237 542 296 595 296" />
+          </g>
+        </svg>
+
+        {agentNode(agents[0], 'absolute left-6 top-12 w-36')}
+        {agentNode(agents[1], 'absolute right-6 top-12 w-36')}
+        {agentNode(agents[2], 'absolute bottom-12 left-6 w-36')}
+        {agentNode(agents[3], 'absolute bottom-12 right-6 w-36')}
+
+        <div className="absolute left-1/2 top-1/2 w-[19rem] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-citron-wash p-3 shadow-[0_16px_34px_rgba(21,21,19,0.08)]">
+          <div className="mb-3 flex items-center justify-between gap-3 px-1">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                HTML Docs
+              </p>
+              <p className="mt-0.5 font-serif text-xl font-semibold">Your artifact drive</p>
+            </div>
+            <span className="grid size-9 place-items-center rounded-md bg-foreground text-background">
+              <FolderClosed className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          {driveContents}
+        </div>
+
+        <span className="absolute left-1/2 top-5 -translate-x-1/2 bg-[#f4f2e8] px-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+          Every agent reads the same context
+        </span>
+        <span className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-[#f4f2e8] px-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+          Every artifact returns to the same drive
+        </span>
+      </div>
+
+      <figcaption className="grid gap-3 border-t border-foreground/10 bg-card px-4 py-3 text-[11px] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5">
+        <span className="font-semibold">Switch the agent. Keep the context, files, and folder structure.</span>
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <Users className="size-3.5" aria-hidden="true" />
+          People stay in the same loop, too.
+        </span>
+      </figcaption>
+    </figure>
+  )
+}
+
+function CrossPlatformEcosystem() {
+  return (
+    <section
+      aria-labelledby="cross-platform-heading"
+      className="border-b border-foreground/10 py-10 sm:py-12"
+    >
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-14">
+        <div className="max-w-xl">
+          <p className="text-xs font-semibold text-muted-foreground">Cross-platform by design</p>
+          <h2
+            id="cross-platform-heading"
+            className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+          >
+            A cross-platform artifact ecosystem built around your work—not one agent.
+          </h2>
+          <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
+            Use HTML Docs as the drive for every artifact, file, and folder. Every connected agent
+            works from the same organized source, so the context stays consistent as you move
+            between tools. You&apos;re never shoehorned into one agent&apos;s private artifact ecosystem.
+          </p>
+
+          <dl className="mt-6 max-w-lg border-y border-foreground/10 text-sm">
+            <div className="grid gap-1 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="font-semibold">Consistent context</dt>
+              <dd className="text-muted-foreground">
+                Agents see the same current files and folder structure, within the access you set.
+              </dd>
+            </div>
+            <div className="grid gap-1 border-t border-foreground/10 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="font-semibold">Agent-independent</dt>
+              <dd className="text-muted-foreground">
+                Switch, combine, or replace agents without rebuilding your artifact library.
+              </dd>
+            </div>
+            <div className="grid gap-1 border-t border-foreground/10 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="font-semibold">Yours to keep</dt>
+              <dd className="text-muted-foreground">
+                Your durable workspace remains the source of truth across platforms and teams.
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <CrossPlatformEcosystemDiagram />
+      </div>
+    </section>
+  )
+}
+
 function HtmlDocsWorkflow() {
   const steps = [
     {
@@ -960,10 +1193,11 @@ export function LandingPage() {
               id="landing-heading"
               className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
             >
-              One shared drive for everything you build with AI.
+              The cross-platform drive for everything you build with AI.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg lg:mx-0">
-              Create and edit HTML and Markdown, keep MP4 and audio alongside them, and share it all with your team and AI agents. Every artifact stays organized in one place.
+              Keep every artifact, file, and folder in one shared source of truth. Move between AI
+              agents without losing context or rebuilding your library inside another platform.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <Link
@@ -987,6 +1221,7 @@ export function LandingPage() {
 
         <div className="mt-10 sm:mt-12">
           <InstallOptions />
+          <CrossPlatformEcosystem />
           <HtmlDocsWorkflow />
           <PhoneBriefing />
           <OrganizationMemory />
