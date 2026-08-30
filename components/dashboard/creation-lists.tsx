@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, BookOpen, Film, Play, Settings2 } from 'lucide-react'
+import { SkillGuideChip } from '@/components/dashboard/skill-guide-chip'
 
 export interface DashboardCourse {
   id: string
@@ -58,9 +59,12 @@ function EmptyCreation({ kind }: { kind: 'course' | 'video' }) {
 export function CoursesList({ courses }: { courses: DashboardCourse[] }) {
   return (
     <div className="space-y-5">
-      <div>
-        <p className="eyebrow mb-1">Courses</p>
-        <p className="text-sm text-muted-foreground">{courses.length} {courses.length === 1 ? 'course' : 'courses'}</p>
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <p className="eyebrow mb-1">Courses</p>
+          <p className="text-sm text-muted-foreground">{courses.length} {courses.length === 1 ? 'course' : 'courses'}</p>
+        </div>
+        <SkillGuideChip artifact="courses" />
       </div>
       {courses.length === 0 ? <EmptyCreation kind="course" /> : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,9 +88,12 @@ export function CoursesList({ courses }: { courses: DashboardCourse[] }) {
 export function VideosList({ videos }: { videos: DashboardVideo[] }) {
   return (
     <div className="space-y-5">
-      <div>
-        <p className="eyebrow mb-1">Videos</p>
-        <p className="text-sm text-muted-foreground">{videos.length} {videos.length === 1 ? 'video' : 'videos'}</p>
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <p className="eyebrow mb-1">Videos</p>
+          <p className="text-sm text-muted-foreground">{videos.length} {videos.length === 1 ? 'video' : 'videos'}</p>
+        </div>
+        <SkillGuideChip artifact="videos" />
       </div>
       {videos.length === 0 ? <EmptyCreation kind="video" /> : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

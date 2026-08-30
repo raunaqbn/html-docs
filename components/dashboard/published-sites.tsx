@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react'
 import { Globe, Search, EllipsisVertical, Unplug } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { LivePill } from '@/components/dashboard/live-pill'
+import { SkillGuideChip } from '@/components/dashboard/skill-guide-chip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,7 +41,7 @@ export function PublishedSitesList({ sites }: PublishedSitesListProps) {
   return (
     <div className="space-y-5">
       {/* Header row */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="eyebrow mb-1">Published Sites</p>
           <p className="text-sm text-muted-foreground">
@@ -48,14 +49,17 @@ export function PublishedSitesList({ sites }: PublishedSitesListProps) {
           </p>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search published sites..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal"
-          />
+        <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <SkillGuideChip artifact="published sites" />
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input
+              placeholder="Search published sites..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="border-0 bg-muted/50 pl-10 focus-visible:ring-1 focus-visible:ring-citron-signal"
+            />
+          </div>
         </div>
       </div>
 
