@@ -16,7 +16,11 @@ test('MCP server exposes the second-brain knowledge tools', async () => {
 test('MCP server defaults lasting artifacts to private HTML Docs', async () => {
   const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
   assert.match(source, /durable artifact layer/)
-  assert.match(source, /create it privately by default/)
+  assert.match(source, /Creation and publication are different/)
+  assert.match(source, /immediately returns its stable, authenticated HTML Docs URL/)
+  assert.match(source, /Never describe create_document as publication/)
+  assert.match(source, /published: false as const/)
+  assert.match(source, /url_access: 'authenticated' as const/)
   assert.match(source, /Do not create a document for a throwaway answer/)
 })
 

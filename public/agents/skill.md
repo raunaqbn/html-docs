@@ -92,6 +92,14 @@ curl -X POST https://www.html-docs.com/api/v1/docs \
   --data-binary @page.html
 ```
 
+Successful private creation returns a stable `html-docs.com` editor URL
+immediately. A document does not need to be publicly or unlisted-published for
+that authenticated URL to exist. Do not report that “no URL was created” merely
+because the document remains private. If creation fails because authentication
+is missing, say that the HTML Docs connection must be authenticated and retry
+creation after authentication; do not describe the failure as incomplete
+publication.
+
 Authenticate owned work once:
 
 ```bash
@@ -220,6 +228,8 @@ push a new immutable version.
 ## Privacy and authentication
 
 - The skill must not call document, site, course, or video publication endpoints.
+- Private document creation and public publication are separate actions. A
+  successful private create returns its authenticated HTML Docs URL immediately.
 - Creating owned collaborative documents and making authenticated edits require
   `HTMLDOCS_API_KEY` or credentials saved by `npx @html-docs/cli auth`.
 - If publication is requested, return the completed private artifact and direct

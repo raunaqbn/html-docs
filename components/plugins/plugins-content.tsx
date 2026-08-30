@@ -282,8 +282,13 @@ export function PluginsContent() {
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
               Connect HTML Docs to Claude, ChatGPT, Codex, or any MCP client.
-              Your AI can use the knowledge you already have—and publish its
-              finished artifacts somewhere your company can edit, review, and keep.
+              Your AI can use the knowledge you already have—and create private
+              artifacts with stable HTML Docs URLs your company can edit, review,
+              and keep.
+            </p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Private creation returns a URL immediately. Public or unlisted
+              publishing stays a separate human action.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a

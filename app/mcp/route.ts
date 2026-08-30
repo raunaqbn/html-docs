@@ -48,7 +48,11 @@ function corsHeaders(req: NextRequest): HeadersInit {
   }
 }
 
-function unauthorized(req: NextRequest, detail = 'Bearer authentication is required.') {
+function unauthorized(
+  req: NextRequest,
+  detail =
+    'Connect HTML Docs with OAuth before using MCP tools. Authentication is required to create private documents and receive their HTML Docs URLs; publication is not required.',
+) {
   const metadataUrl = `${publicBase(req)}/.well-known/oauth-protected-resource`
   return NextResponse.json(
     { error: 'unauthorized', error_description: detail },
@@ -89,7 +93,12 @@ async function handle(req: NextRequest): Promise<Response> {
   if (!bearer) return unauthorized(req)
 
   const principal = await resolveBearerPrincipal(createAdminClient(), req, bearer)
-  if (!principal.ok) return unauthorized(req, principal.error)
+  if (!principal.ok) {
+    return unauthorized(
+      req,
+      `${principal.error} Reconnect the HTML Docs MCP with OAuth before retrying private document creation.`,
+    )
+  }
 
   pruneRateLimitBuckets()
   let kind: 'read' | 'write' = 'read'
