@@ -1,10 +1,13 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import {
+  AudioLines,
   ArrowRight,
   ArrowUpRight,
   Check,
   FileCode2,
+  FileText,
+  Film,
   LockKeyhole,
   MessageCircle,
   Share2,
@@ -61,16 +64,17 @@ const linkFocus =
 
 function HeroDriveDiagram() {
   const rows = [
-    { name: 'launch-brief.html', meta: 'In review' },
-    { name: 'research-notes.html', meta: 'Shared' },
-    { name: 'weekly-brief.html', meta: 'Private' },
+    { name: 'launch-brief.html', format: 'HTML', icon: FileCode2 },
+    { name: 'research-notes.md', format: 'MD', icon: FileText },
+    { name: 'product-demo.mp4', format: 'MP4', icon: Film },
+    { name: 'voice-note.mp3', format: 'MP3', icon: AudioLines },
   ]
 
   return (
     <figure
       className="relative mx-auto w-full max-w-[30rem] pb-10 pt-4 lg:pb-8"
       role="img"
-      aria-label="An illustrative HTML Docs drive with private pages, sharing controls, and comments."
+      aria-label="An illustrative HTML Docs drive containing HTML, Markdown, video, and audio artifacts with sharing controls and comments."
     >
       <div className="relative mr-8 overflow-hidden rounded-xl border border-foreground/10 bg-card sm:mr-14">
         <div className="flex items-center justify-between border-b border-foreground/10 px-4 py-3">
@@ -88,30 +92,35 @@ function HeroDriveDiagram() {
 
         <div className="p-3 sm:p-4">
           <div className="mb-2 grid grid-cols-[minmax(0,1fr)_5rem] px-2 text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            <span>Page</span>
-            <span className="text-right">Status</span>
+            <span>Artifact</span>
+            <span className="text-right">Format</span>
           </div>
-          {rows.map((row, index) => (
-            <div
-              key={row.name}
-              className={`grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-3 rounded-lg px-2.5 py-3 ${
-                index === 0 ? 'bg-citron-wash/70' : 'border-t border-foreground/8'
-              }`}
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="truncate text-[11px] font-medium sm:text-xs">{row.name}</span>
+          {rows.map((row, index) => {
+            const FormatIcon = row.icon
+            return (
+              <div
+                key={row.name}
+                className={`grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-3 rounded-lg px-2.5 py-2.5 ${
+                  index === 0 ? 'bg-citron-wash/70' : 'border-t border-foreground/8'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <FormatIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate text-[11px] font-medium sm:text-xs">{row.name}</span>
+                </div>
+                <span className="text-right font-mono text-[9px] font-medium text-muted-foreground">
+                  {row.format}
+                </span>
               </div>
-              <span className="text-right text-[10px] text-muted-foreground">{row.meta}</span>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
 
       <div className="absolute right-0 top-2 w-40 rounded-lg bg-card p-3 shadow-[0_12px_28px_rgba(21,21,19,0.10)] sm:w-44">
         <div className="flex items-center gap-2">
           <Share2 className="size-3.5" aria-hidden="true" />
-          <p className="text-[11px] font-semibold">Share page</p>
+          <p className="text-[11px] font-semibold">Share artifact</p>
         </div>
         <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-2.5">
           <div className="flex -space-x-1.5" aria-hidden="true">
@@ -742,7 +751,7 @@ export function LandingPage() {
               One shared drive for everything you build with AI.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg lg:mx-0">
-              Create, edit, review, and share webpages with your team and AI agents. Every HTML artifact, comment, and version stays organized in one place.
+              Create and edit HTML and Markdown, keep MP4 and audio alongside them, and share it all with your team and AI agents. Every artifact stays organized in one place.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <Link
