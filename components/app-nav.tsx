@@ -52,6 +52,9 @@ export function AppNav({
   const { user } = useAuth()
   const documentsLibrary = useDocumentsLibrary()
   const workspaceMode = workspace || Boolean(user) || active === 'documents' || active === 'chat'
+  const libraryHref = activeWorkspaceSlug
+    ? `/workspaces/${activeWorkspaceSlug}`
+    : '/documents'
 
   if (workspaceMode) {
     return (
@@ -65,7 +68,7 @@ export function AppNav({
           {documentsLibrary && <DocumentsLibrarySearch />}
           <nav className="flex shrink-0 items-center gap-1" aria-label="Workspace navigation">
             <Link
-              href="/documents"
+              href={libraryHref}
               className={`hidden rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:inline-flex ${
                 active === 'documents'
                   ? 'bg-accent-soft text-foreground'

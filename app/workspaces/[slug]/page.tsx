@@ -4,13 +4,10 @@ import {
   getWorkspaceBySlug,
   listWorkspaceDocuments,
   listWorkspaceMembers,
-  getWorkspaceSearchStatus,
-  listWorkspaceAskHistory,
 } from '@/lib/actions/workspaces'
 import { DocumentsList } from '@/components/documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
 import { WorkspaceSidebar } from '@/components/workspace-sidebar'
-import { WorkspaceSearch } from '@/components/workspace-search'
 import { AppNav } from '@/components/app-nav'
 
 /**
@@ -35,11 +32,9 @@ export default async function WorkspacePage({
   const ctx = await getWorkspaceBySlug(slug)
   if (!ctx) notFound()
 
-  const [documents, members, searchStatus, askHistory] = await Promise.all([
+  const [documents, members] = await Promise.all([
     listWorkspaceDocuments(ctx.workspace.id),
     listWorkspaceMembers(ctx.workspace.id),
-    getWorkspaceSearchStatus(ctx.workspace.id),
-    listWorkspaceAskHistory(ctx.workspace.id),
   ])
 
   return (
@@ -50,27 +45,18 @@ export default async function WorkspacePage({
         <WorkspaceSidebar
           workspace={ctx.workspace}
           role={ctx.role}
-          members={members}
+          memberCount={members.length}
           docCount={documents.length}
         />
 
         <div className="flex-1 overflow-y-auto">
           <HeroSection workspaceId={ctx.workspace.id} />
 
-          <section
-            className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <WorkspaceSearch
-              workspace={ctx.workspace}
-              initialStatus={searchStatus}
-              initialHistory={askHistory}
-            />
+          <section className="mx-auto max-w-6xl border-t px-6 py-8 sm:px-8" style={{ borderColor: 'var(--border)' }}>
             <DocumentsList
               initialDocuments={documents}
               enableMove
               workspaceId={ctx.workspace.id}
-              eyebrow="Workspace docs"
             />
           </section>
         </div>
