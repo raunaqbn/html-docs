@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, FileCode2, Plus } from 'lucide-react'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
@@ -14,35 +15,45 @@ const artifacts = [
 
 const productTestimonials = [
   {
+    label: 'On HTML Docs',
     quote:
       'I convert my client docs to clean shareable links now instead of sending HTML files. Clients just click and read.',
     author: 'Dhilip Subramanian',
     handle: '@sdhilip',
     href: 'https://x.com/sdhilip/status/2070160094629958029',
+    avatar: '/images/testimonials/dhilip-subramanian.jpg',
   },
   {
+    label: 'On HTML Docs',
     quote: 'holy shit, html-docs.com is really well done. amazing work by @raunaqbn!',
     author: 'Trevin Chow',
     handle: '@trevin',
     href: 'https://x.com/trevin/status/2069941620091633763',
+    avatar: '/images/testimonials/trevin-chow.jpg',
   },
 ]
 
 const htmlPerspective = [
   {
+    label: 'On HTML artifacts',
     quote: 'I’ve started preferring HTML as an output format instead of Markdown.',
     author: 'Thariq',
     handle: '@trq212',
     href: 'https://x.com/trq212/status/2052809885763747935',
+    avatar: '/images/testimonials/thariq.jpg',
   },
   {
+    label: 'On HTML artifacts',
     quote:
       'At the end of your query ask your LLM to “structure your response as HTML,” then view the generated file in your browser.',
     author: 'Andrej Karpathy',
     handle: '@karpathy',
     href: 'https://x.com/karpathy/status/2053872850101285137',
+    avatar: '/images/testimonials/andrej-karpathy.jpg',
   },
 ]
+
+const testimonials = [...productTestimonials, ...htmlPerspective]
 
 const linkFocus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
@@ -142,57 +153,74 @@ function TrustedBy() {
   return (
     <section
       aria-labelledby="trusted-by-heading"
-      className="mt-14 border-y border-foreground/10 py-6"
+      className="mt-14 overflow-hidden rounded-xl bg-foreground text-background sm:mt-16"
     >
-      <div className="grid gap-4 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center">
-        <h2
-          id="trusted-by-heading"
-          className="font-sans text-sm font-medium tracking-normal text-muted-foreground"
+      <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-stretch">
+        <div className="flex items-center gap-3 px-5 py-5 sm:px-7 sm:py-6">
+          <span className="size-2.5 shrink-0 rounded-full bg-citron-signal" aria-hidden="true" />
+          <div>
+            <h2
+              id="trusted-by-heading"
+              className="font-sans text-base font-semibold tracking-[-0.02em]"
+            >
+              Trusted by 1,000+ people
+            </h2>
+            <p className="mt-0.5 text-xs text-background/60">
+              One shared place for the work agents make.
+            </p>
+          </div>
+        </div>
+        <div
+          className="grid grid-cols-2 border-t border-background/15 sm:border-l sm:border-t-0"
+          aria-label="Teams using HTML Docs"
         >
-          Trusted by 1,000+ people
-        </h2>
-        <div className="flex items-center gap-8" aria-label="Teams using HTML Docs">
-          <span className="font-sans text-base font-semibold tracking-[-0.02em]">Ciridae</span>
-          <span className="font-sans text-base font-semibold tracking-[-0.02em]">Utkrusht</span>
+          <span className="flex min-w-32 items-center justify-center px-6 py-5 font-sans text-base font-semibold tracking-[-0.02em] sm:py-6">
+            Ciridae
+          </span>
+          <span className="flex min-w-32 items-center justify-center border-l border-background/15 px-6 py-5 font-sans text-base font-semibold tracking-[-0.02em] sm:py-6">
+            Utkrusht
+          </span>
         </div>
       </div>
     </section>
   )
 }
 
-function QuoteList({
-  label,
-  quotes,
-}: {
-  label: string
-  quotes: typeof productTestimonials
-}) {
+function TestimonialCard({ item }: { item: (typeof testimonials)[number] }) {
   return (
-    <div>
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <div className="mt-3 border-t border-foreground/10">
-        {quotes.map((item) => (
-          <figure key={item.href} className="border-b border-foreground/10 py-5">
-            <blockquote className="max-w-[34rem] font-serif text-lg leading-7 tracking-[-0.01em]">
-              “{item.quote}”
-            </blockquote>
-            <figcaption className="mt-3 flex items-center gap-2 text-xs">
-              <span className="font-semibold">{item.author}</span>
-              <a
-                href={item.href}
-                target="_blank"
-                rel="noreferrer"
-                className={`inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground ${linkFocus}`}
-                aria-label={`View ${item.author}'s post on X`}
-              >
-                {item.handle}
-                <ArrowUpRight className="size-3" aria-hidden="true" />
-              </a>
-            </figcaption>
-          </figure>
-        ))}
+    <figure className="group flex min-h-64 flex-col rounded-xl border border-foreground/10 bg-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-xs font-semibold text-muted-foreground">{item.label}</p>
+        <a
+          href={item.href}
+          target="_blank"
+          rel="noreferrer"
+          className={`inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground ${linkFocus}`}
+          aria-label={`View ${item.author}'s post on X`}
+        >
+          View on X
+          <ArrowUpRight className="size-3.5" aria-hidden="true" />
+        </a>
       </div>
-    </div>
+
+      <blockquote className="mt-5 flex-1 font-serif text-lg leading-7 tracking-[-0.012em]">
+        “{item.quote}”
+      </blockquote>
+
+      <figcaption className="mt-7 flex items-center gap-3 border-t border-foreground/10 pt-4">
+        <Image
+          src={item.avatar}
+          alt={`${item.author}'s X profile image`}
+          width={44}
+          height={44}
+          className="size-11 rounded-full object-cover"
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{item.author}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{item.handle}</p>
+        </div>
+      </figcaption>
+    </figure>
   )
 }
 
@@ -207,13 +235,14 @@ function Voices() {
           What people are saying
         </h2>
         <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-          People are already sharing HTML Docs. The broader shift toward HTML artifacts is here too.
+          From people sharing with HTML Docs—and builders making HTML the new default.
         </p>
       </div>
 
-      <div className="mt-7 grid gap-10 md:grid-cols-2 md:gap-12">
-        <QuoteList label="About HTML Docs" quotes={productTestimonials} />
-        <QuoteList label="About HTML artifacts" quotes={htmlPerspective} />
+      <div className="mt-7 grid gap-4 md:grid-cols-2">
+        {testimonials.map((item) => (
+          <TestimonialCard key={item.href} item={item} />
+        ))}
       </div>
     </section>
   )
@@ -271,8 +300,8 @@ export function LandingPage() {
         <div className="mt-16 sm:mt-20">
           <InstallOptions />
           <ArtifactDrive />
-          <Voices />
           <TrustedBy />
+          <Voices />
         </div>
 
         <footer className="mt-14 flex items-center gap-5 border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
