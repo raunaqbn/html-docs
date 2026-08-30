@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { BookOpen, FileText, Film, Globe, Sparkles, Users } from 'lucide-react'
+import { BookOpen, FileText, Film, Globe, Users } from 'lucide-react'
+import { SETTINGS_ITEMS } from '@/components/settings/settings-items'
 
 interface SidebarProps {
   counts: {
@@ -24,7 +25,8 @@ interface NavItem {
 /**
  * Left sidebar for the /documents dashboard. Drives tab navigation via
  * ?tab= search params so the server component can decide which view to
- * render. Includes a link to the Docsmith chat creation page.
+ * render. Account settings live in the same rail so navigation stays stable
+ * between the library and settings surfaces.
  */
 export function DashboardSidebar({ counts }: SidebarProps) {
   const searchParams = useSearchParams()
@@ -113,20 +115,28 @@ export function DashboardSidebar({ counts }: SidebarProps) {
           </div>
         </div>
 
-        <div className="mt-6">
-          <p className="eyebrow mb-3 px-2.5 text-[10px]">Docsmith</p>
-          <Link
-            href="/chat"
-            aria-current={pathname === '/chat' ? 'page' : undefined}
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
-              pathname === '/chat'
-                ? 'bg-accent-soft font-semibold text-foreground'
-                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-            }`}
-          >
-            <Sparkles className="size-[18px]" />
-            <span className="flex-1 truncate">Ask or create</span>
-          </Link>
+        <div className="mt-6 border-t border-border pt-5">
+          <p className="eyebrow mb-3 px-2.5 text-[10px]">Settings</p>
+          <div className="space-y-0.5">
+            {SETTINGS_ITEMS.map(({ href, label, icon: Icon }) => {
+              const isActive = pathname === href || pathname.startsWith(`${href}/`)
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                    isActive
+                      ? 'bg-accent-soft font-semibold text-foreground'
+                      : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                  }`}
+                >
+                  <Icon className="size-[18px] shrink-0" />
+                  <span className="flex-1 truncate">{label}</span>
+                </Link>
+              )
+            })}
+          </div>
         </div>
       </nav>
     </aside>

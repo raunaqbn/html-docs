@@ -2,22 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  ArrowLeft,
-  Building2,
-  CreditCard,
-  KeyRound,
-  Plug,
-  Settings2,
-} from 'lucide-react'
+import { ArrowLeft, Settings2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-const settingsItems = [
-  { href: '/settings/workspaces', label: 'Workspaces', icon: Building2 },
-  { href: '/settings/api-keys', label: 'API keys', icon: KeyRound },
-  { href: '/settings/integrations', label: 'Integrations', icon: Plug },
-  { href: '/settings/billing', label: 'Billing', icon: CreditCard },
-] as const
+import { SETTINGS_ITEMS } from '@/components/settings/settings-items'
 
 const itemClass =
   'flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
@@ -25,7 +12,7 @@ const itemClass =
 export function SettingsNavigation() {
   const pathname = usePathname()
 
-  const items = settingsItems.map(({ href, label, icon: Icon }) => {
+  const items = SETTINGS_ITEMS.map(({ href, label, icon: Icon }) => {
     const active = pathname === href || pathname.startsWith(`${href}/`)
     return (
       <Link

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { FileText, Settings2, Sparkles, Users } from 'lucide-react'
+import { FileText, Settings2, Users } from 'lucide-react'
 import type { Workspace, WorkspaceRole } from '@/lib/workspace-types'
 
 interface WorkspaceSidebarProps {
@@ -64,17 +64,6 @@ export function WorkspaceSidebar({
               </span>
             </div>
           )}
-        </div>
-
-        <div className="mt-6">
-          <p className="eyebrow mb-3 px-2.5 text-[10px]">Docsmith</p>
-          <Link
-            href="/chat"
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-          >
-            <Sparkles className="size-[18px]" />
-            <span className="flex-1 truncate">Ask or create</span>
-          </Link>
         </div>
       </nav>
     </aside>
