@@ -7,20 +7,12 @@ import {
   FileCode2,
   LockKeyhole,
   MessageCircle,
-  Plus,
   Share2,
 } from 'lucide-react'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 const CLAUDE_CONNECTOR_URL =
   'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HTML%20Docs&connectorUrl=https%3A%2F%2Fwww.html-docs.com%2Fmcp'
-
-const artifacts = [
-  { name: 'product-brief.html', updated: 'Just now', status: 'In review' },
-  { name: 'agent-research.html', updated: 'Yesterday', status: '12 comments' },
-  { name: 'launch-plan.html', updated: '4 days ago', status: 'Shared' },
-  { name: 'onboarding-flow.html', updated: '1 week ago', status: 'Private' },
-]
 
 const productTestimonials = [
   {
@@ -438,54 +430,79 @@ function InstallOptions() {
   )
 }
 
-function ArtifactDrive() {
+function HtmlDocsWorkflow() {
+  const steps = [
+    {
+      title: 'Start with the work',
+      description:
+        'Ask a connected agent to send a report, brief, plan, dashboard, or explainer—or import existing HTML and keep working from there.',
+      outcome: 'Agent output or imported HTML',
+    },
+    {
+      title: 'Shape the page',
+      description:
+        'Edit the text directly while the surrounding design, layout, and supported interactions stay intact.',
+      outcome: 'Editable HTML, not a flattened export',
+    },
+    {
+      title: 'Review together',
+      description:
+        'Share one link and leave comments on the exact passages that need a decision or another pass.',
+      outcome: 'Feedback attached to the real page',
+    },
+    {
+      title: 'Revise, share, or publish',
+      description:
+        'Update the same page yourself or through your agent, then keep it private, share it by link, or publish it.',
+      outcome: 'One page that keeps moving forward',
+    },
+  ]
+
   return (
-    <section aria-labelledby="drive-heading" className="mt-14 sm:mt-16">
-      <div className="flex items-end justify-between gap-4 pb-4">
-        <div>
-          <h2 id="drive-heading" className="font-sans text-xl font-semibold tracking-[-0.02em]">
-            Your artifact drive
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Private by default. Ready to share when you are.</p>
-          <p className="mt-1 text-xs text-muted-foreground">Everything your AI creates, organized in one place.</p>
-        </div>
-        <Link
-          href="/auth/sign-up"
-          className={`hidden min-h-9 items-center gap-2 rounded-md bg-foreground px-3.5 text-xs font-semibold text-background transition-colors hover:bg-foreground/85 sm:inline-flex ${linkFocus}`}
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          New artifact
-        </Link>
-      </div>
-
-      <div className="border-y border-foreground/10">
-        <div className="hidden grid-cols-[minmax(0,1fr)_9rem_7rem] gap-5 border-b border-foreground/10 px-3 py-2 text-xs text-muted-foreground sm:grid">
-          <span>Name</span>
-          <span>Updated</span>
-          <span className="text-right">Status</span>
-        </div>
-        {artifacts.map((artifact) => (
-          <div
-            key={artifact.name}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-foreground/10 px-3 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_9rem_7rem] sm:gap-5"
+    <section
+      aria-labelledby="workflow-heading"
+      className="mt-14 border-y border-foreground/10 py-10 sm:mt-16 sm:py-12"
+    >
+      <div className="grid gap-9 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-14">
+        <div className="max-w-md">
+          <p className="text-xs font-semibold text-muted-foreground">How to use HTML Docs</p>
+          <h2
+            id="workflow-heading"
+            className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <FileCode2 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="truncate text-sm font-medium">{artifact.name}</span>
-            </div>
-            <span className="hidden text-xs text-muted-foreground sm:block">{artifact.updated}</span>
-            <span className="text-right text-xs text-muted-foreground">{artifact.status}</span>
-          </div>
-        ))}
-      </div>
+            A simple 4-step workflow for work worth sharing.
+          </h2>
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            Use HTML Docs for substantial work that needs to leave the chat, reach other people,
+            and keep improving after the first draft.
+          </p>
+        </div>
 
-      <Link
-        href="/auth/sign-up"
-        className={`mt-4 inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background sm:hidden ${linkFocus}`}
-      >
-        <Plus className="size-4" aria-hidden="true" />
-        New artifact
-      </Link>
+        <ol className="border-y border-foreground/10">
+          {steps.map((step, index) => (
+            <li
+              key={step.title}
+              className="grid gap-4 border-b border-foreground/10 py-5 last:border-b-0 sm:grid-cols-[2.5rem_minmax(0,1fr)_10rem] sm:gap-5"
+            >
+              <span
+                className="grid size-8 place-items-center rounded-md bg-citron-wash text-xs font-semibold"
+                aria-hidden="true"
+              >
+                {index + 1}
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold">{step.title}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                  {step.description}
+                </p>
+              </div>
+              <p className="border-t border-foreground/10 pt-3 text-xs leading-5 text-muted-foreground sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+                {step.outcome}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
@@ -749,7 +766,7 @@ export function LandingPage() {
 
         <div className="mt-14 sm:mt-16">
           <InstallOptions />
-          <ArtifactDrive />
+          <HtmlDocsWorkflow />
           <PhoneBriefing />
           <OrganizationMemory />
           <TrustedBy />
