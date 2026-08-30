@@ -29,7 +29,6 @@ import {
   Download,
   ExternalLink,
   FilePlus2,
-  Plus,
   Square,
   Check,
   XCircle,
@@ -904,15 +903,6 @@ export function DocsmithChatPage({
                   {activeSessionTitle || 'New conversation'}
                 </p>
               </div>
-              {hasMessages && (
-                <button
-                  onClick={handleNewChat}
-                  className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
-                >
-                  <Plus className="size-3" />
-                  New chat
-                </button>
-              )}
             </header>
 
             {/* Chat content */}
