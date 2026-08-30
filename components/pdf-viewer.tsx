@@ -27,6 +27,7 @@ interface PdfViewerProps {
     regionKey: string
     selectedText: string
     commentId: string
+    anchorOffset?: number
   }>
   onCommentHighlightClick?: (commentId: string) => void
   activeHighlightCommentId?: string | null
@@ -557,8 +558,10 @@ export function PdfViewer({
 
   useEffect(() => {
     if (!commentHighlights || commentHighlights.length === 0) {
-      setCommentHighlightRects(new Map())
-      return
+      const frame = window.requestAnimationFrame(() => {
+        setCommentHighlightRects(new Map())
+      })
+      return () => window.cancelAnimationFrame(frame)
     }
 
     const newRects = new Map<number, Array<{ rects: HighlightRect[]; commentId: string; active: boolean }>>()
@@ -572,7 +575,11 @@ export function PdfViewer({
       const model = textModels.current.get(pageNum)
       if (!model) continue
 
-      const charRanges = findCommentHighlightRanges(model, highlight.selectedText)
+      const charRanges = findCommentHighlightRanges(
+        model,
+        highlight.selectedText,
+        highlight.anchorOffset,
+      )
       if (!charRanges) continue
 
       const rects = getHighlightRects(model, charRanges)
@@ -589,7 +596,10 @@ export function PdfViewer({
       newRects.set(pageNum, existing)
     }
 
-    setCommentHighlightRects(newRects)
+    const frame = window.requestAnimationFrame(() => {
+      setCommentHighlightRects(newRects)
+    })
+    return () => window.cancelAnimationFrame(frame)
   }, [commentHighlights, activeHighlightCommentId, pageStates]) // re-run when pages render (models become available)
 
   // Zoom controls

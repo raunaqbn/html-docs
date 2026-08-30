@@ -46,7 +46,7 @@ export function HeroSection({ folderId, workspaceId }: { folderId?: string | nul
           <HeroCard
             icon={<PackageOpen className="size-4" />}
             title="Import artifact"
-            caption="upload or paste · format detected"
+            caption="HTML · Markdown · PDF · MP3 · MP4"
             onClick={() => setArtifactOpen(true)}
           />
           <CanvasStylePicker

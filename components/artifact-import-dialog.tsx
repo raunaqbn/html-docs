@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, Loader2, ClipboardPaste, FileCode2, X, FileText, ImageIcon } from 'lucide-react'
+import { Upload, Loader2, ClipboardPaste, FileCode2, X, FileText, ImageIcon, FileAudio2, FileVideo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,8 +15,10 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
   getSignedPdfUploadUrl,
+  getSignedDocumentFileUploadUrl,
   importDocument,
-  importPdfDocument,
+  importMediaAsNative,
+  importPdfAsNative,
 } from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
 import {
@@ -54,7 +56,7 @@ interface ArtifactImportDialogProps {
 }
 
 type ArtifactMode = 'paste' | 'upload'
-type ArtifactFormat = 'html' | 'markdown' | 'text' | 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'image'
+type ArtifactFormat = 'html' | 'markdown' | 'text' | 'pdf' | 'audio' | 'video' | 'docx' | 'xlsx' | 'pptx' | 'image'
 
 const TEXT_FILE_PATTERN = /\.(html?|md|markdown|txt|csv|tsv|json|ya?ml|xml|svg|css|jsx?|tsx?)$/i
 
@@ -76,6 +78,8 @@ function formatLabel(format: ArtifactFormat | null): string {
     case 'markdown': return 'Markdown'
     case 'text': return 'plain text'
     case 'pdf': return 'PDF'
+    case 'audio': return 'audio'
+    case 'video': return 'video'
     case 'docx': return 'Word document'
     case 'xlsx': return 'Excel workbook'
     case 'pptx': return 'PowerPoint deck'
@@ -90,6 +94,12 @@ function fileStem(fileName: string): string {
 
 function isPdfFile(file: File): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+}
+
+function nativeMediaFormat(file: File): 'audio' | 'video' | null {
+  if (file.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|ogg)$/i.test(file.name)) return 'audio'
+  if (file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)) return 'video'
+  return null
 }
 
 function isImageFile(file: File): boolean {
@@ -116,7 +126,7 @@ export function ArtifactImportDialog({
   const [mode, setMode] = useState<ArtifactMode>('paste')
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
-  const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [nativeFile, setNativeFile] = useState<File | null>(null)
   const [detectedFormat, setDetectedFormat] = useState<ArtifactFormat | null>(null)
   const [fileName, setFileName] = useState('')
   const [isDragging, setIsDragging] = useState(false)
@@ -149,7 +159,7 @@ export function ArtifactImportDialog({
     onOpenChange(false)
     setTitle('')
     setHtmlContent('')
-    setPdfFile(null)
+    setNativeFile(null)
     setDetectedFormat(null)
     setFileName('')
     setError('')
@@ -163,7 +173,7 @@ export function ArtifactImportDialog({
 
   const clearSource = useCallback(() => {
     setHtmlContent('')
-    setPdfFile(null)
+    setNativeFile(null)
     setDetectedFormat(null)
     setFileName('')
     setError('')
@@ -180,8 +190,15 @@ export function ArtifactImportDialog({
 
     try {
       if (isPdfFile(file)) {
-        setPdfFile(file)
+        setNativeFile(file)
         setDetectedFormat('pdf')
+        return
+      }
+
+      const mediaFormat = nativeMediaFormat(file)
+      if (mediaFormat) {
+        setNativeFile(file)
+        setDetectedFormat(mediaFormat)
         return
       }
 
@@ -202,7 +219,7 @@ export function ArtifactImportDialog({
 
       const isTextFile = TEXT_FILE_PATTERN.test(file.name) || file.type.startsWith('text/')
       if (!isTextFile) {
-        throw new Error('This file type is not supported yet. Try HTML, Markdown, text, PDF, Word, Excel, PowerPoint, or an image.')
+        throw new Error('This file type is not supported yet. Try HTML, Markdown, PDF, MP3, MP4, Word, Excel, PowerPoint, or an image.')
       }
       // The content travels to importDocument as a server-action argument, so
       // it has to fit the request body budget. Catch it here with a readable
@@ -384,27 +401,52 @@ export function ArtifactImportDialog({
       await handleBulkSubmit()
       return
     }
-    if (!htmlContent && !pdfFile) return
+    if (!htmlContent && !nativeFile) return
     setIsLoading(true)
     setError('')
     try {
       let document
-      if (pdfFile) {
-        const upload = await getSignedPdfUploadUrl(pdfFile.name)
-        if (!upload.ok) throw new Error(upload.error)
-        const response = await fetch(upload.signedUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/pdf' },
-          body: pdfFile,
-        })
-        if (!response.ok) throw new Error('The PDF upload failed. Please try again.')
-        const result = await importPdfDocument(
-          { storagePath: upload.path, title: title.trim() || undefined },
-          folderId,
-          workspaceId,
-        )
-        if (!result.ok) throw new Error(result.error)
-        document = result.document
+      if (nativeFile) {
+        if (isPdfFile(nativeFile)) {
+          const upload = await getSignedPdfUploadUrl(nativeFile.name)
+          if (!upload.ok) throw new Error(upload.error)
+          const response = await fetch(upload.signedUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/pdf' },
+            body: nativeFile,
+          })
+          if (!response.ok) throw new Error('The PDF upload failed. Please try again.')
+          const result = await importPdfAsNative(
+            { storagePath: upload.path, title: title.trim() || undefined },
+            folderId,
+            workspaceId,
+          )
+          if (!result.ok) throw new Error(result.error)
+          document = result.document
+        } else {
+          const upload = await getSignedDocumentFileUploadUrl(
+            nativeFile.name,
+            nativeFile.type,
+            nativeFile.size,
+          )
+          if (!upload.ok) throw new Error(upload.error)
+          const response = await fetch(upload.signedUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': nativeFile.type || 'application/octet-stream' },
+            body: nativeFile,
+          })
+          if (!response.ok) throw new Error('The media upload failed. Please try again.')
+          const result = await importMediaAsNative({
+            storagePath: upload.path,
+            storageBucket: upload.bucket,
+            title: title.trim() || undefined,
+            fileName: nativeFile.name,
+            mimeType: nativeFile.type,
+            sizeBytes: nativeFile.size,
+          }, folderId, workspaceId)
+          if (!result.ok) throw new Error(result.error)
+          document = result.document
+        }
       } else {
         const format = detectedFormat ?? detectTextFormat(htmlContent, fileName)
         const source = format === 'text' ? 'paste' : mode
@@ -570,6 +612,10 @@ export function ArtifactImportDialog({
                 <div className="flex items-center gap-3 rounded-lg border bg-muted/50 px-4 py-3">
                   {detectedFormat === 'image' ? (
                     <ImageIcon className="size-5 shrink-0 text-accent" />
+                  ) : detectedFormat === 'audio' ? (
+                    <FileAudio2 className="size-5 shrink-0 text-accent" />
+                  ) : detectedFormat === 'video' ? (
+                    <FileVideo2 className="size-5 shrink-0 text-accent" />
                   ) : detectedFormat === 'pdf' ? (
                     <FileText className="size-5 shrink-0 text-accent" />
                   ) : (
@@ -607,7 +653,7 @@ export function ArtifactImportDialog({
                     Drop artifacts here or click to browse
                   </p>
                   <p className="text-center text-xs text-muted-foreground">
-                    HTML, Markdown, text, PDF, Word, Excel, PowerPoint, or image
+                    HTML, Markdown, PDF, MP3, MP4, Word, Excel, PowerPoint, or image
                   </p>
                   <p className="text-center text-xs text-muted-foreground">
                     Drop several HTML files to import them as tabs or a folder
@@ -616,7 +662,7 @@ export function ArtifactImportDialog({
                     ref={fileInputRef}
                     type="file"
                     multiple
-                    accept=".html,.htm,.md,.markdown,.txt,.csv,.tsv,.json,.yaml,.yml,.xml,.svg,.css,.js,.jsx,.ts,.tsx,.pdf,.docx,.xlsx,.pptx,image/*"
+                    accept=".html,.htm,.md,.markdown,.txt,.csv,.tsv,.json,.yaml,.yml,.xml,.svg,.css,.js,.jsx,.ts,.tsx,.pdf,.mp3,.m4a,.wav,.aac,.ogg,.mp4,.m4v,.mov,.webm,.docx,.xlsx,.pptx,image/*,audio/*,video/*"
                     onChange={handleFileInput}
                     className="hidden"
                   />
@@ -641,7 +687,7 @@ export function ArtifactImportDialog({
                 ? false
                 : isBulk
                   ? !bulkMode || isLoading || isParsing
-                  : (!htmlContent && !pdfFile) || isLoading || isParsing
+                  : (!htmlContent && !nativeFile) || isLoading || isParsing
             }
             className="gap-2"
           >
@@ -651,7 +697,9 @@ export function ArtifactImportDialog({
                 {isBulk
                   ? `Importing ${bulkProgress ? `${Math.min(bulkProgress.completed + 1, bulkProgress.total)}/${bulkProgress.total}` : ''}…`
                   : detectedFormat === 'pdf'
-                    ? 'Converting PDF…'
+                    ? 'Importing PDF…'
+                    : detectedFormat === 'audio' || detectedFormat === 'video'
+                      ? 'Uploading media…'
                     : 'Importing…'}
               </>
             ) : bulkResult ? (

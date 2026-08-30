@@ -25,7 +25,7 @@ import { DocumentsLibrarySearch } from '@/components/dashboard/documents-library
 
 export const metadata = {
   title: 'My Documents',
-  description: 'Organize and manage your HTML documents',
+  description: 'Organize and collaborate on HTML, Markdown, PDF, audio, and video files',
 }
 
 interface PageProps {

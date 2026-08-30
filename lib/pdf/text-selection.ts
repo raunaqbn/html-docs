@@ -641,11 +641,20 @@ export function getHighlightRects(
 export function findCommentHighlightRanges(
   model: PageTextModel,
   selectedText: string,
+  anchorOffset?: number,
 ): Array<{ itemIndex: number; start: number; end: number }> | null {
   if (!selectedText || model.items.length === 0) return null
 
-  // Find the text in the full page text
-  const idx = model.fullText.indexOf(selectedText)
+  // Prefer the stored character offset so repeated phrases highlight the
+  // exact passage that was commented on. Older comments have no offset and
+  // retain the original first-match behavior.
+  const anchoredIndex =
+    typeof anchorOffset === 'number' &&
+    anchorOffset >= 0 &&
+    model.fullText.slice(anchorOffset, anchorOffset + selectedText.length) === selectedText
+      ? anchorOffset
+      : -1
+  const idx = anchoredIndex >= 0 ? anchoredIndex : model.fullText.indexOf(selectedText)
   if (idx === -1) return null
 
   const endIdx = idx + selectedText.length

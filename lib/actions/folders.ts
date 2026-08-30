@@ -33,7 +33,7 @@ const FOLDER_COLUMNS =
   'id, owner_id, parent_folder_id, title, visibility, share_token, share_code, share_can_edit, created_at, updated_at'
 
 const DOC_CARD_COLUMNS =
-  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, is_blank, published_slug, published_at, share_can_edit, share_code, folder_id'
+  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, is_blank, source_format, published_slug, published_at, share_can_edit, share_code, folder_id'
 
 export interface FolderContents {
   folder: Folder

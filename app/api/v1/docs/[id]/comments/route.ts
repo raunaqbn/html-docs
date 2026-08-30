@@ -23,7 +23,7 @@ import { revalidateDocumentViews } from '@/lib/document-cache'
  *       region_key?: string|null,   // anchor to a region
  *       parent_id?: string|null,    // reply to a thread
  *       selected_text?: string|null,// anchor to a text span
- *       anchor_offset?: number|null,// disambiguate repeated text
+ *       anchor_offset?: number|null,// text offset, or media time in milliseconds
  *       structured_node_id?: string|null,
  *       from?: number|null,          // node-relative structured offset
  *       to?: number|null
@@ -86,13 +86,25 @@ export async function POST(
     const parentId = typeof body.parent_id === 'string' ? body.parent_id : null
     const { data: document } = await admin
       .from('documents')
-      .select('editor_engine')
+      .select('editor_engine, type')
       .eq('id', id)
       .maybeSingle()
     if (!document) return jsonError(404, 'Document not found.')
 
     // A region anchor must name a region that exists on this doc.
-    if (regionKey && document.editor_engine !== 'structured') {
+    const isNativePdfAnchor =
+      document.type === 'pdf' && /^page-[1-9]\d*$/.test(regionKey || '')
+    const isNativeMediaAnchor =
+      (document.type === 'audio' || document.type === 'video') &&
+      /^time-\d+$/.test(regionKey || '') &&
+      typeof body.anchor_offset === 'number' &&
+      body.anchor_offset >= 0
+    if (
+      regionKey &&
+      document.editor_engine !== 'structured' &&
+      !isNativePdfAnchor &&
+      !isNativeMediaAnchor
+    ) {
       const { data: region } = await admin
         .from('editable_regions')
         .select('region_key')

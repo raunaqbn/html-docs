@@ -681,7 +681,7 @@ export async function getWorkspaceBySlug(
 
 /** Columns returned for list views — mirrors DOCUMENT_LIST_COLUMNS in documents.ts. */
 const WORKSPACE_DOC_COLUMNS =
-  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
+  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, source_format, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
 
 /** List documents in a workspace (membership-gated). Returns full Document shape. */
 export async function listWorkspaceDocuments(

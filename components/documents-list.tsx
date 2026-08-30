@@ -15,6 +15,9 @@ import {
   ArrowUpDown,
   ChevronDown,
   X as XIcon,
+  FileAudio2,
+  FileVideo2,
+  FileType2,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { EditableTitle } from '@/components/editable-title'
@@ -412,6 +415,21 @@ function iconColors(doc: Document) {
   return { container: 'bg-blue-50 text-blue-600', icon: 'text-blue-600' }
 }
 
+function DocumentTypeIcon({ doc, className }: { doc: Document; className?: string }) {
+  if (doc.type === 'audio') return <FileAudio2 className={className} />
+  if (doc.type === 'video') return <FileVideo2 className={className} />
+  if (doc.type === 'pdf') return <FileType2 className={className} />
+  return <FileText className={className} />
+}
+
+function documentTypeLabel(doc: Document): string {
+  if (doc.type === 'audio') return 'Audio'
+  if (doc.type === 'video') return 'Video'
+  if (doc.type === 'pdf') return 'PDF'
+  if (doc.source_format === 'markdown') return 'Markdown'
+  return 'HTML'
+}
+
 /* ================================================================== */
 /*  List-view row (compact, Google-Drive-style)                        */
 /* ================================================================== */
@@ -466,7 +484,7 @@ function DocumentRow({
             colors.container
           }
         >
-          <FileText className={'size-4 ' + colors.icon} />
+          <DocumentTypeIcon doc={doc} className={'size-4 ' + colors.icon} />
         </div>
 
         <div className="min-w-0 flex-1 flex items-center gap-2">
@@ -698,20 +716,31 @@ function DocumentTile({
           The iframe renders the real document HTML at 800px wide, then CSS
           transform scales it down to fit the tile. */}
       <div className="h-[180px] bg-white border-b border-border overflow-hidden relative pointer-events-none">
-        <iframe
-          src={`/api/thumbnail/${doc.id}`}
-          title={`Preview of ${doc.title || 'Untitled'}`}
-          loading="lazy"
-          sandbox="allow-same-origin"
-          className="absolute top-0 left-0 border-0"
-          style={{
-            width: 800,
-            height: 720,
-            transform: 'scale(0.28)',
-            transformOrigin: 'top left',
-            pointerEvents: 'none',
-          }}
-        />
+        {doc.type === 'pdf' || doc.type === 'audio' || doc.type === 'video' ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 bg-muted/30 text-muted-foreground">
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+              <DocumentTypeIcon doc={doc} className="size-8" />
+            </span>
+            <span className="text-xs font-semibold uppercase tracking-[0.18em]">
+              {documentTypeLabel(doc)}
+            </span>
+          </div>
+        ) : (
+          <iframe
+            src={`/api/thumbnail/${doc.id}`}
+            title={`Preview of ${doc.title || 'Untitled'}`}
+            loading="lazy"
+            sandbox="allow-same-origin"
+            className="absolute top-0 left-0 border-0"
+            style={{
+              width: 800,
+              height: 720,
+              transform: 'scale(0.28)',
+              transformOrigin: 'top left',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
       </div>
 
       {/* Card footer: icon + title + date */}
@@ -723,7 +752,7 @@ function DocumentTile({
               colors.container
             }
           >
-            <FileText className={'size-4 ' + colors.icon} />
+            <DocumentTypeIcon doc={doc} className={'size-4 ' + colors.icon} />
           </div>
           <div className="min-w-0 flex-1">
             <div

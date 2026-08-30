@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, FileText, Presentation, FileIcon } from 'lucide-react'
+import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, FileText, Presentation, FileIcon, FileAudio2, FileVideo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,6 +22,8 @@ import {
   importPdfDocument,
   importPdfAsNative,
   getSignedPdfUploadUrl,
+  getSignedDocumentFileUploadUrl,
+  importMediaAsNative,
   type DocumentSourceFormat,
 } from '@/lib/actions/documents'
 import {
@@ -74,6 +76,12 @@ function looksLikeMarkdown(value: string): boolean {
     /^\s*\d+\.\s+/m.test(value) ||
     /```|\[[^\]]+\]\([^)]+\)|(?:\*\*|__)[^\n]+(?:\*\*|__)/.test(value)
   )
+}
+
+function getMediaType(file: File): 'audio' | 'video' | null {
+  if (file.type.startsWith('audio/') || /\.(mp3|m4a|wav|aac|ogg)$/i.test(file.name)) return 'audio'
+  if (file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name)) return 'video'
+  return null
 }
 
 const GOOGLE_DOC_IMPORT_STEPS = [
@@ -180,6 +188,7 @@ export function ImportDialog({
   const [htmlContent, setHtmlContent] = useState('')
   const [sourceFormat, setSourceFormat] = useState<DocumentSourceFormat>('html')
   const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [mediaFile, setMediaFile] = useState<File | null>(null)
   const [pdfImportMode, setPdfImportMode] = useState<'keep' | 'convert' | null>(null)
   const [url, setUrl] = useState('')
   const [isDragging, setIsDragging] = useState(false)
@@ -281,12 +290,22 @@ export function ImportDialog({
     // the textarea-backed htmlContent state like before.
     if (isPdfFile(file)) {
       setPdfFile(file)
+      setMediaFile(null)
       setHtmlContent('')
       setSourceFormat('html')
       setFileName(file.name)
       if (!title) {
         setTitle(file.name.replace(/\.pdf$/i, ''))
       }
+      return
+    }
+    if (getMediaType(file)) {
+      setMediaFile(file)
+      setPdfFile(null)
+      setHtmlContent('')
+      setSourceFormat('html')
+      setFileName(file.name)
+      if (!title) setTitle(file.name.replace(/\.[^.]+$/, ''))
       return
     }
     // Non-PDF files travel to importDocument as a server-action argument, so
@@ -305,6 +324,7 @@ export function ImportDialog({
       setHtmlContent(content)
       setSourceFormat(markdown ? 'markdown' : 'html')
       setPdfFile(null)
+      setMediaFile(null)
       setFileName(file.name)
       if (!title) {
         setTitle(file.name.replace(/\.(?:html?|md|markdown)$/i, ''))
@@ -318,7 +338,9 @@ export function ImportDialog({
     file.type === 'text/markdown' ||
     file.type === 'text/x-markdown' ||
     file.type === 'application/pdf' ||
-    /\.(html?|md|markdown|pdf)$/i.test(file.name)
+    file.type.startsWith('audio/') ||
+    file.type.startsWith('video/') ||
+    /\.(html?|md|markdown|pdf|mp3|m4a|wav|aac|ogg|mp4|m4v|mov|webm)$/i.test(file.name)
 
   /**
    * Route a selection: one file keeps the single-document flow (which also
@@ -435,13 +457,36 @@ export function ImportDialog({
       setSubmitError('Paste a Google Doc, Google Slides, or web page link.')
       return
     }
-    if (mode !== 'link' && !htmlContent && !pdfFile) return
+    if (mode !== 'link' && !htmlContent && !pdfFile && !mediaFile) return
 
     setIsLoading(true)
     setSubmitError('')
     try {
       let document
-      if (pdfFile) {
+      if (mediaFile) {
+        const uploadResult = await getSignedDocumentFileUploadUrl(
+          mediaFile.name,
+          mediaFile.type,
+          mediaFile.size,
+        )
+        if (!uploadResult.ok) throw new Error(uploadResult.error)
+        const uploadResponse = await fetch(uploadResult.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': mediaFile.type || 'application/octet-stream' },
+          body: mediaFile,
+        })
+        if (!uploadResponse.ok) throw new Error('Media upload failed. Please try again.')
+        const result = await importMediaAsNative({
+          storagePath: uploadResult.path,
+          storageBucket: uploadResult.bucket,
+          title: title.trim() || undefined,
+          fileName: mediaFile.name,
+          mimeType: mediaFile.type,
+          sizeBytes: mediaFile.size,
+        }, folderId, workspaceId)
+        if (!result.ok) throw new Error(result.error)
+        document = result.document
+      } else if (pdfFile) {
         // Upload PDF directly to Supabase Storage via a signed URL,
         // bypassing Vercel's ~4.5 MB serverless body-size limit.
         // Step 1: get a signed upload URL from the server
@@ -515,6 +560,7 @@ export function ImportDialog({
     setHtmlContent('')
     setSourceFormat('html')
     setPdfFile(null)
+    setMediaFile(null)
     setPdfImportMode(null)
     setFileName('')
     setUrl('')
@@ -543,6 +589,7 @@ export function ImportDialog({
     setHtmlContent('')
     setSourceFormat('html')
     setPdfFile(null)
+    setMediaFile(null)
     setPdfImportMode(null)
     setFileName('')
     setUrl('')
@@ -610,7 +657,7 @@ export function ImportDialog({
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Paste a link, upload an HTML or PDF file, or paste document text, images, or HTML.
+            Paste a link, upload HTML, Markdown, PDF, MP3, or MP4, or paste document content.
           </DialogDescription>
         </DialogHeader>
         
@@ -722,7 +769,7 @@ export function ImportDialog({
                   onClear={handleReset}
                   disabled={isLoading}
                 />
-              ) : !htmlContent && !pdfFile ? (
+              ) : !htmlContent && !pdfFile && !mediaFile ? (
                 <div
                   className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
                     isDragging
@@ -741,7 +788,7 @@ export function ImportDialog({
                     id="file-upload"
                     type="file"
                     multiple
-                    accept=".html,.htm,.md,.markdown,.pdf,text/html,text/markdown,application/pdf"
+                    accept=".html,.htm,.md,.markdown,.pdf,.mp3,.m4a,.wav,.aac,.ogg,.mp4,.m4v,.mov,.webm,text/html,text/markdown,application/pdf,audio/*,video/*"
                     className="hidden"
                     onChange={handleFileInput}
                   />
@@ -749,7 +796,7 @@ export function ImportDialog({
                     <FileCode2 className="size-7 text-muted-foreground" />
                   </div>
                   <p className="text-sm font-medium mb-1">
-                    Drop your HTML, Markdown, or PDF files here
+                    Drop HTML, Markdown, PDF, MP3, or MP4 files here
                   </p>
                   <p className="text-xs text-muted-foreground">
                     or click to browse your files
@@ -765,6 +812,10 @@ export function ImportDialog({
                       <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
                         {pdfFile ? (
                           <FileText className="size-6 text-accent" />
+                        ) : mediaFile && getMediaType(mediaFile) === 'audio' ? (
+                          <FileAudio2 className="size-6 text-accent" />
+                        ) : mediaFile ? (
+                          <FileVideo2 className="size-6 text-accent" />
                         ) : (
                           <FileCode2 className="size-6 text-accent" />
                         )}
@@ -776,6 +827,10 @@ export function ImportDialog({
                             ? pdfFile.size < 1024 * 1024
                               ? `${(pdfFile.size / 1024).toFixed(1)} KB`
                               : `${(pdfFile.size / 1024 / 1024).toFixed(1)} MB`
+                            : mediaFile
+                              ? mediaFile.size < 1024 * 1024
+                                ? `${(mediaFile.size / 1024).toFixed(1)} KB`
+                                : `${(mediaFile.size / 1024 / 1024).toFixed(1)} MB`
                             : `${(htmlContent.length / 1024).toFixed(1)} KB`}
                         </p>
                       </div>
@@ -994,6 +1049,8 @@ Or paste screenshots and full HTML markup."
                   ? !bulkMode || isLoading
                   : mode === 'link'
                     ? !url || isLoading
+                    : mediaFile
+                      ? isLoading
                     : pdfFile
                       ? (!pdfImportMode || isLoading)
                       : (!htmlContent || isLoading)

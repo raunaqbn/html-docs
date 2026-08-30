@@ -76,6 +76,14 @@ import {
 } from '@/lib/region-yjs'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 import { assertWorkspaceDocumentTarget } from '@/lib/access/workspace-access'
+import { resolveServerActionDocumentAccess } from '@/lib/access/server-action-document-access'
+import {
+  DOCUMENT_FILES_BUCKET,
+  MAX_NATIVE_DOCUMENT_BYTES,
+  detectNativeDocumentType,
+  nativeDocumentLabel,
+  type NativeDocumentType,
+} from '@/lib/document-files'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -1299,6 +1307,17 @@ type SignedUploadResult =
   | { ok: true; signedUrl: string; token: string; path: string }
   | { ok: false; error: string }
 
+type SignedDocumentFileUploadResult =
+  | {
+      ok: true
+      signedUrl: string
+      token: string
+      path: string
+      bucket: string
+      documentType: NativeDocumentType
+    }
+  | { ok: false; error: string }
+
 /**
  * Return a signed upload URL that lets the browser push a PDF directly to
  * Supabase Storage — bypassing the Vercel 4.5 MB serverless body-size limit.
@@ -1327,6 +1346,64 @@ export async function getSignedPdfUploadUrl(
     return { ok: false, error: error.message }
   }
   return { ok: true, signedUrl: data.signedUrl, token: data.token, path }
+}
+
+/**
+ * Create a direct-to-Storage upload URL for a native PDF/audio/video file.
+ * The browser uploads bytes directly so large media never crosses a Next.js
+ * Server Action or the hosting provider's request-body limit.
+ */
+export async function getSignedDocumentFileUploadUrl(
+  fileName: string,
+  mimeType: string,
+  sizeBytes: number,
+): Promise<SignedDocumentFileUploadResult> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to import files' }
+
+  const documentType = detectNativeDocumentType(fileName, mimeType)
+  if (!documentType) {
+    return { ok: false, error: 'Use a PDF, MP3, MP4, or another browser-playable audio/video file.' }
+  }
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+    return { ok: false, error: 'The selected file is empty.' }
+  }
+  if (sizeBytes > MAX_NATIVE_DOCUMENT_BYTES) {
+    return { ok: false, error: 'Native files can be up to 50 MB.' }
+  }
+
+  const fallbackName = documentType === 'pdf'
+    ? 'upload.pdf'
+    : documentType === 'audio'
+      ? 'upload.mp3'
+      : 'upload.mp4'
+  const safeName = (fileName || fallbackName)
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(0, 140)
+  const path = `${documentType}/${user.id}/${randomUUID()}-${safeName}`
+
+  const admin = createAdminClient()
+  const { data, error } = await admin.storage
+    .from(DOCUMENT_FILES_BUCKET)
+    .createSignedUploadUrl(path)
+  if (error) {
+    console.error('[getSignedDocumentFileUploadUrl] error:', error)
+    return {
+      ok: false,
+      error: /bucket/i.test(error.message)
+        ? 'Native file storage is not configured. Apply scripts/sql/document_native_files.sql.'
+        : error.message,
+    }
+  }
+  return {
+    ok: true,
+    signedUrl: data.signedUrl,
+    token: data.token,
+    path,
+    bucket: DOCUMENT_FILES_BUCKET,
+    documentType,
+  }
 }
 
 /**
@@ -2741,7 +2818,7 @@ export async function generateDocumentWithAi(
 // the dashboard (and the "back to library" navigation) take many seconds for
 // users with large or numerous docs. List views never read html_content.
 const DOCUMENT_LIST_COLUMNS =
-  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
+  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, source_format, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
 
 export async function getDocuments() {
   const supabase = await createClient()
@@ -3300,6 +3377,11 @@ async function purgeDocumentCompletely(
   documentId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const admin = createAdminClient()
+  const { data: documentFile } = await admin
+    .from('documents')
+    .select('*')
+    .eq('id', documentId)
+    .maybeSingle()
 
   // Every table that carries a document_id. Cleared before the
   // `documents` row so a non-cascading FK can't block the delete and
@@ -3341,6 +3423,17 @@ async function purgeDocumentCompletely(
     }
   } catch (e) {
     console.error('[purge] doc-images failed:', e)
+  }
+
+  // Native PDF/audio/video objects are not nested under the document id, so
+  // remove the exact object recorded on the document before deleting the row.
+  const nativePath = documentFile?.file_storage_path as string | null | undefined
+  const nativeBucket = documentFile?.file_storage_bucket as string | null | undefined
+  if (nativePath && nativeBucket) {
+    const { error: storageError } = await admin.storage
+      .from(nativeBucket)
+      .remove([nativePath])
+    if (storageError) console.error('[purge] native document file failed:', storageError)
   }
 
   const { error } = await admin
@@ -3461,18 +3554,20 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
     return projection?.compiled_html || ''
   }
 
-  // For PDF documents, return the extracted text from the pdf-text region
-  // so Docsmith and comments have full document context.
-  if (document.type === 'pdf') {
+  // Native files keep a lightweight text region so Docsmith, search, and
+  // comment-answering share the same context path as editable documents.
+  if (document.type === 'pdf' || document.type === 'audio' || document.type === 'video') {
     let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
     try {
       regions = await fetchAllRegions(client, documentId, 'region_key, content')
     } catch (e) {
-      console.error('[v0] getRenderedHtml pdf regions error:', e)
+      console.error('[v0] getRenderedHtml native-file regions error:', e)
       return ''
     }
-    const pdfTextRegion = regions.find(r => r.region_key === 'pdf-text')
-    return pdfTextRegion?.content || ''
+    const contextRegion = regions.find(r =>
+      r.region_key === 'pdf-text' || r.region_key === 'media-metadata',
+    )
+    return contextRegion?.content || ''
   }
 
   let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
@@ -5714,6 +5809,159 @@ export async function importPdfAsNative(
   }
 }
 
+type NativeMediaImportResult =
+  | { ok: true; document: { id: string; title: string } }
+  | { ok: false; error: string }
+
+/** Preserve an uploaded audio/video file as a native drive item. */
+export async function importMediaAsNative(
+  input: {
+    storagePath: string
+    storageBucket?: string
+    title?: string
+    fileName: string
+    mimeType: string
+    sizeBytes: number
+  },
+  folderId?: string | null,
+  workspaceId?: string | null,
+): Promise<NativeMediaImportResult> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Sign in to import files')
+
+    const admin = createAdminClient()
+    await assertWorkspaceDocumentTarget(admin, workspaceId, user)
+
+    const documentType = detectNativeDocumentType(input.fileName, input.mimeType)
+    if (documentType !== 'audio' && documentType !== 'video') {
+      throw new Error('This importer accepts audio and video files.')
+    }
+    if (input.sizeBytes <= 0 || input.sizeBytes > MAX_NATIVE_DOCUMENT_BYTES) {
+      throw new Error('Native files must be between 1 byte and 50 MB.')
+    }
+
+    const storageBucket = input.storageBucket || DOCUMENT_FILES_BUCKET
+    const expectedPrefix = `${documentType}/${user.id}/`
+    if (
+      storageBucket !== DOCUMENT_FILES_BUCKET ||
+      !input.storagePath.startsWith(expectedPrefix)
+    ) {
+      throw new Error('The uploaded file path is invalid.')
+    }
+
+    const title = input.title?.trim() || input.fileName.replace(/\.[^.]+$/, '') || `Untitled ${nativeDocumentLabel(documentType)}`
+    const { data: document, error } = await admin
+      .from('documents')
+      .insert({
+        owner_id: user.id,
+        title,
+        html_content: '',
+        visibility: 'private',
+        is_blank: false,
+        type: documentType,
+        source: 'upload',
+        file_storage_bucket: storageBucket,
+        file_storage_path: input.storagePath,
+        file_mime_type: input.mimeType || (documentType === 'audio' ? 'audio/mpeg' : 'video/mp4'),
+        file_size_bytes: Math.round(input.sizeBytes),
+        original_file_name: input.fileName,
+        ...(folderId ? { folder_id: folderId } : {}),
+        ...(workspaceId ? { workspace_id: workspaceId } : {}),
+      })
+      .select('id, title')
+      .single()
+
+    if (error || !document) {
+      await admin.storage.from(storageBucket).remove([input.storagePath])
+      if (/file_storage|file_mime|original_file|file_size/i.test(error?.message || '')) {
+        throw new Error('Native file support is not configured. Apply scripts/sql/document_native_files.sql.')
+      }
+      throw error ?? new Error('Could not create the file record.')
+    }
+
+    const context = [
+      `# ${title}`,
+      '',
+      `${documentType === 'audio' ? 'Audio' : 'Video'} file: ${input.fileName}`,
+      `MIME type: ${input.mimeType || 'unknown'}`,
+      '',
+      'Comments may be anchored to playback timestamps. The comment anchor offset is stored in milliseconds.',
+    ].join('\n')
+    const { error: regionError } = await admin.from('editable_regions').insert({
+      document_id: document.id,
+      region_key: 'media-metadata',
+      content: context,
+    })
+    if (regionError) {
+      console.error('[media-native] metadata region failed:', regionError)
+    }
+
+    return { ok: true, document }
+  } catch (error) {
+    console.error('[media-native] Import failed:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Media import failed',
+    }
+  }
+}
+
+type DocumentFileUrlResult =
+  | {
+      ok: true
+      url: string
+      documentType: NativeDocumentType
+      mimeType: string | null
+      fileName: string | null
+    }
+  | { ok: false; error: string }
+
+/** Resolve an authorized, short-lived URL for any native document file. */
+export async function getDocumentFileUrl(
+  documentId: string,
+): Promise<DocumentFileUrlResult> {
+  try {
+    const { access, admin } = await resolveServerActionDocumentAccess(documentId)
+    if (!access.canView) return { ok: false, error: 'Access denied' }
+    const { data: doc, error: docError } = await admin
+      .from('documents')
+      .select('*')
+      .eq('id', documentId)
+      .single()
+
+    if (docError || !doc) return { ok: false, error: 'Document not found' }
+    const documentType = doc.type as NativeDocumentType
+    if (!['pdf', 'audio', 'video'].includes(documentType)) {
+      return { ok: false, error: 'This document does not have a native file.' }
+    }
+
+    const bucket = doc.file_storage_bucket || 'doc-images'
+    const storagePath = doc.file_storage_path || doc.pdf_storage_path
+    if (!storagePath) return { ok: false, error: 'The original file is missing.' }
+
+    const { data, error } = await admin.storage
+      .from(bucket)
+      .createSignedUrl(storagePath, 3600)
+    if (error || !data?.signedUrl) {
+      console.error('[getDocumentFileUrl] Signed URL error:', error)
+      return { ok: false, error: 'Could not load the original file.' }
+    }
+
+    return {
+      ok: true,
+      url: data.signedUrl,
+      documentType,
+      mimeType: doc.file_mime_type || (documentType === 'pdf' ? 'application/pdf' : null),
+      fileName: doc.original_file_name || null,
+    }
+  } catch (error) {
+    console.error('[getDocumentFileUrl] Error:', error)
+    return { ok: false, error: 'Failed to load the original file.' }
+  }
+}
+
 /**
  * Get a time-limited signed URL for a PDF document's original file.
  * Used by the PdfViewer component to load the PDF into pdfjs.
@@ -5721,56 +5969,12 @@ export async function importPdfAsNative(
 export async function getPdfUrl(
   documentId: string,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  'use server'
-  try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    // Fetch the document — check access
-    const admin = createAdminClient()
-    const { data: doc, error: docError } = await admin
-      .from('documents')
-      .select('owner_id, type, pdf_storage_path, visibility, share_can_edit')
-      .eq('id', documentId)
-      .single()
-
-    if (docError || !doc) {
-      return { ok: false, error: 'Document not found' }
-    }
-    if (doc.type !== 'pdf' || !doc.pdf_storage_path) {
-      return { ok: false, error: 'Not a PDF document' }
-    }
-
-    // Access check: owner, or doc is non-private
-    const isOwner = user?.id && doc.owner_id === user.id
-    const isAccessible = doc.visibility !== 'private' || isOwner
-    if (!isAccessible) {
-      // Check collaborator access
-      if (!user) return { ok: false, error: 'Access denied' }
-      const { data: collab } = await admin
-        .from('document_collaborators')
-        .select('role')
-        .eq('document_id', documentId)
-        .eq('user_id', user.id)
-        .maybeSingle()
-      if (!collab) return { ok: false, error: 'Access denied' }
-    }
-
-    // Create a signed URL (1 hour expiry)
-    const { data: signedData, error: signError } = await admin.storage
-      .from('doc-images')
-      .createSignedUrl(doc.pdf_storage_path, 3600)
-
-    if (signError || !signedData?.signedUrl) {
-      console.error('[getPdfUrl] Signed URL error:', signError)
-      return { ok: false, error: 'Could not generate PDF URL' }
-    }
-
-    return { ok: true, url: signedData.signedUrl }
-  } catch (error) {
-    console.error('[getPdfUrl] Error:', error)
-    return { ok: false, error: 'Failed to get PDF URL' }
+  const result = await getDocumentFileUrl(documentId)
+  if (!result.ok) return result
+  if (result.documentType !== 'pdf') {
+    return { ok: false, error: 'Not a PDF document' }
   }
+  return { ok: true, url: result.url }
 }
 
 /**

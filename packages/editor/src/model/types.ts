@@ -9,12 +9,19 @@ export interface Document {
   share_token: string | null
   created_at: string
   updated_at: string
-  // Document type: 'html' for standard editable HTML docs (default),
-  // 'pdf' for natively-rendered PDF documents.
-  type?: 'html' | 'pdf'
+  // Document type: HTML/Markdown-backed editable documents use `html`;
+  // native PDF, audio, and video files use their matching viewer.
+  type?: 'html' | 'pdf' | 'audio' | 'video'
   // Supabase Storage path for the original PDF file (doc-images bucket).
   // Only set when type='pdf'.
   pdf_storage_path?: string | null
+  // Generic private-file metadata for native PDF/audio/video documents.
+  // pdf_storage_path remains as a legacy fallback for older PDF rows.
+  file_storage_bucket?: string | null
+  file_storage_path?: string | null
+  file_mime_type?: string | null
+  file_size_bytes?: number | null
+  original_file_name?: string | null
   // True when the doc was created via createBlankDocument. False/undefined
   // for imported HTML. The editor_engine chooses between the regions and
   // structured blank-document renderers. Optional in the type so old callers

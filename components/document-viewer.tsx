@@ -12,6 +12,7 @@ import {
   type RegionInputActivity,
 } from '@/components/shadow-dom-viewer'
 import { PdfViewer } from '@/components/pdf-viewer'
+import { MediaViewer } from '@/components/media-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
@@ -427,6 +428,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const documentRefreshRequestRef = useRef(0)
   const [versionHistoryRefreshKey, setVersionHistoryRefreshKey] = useState(0)
   const isStructured = document.editor_engine === 'structured'
+  const isNativeFile =
+    document.type === 'pdf' || document.type === 'audio' || document.type === 'video'
   const notionPageSettings = useMemo(
     () => readNotionPageSettings(document.html_content),
     [document.html_content],
@@ -894,6 +897,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     selectedText: string
     commentId: string
+    anchorOffset?: number
   }[]>([])
   // Standalone (author-attributed) highlights, independent of comment threads.
   const [highlights, setHighlights] = useState<Highlight[]>([])
@@ -1098,6 +1102,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         if (document.type === 'pdf') {
           anchor = scrollContainer.querySelector(
             `[data-pdf-comment-id="${commentId}"]`,
+          )
+        } else if (document.type === 'audio' || document.type === 'video') {
+          anchor = scrollContainer.querySelector(
+            `[data-media-comment-id="${commentId}"]`,
           )
         } else if (isStructured) {
           anchor = scrollContainer.querySelector(
@@ -4056,7 +4064,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // matches the resolved user id. See selfIdentity's anon fallback above.
   const presenceEnabled =
     COLLAB_BACKEND === 'supabase' &&
-    document.type !== 'pdf' &&
+    !isNativeFile &&
     !authLoading
   const {
     online: presenceOnline,
@@ -5186,7 +5194,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       )}
 
       {/* Feature tour for new users (OOBE) */}
-      {!isShared && !isStructured && <FeatureTour shadowRoot={shadowRoot} />}
+      {!isShared && !isStructured && !isNativeFile && <FeatureTour shadowRoot={shadowRoot} />}
 
       {contextMenu && (
         <ContextMenu
@@ -5831,7 +5839,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 home icon, matching where Google Docs puts its document
                 outline toggle, rather than buried in the right-side icon
                 cluster. Hidden for PDFs. */}
-            {document.type !== 'pdf' && (
+            {!isNativeFile && (
               <button
                 onClick={toggleLeftPane}
                 className={`hidden sm:flex items-center justify-center shrink-0 size-9 rounded-full transition-colors ${
@@ -5930,7 +5938,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           <div className="flex items-center gap-2 shrink-0">
             {/* Edit button — view-first mode: owned docs open in read
                 mode; this button switches to the full editor. */}
-            {!isShared && !isEditing && (
+            {!isShared && !isEditing && !isNativeFile && (
               <Button
                 onClick={() => {
                   setIsEditing(true)
@@ -5945,7 +5953,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 Edit
               </Button>
             )}
-            {!isShared && isEditing && !document.is_blank && (
+            {!isShared && isEditing && !document.is_blank && !isNativeFile && (
               <Button
                 variant="outline"
                 onClick={() => void handleDoneEditing()}
@@ -5994,7 +6002,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   )}
 
                   {/* Present */}
-                  <button
+                  {!isNativeFile && <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                     onClick={() => {
                       setMobileToolsOpen(false)
@@ -6003,7 +6011,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   >
                     <Presentation className="size-4 text-muted-foreground shrink-0" />
                     <span>Present</span>
-                  </button>
+                  </button>}
 
                   {/* Version history */}
                   <button
@@ -6045,6 +6053,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   {/* Export — grouped under one labeled section instead
                       of four flat items, mirroring the desktop Tools >
                       Export submenu. */}
+                  {!isNativeFile && <>
                   <div className="h-px bg-border my-1" />
                   <div className="px-3 pt-1 pb-0.5 text-xs font-medium text-muted-foreground">
                     Export
@@ -6094,8 +6103,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     <FileText className="size-4 text-muted-foreground shrink-0" />
                     <span>Google Docs</span>
                   </button>
+                  </>}
 
-                  {!isShared && (
+                  {!isShared && !isNativeFile && (
                     <>
                       <div className="h-px bg-border my-1" />
                       <button
@@ -6136,7 +6146,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
             {/* Navigation pane toggle — mobile only; the desktop copy
                 lives beside the home icon on the left (see above). */}
-            {document.type !== 'pdf' && (
+            {!isNativeFile && (
               <button
                 onClick={toggleLeftPane}
                 className={`sm:hidden p-2 rounded-full transition-colors ${
@@ -6179,7 +6189,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             )}
 
             {/* Comments */}
-            <button
+            {!isNativeFile && <button
               onClick={() => togglePanel('comments')}
               className={`p-2 rounded-full transition-colors ${
                 activePanel === 'comments' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
@@ -6188,7 +6198,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               data-tour="toolbar-comment"
             >
               <MessageSquare className="size-4" />
-            </button>
+            </button>}
 
             {/* Docsmith chat — the flagship AI entry point, so keep it
                 visually prominent even when inactive (full accent color,
@@ -6230,16 +6240,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             )}
 
             {/* Present — hidden on mobile; accessible via Tools drawer */}
-            <button
+            {!isNativeFile && <button
               onClick={handlePresent}
               className="hidden md:block p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
               title="Present"
             >
               <Presentation className="size-4" />
-            </button>
+            </button>}
 
             {/* Export — hidden on mobile; accessible via Tools drawer */}
-            <DropdownMenu>
+            {!isNativeFile && <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   className="hidden md:block p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
@@ -6267,7 +6277,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <span>Google Docs</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+            </DropdownMenu>}
 
             {/* Settings — Beautify, Version history, Publish, Delete. Everything
                 that used to live in the removed "Tools" text-menu and
@@ -6377,7 +6387,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <Clock className="size-4" />
                   <span>Version history</span>
                 </DropdownMenuItem>
-                {!isShared && (
+                {!isShared && !isNativeFile && (
                   <DropdownMenuItem
                     className="cursor-pointer gap-2"
                     onClick={() => {
@@ -6497,7 +6507,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </div>
 
         {/* Toolbar - scrollable on mobile, hidden in view mode */}
-        {isEditing && !isShared && !isStructured && !notionPageLocked && (
+        {isEditing && !isShared && !isStructured && !isNativeFile && !notionPageLocked && (
           <DocumentToolbar
             onZoomChange={setContentZoom}
             onGenerateVideo={() => setShowHtmlVideoDialog(true)}
@@ -6569,7 +6579,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             so they never overlap. Full-height column on desktop; a
             slide-over on mobile. Not shown for PDF docs (no editable
             headings / tabs). */}
-        {leftPaneOpen && document.type !== 'pdf' && (
+        {leftPaneOpen && !isNativeFile && (
           <aside
             className="z-20 flex w-72 shrink-0 flex-col border-r bg-sidebar absolute inset-y-0 left-0 shadow-xl sm:relative sm:inset-auto sm:shadow-none"
             style={{ borderColor: 'var(--border)' }}
@@ -6611,12 +6621,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 regionKey: h.regionKey,
                 selectedText: h.selectedText || '',
                 commentId: h.commentId,
+                anchorOffset: h.anchorOffset,
               })) || []}
               onCommentHighlightClick={(commentId) => {
                 setActiveCommentId(commentId)
                 setActivePanel('comments')
               }}
               activeHighlightCommentId={activeCommentId}
+            />
+          ) : document.type === 'audio' || document.type === 'video' ? (
+            <MediaViewer
+              documentId={document.id}
+              type={document.type}
+              title={document.title}
+              comments={(commentHighlights ?? []).map((highlight) => ({
+                commentId: highlight.commentId,
+                anchorOffset: highlight.anchorOffset,
+                selectedText: highlight.selectedText,
+              }))}
+              activeCommentId={activeCommentId}
+              onAddComment={(anchor) => setCommentDialog({
+                x: anchor.x,
+                y: anchor.y,
+                regionKey: anchor.regionKey,
+                selectedText: anchor.selectedText,
+                anchorOffset: anchor.anchorOffset,
+              })}
+              onCommentClick={(commentId) => {
+                setActiveCommentId(commentId)
+                setActivePanel('comments')
+              }}
             />
           ) : isStructured ? (
             document.structured_projection ? (
