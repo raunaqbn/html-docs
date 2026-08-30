@@ -943,6 +943,25 @@
       "blocker": "none",
       "next_action": "Await Johnny's editorial reply or a published HTML Docs entry; on 2026-09-03, check the article and Gmail once and send at most one evidence-led follow-up only if it adds editorial value.",
       "notes": "Johnny's 2026-08-02 roundup explicitly separates general-purpose, video-editing, and asset/publishing skills, explains the difference between skills and MCP servers, identifies its selection criteria as usefulness, documentation quality, and active maintenance, and discloses Tella's relationship to six listed skills. The live article contained no HTML Docs or html-docs match. Repository, campaign-ledger, Gmail, exact-name, and domain checks found no prior Tella pitch or placement. One personalized plain-text email positioned HTML Docs as the adjacent source-to-published-artifact workflow rather than a recording editor or YouTube uploader; supplied the exact skills CLI install command, a private-until-review test prompt, the canonical source repository and agent guide, and requested neither paid placement nor an affiliate arrangement. Tella's official Contact page publishes hello@tella.com for general inquiries. An automated receipt arrived immediately, states support hours are Monday through Friday and an expected 2–3 business-day response time, and is not counted as an editorial reply."
+    },
+    {
+      "name": "AI Academy — 30 Claude Prompts That Design UI Screens",
+      "url": "https://academy.techpresso.co/prompts/claude-prompts-ui-design",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "sent",
+      "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
+      "sent_at": "2026-08-30T16:03:44-07:00",
+      "checked_at": "2026-08-30",
+      "follow_up_on": "2026-09-07",
+      "contact_email": "louis@dupple.com",
+      "outreach_subject": "A publish-and-review step for your 30 Claude UI prompts",
+      "contact_source": "https://techpresso.co/contact",
+      "gmail_thread_id": "1a054e9ff66f83eb",
+      "gmail_message_id": "1a054e9ff66f83eb",
+      "blocker": "none",
+      "next_action": "Await Louis's editorial reply or an HTML Docs workflow note; on 2026-09-07, check the live prompt library and this Gmail thread once, then send at most one evidence-led follow-up only if it adds editorial value.",
+      "notes": "Louis Corneloup's 2026-08-25 AI Academy library contains 30 hand-curated prompts for self-contained HTML/CSS artifacts and repeatedly specifies responsive behavior, accessibility, design tokens, and UI states, but it contains no HTML Docs or html-docs.com mention and does not cover the post-generation handoff to a durable review URL. The one personalized plain-text pitch referenced the page's exact methodology, positioned HTML Docs as the adjacent publish-and-review step, linked the new open examples pack and canonical source repository, supplied the npx @html-docs/cli publish screen.html test command, offered a fact-checked one- or two-sentence workflow, and requested neither paid placement nor an affiliate arrangement. Techpresso's official Contact page publishes louis@dupple.com for story tips, corrections, and press. Campaign and Gmail checks found no prior Techpresso or AI Academy pitch and no prior message to this address. Louis also founded Dupple; an earlier message about a different Dupple guide to hello@dupple.com bounced, so this note used the named editorial address now published by Techpresso and did not continue or reply to that failed thread."
     }
   ],
   "outreach": [
@@ -1149,11 +1168,29 @@
       "blocker": "none",
       "next_action": "Await Johnny's editorial reply or a published HTML Docs entry; on 2026-09-03, check the live article and this Gmail thread once, then send at most one evidence-led follow-up only if it adds editorial value.",
       "notes": "Sent one personalized plain-text pitch to the general address published on Tella's official Contact page. The email referenced Johnny's 2026-08-02 twelve-skill roundup, its general/video/asset-and-publishing structure, and its explicit skill-versus-MCP explanation. It described the missing source-to-designed-HTML-document plus deterministic narrated-explainer workflow, clarified that HTML Docs is not a recording editor or YouTube uploader, supplied the exact skills CLI installation command and a private-until-review test prompt, linked the canonical public source and agent guide, and explicitly requested neither paid placement nor an affiliate arrangement. Tella returned an automated receipt with a 2–3 business-day response expectation; this is recorded separately and is not treated as an editorial reply."
+    },
+    {
+      "recipient": "louis@dupple.com",
+      "organization": "Techpresso AI Academy",
+      "channel": "email",
+      "subject": "A publish-and-review step for your 30 Claude UI prompts",
+      "status": "sent",
+      "sent_at": "2026-08-30T16:03:44-07:00",
+      "checked_at": "2026-08-30",
+      "follow_up_on": "2026-09-07",
+      "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
+      "article_url": "https://academy.techpresso.co/prompts/claude-prompts-ui-design",
+      "contact_source": "https://techpresso.co/contact",
+      "gmail_thread_id": "1a054e9ff66f83eb",
+      "gmail_message_id": "1a054e9ff66f83eb",
+      "blocker": "none",
+      "next_action": "Await Louis's reply or a published workflow note; on 2026-09-07, check the live page and this Gmail thread once, then send at most one useful follow-up only if it adds new editorial evidence.",
+      "notes": "Sent one personalized plain-text pitch to the named address that Techpresso's official Contact page publishes for story tips, corrections, and press. The message referenced Louis Corneloup's 2026-08-25 hand-curated 30-prompt library, its recurring self-contained HTML/CSS artifact format, and its responsive, accessible, token-based constraints. It identified the missing durable-URL and contextual-review handoff, linked the verified open examples pack and canonical public implementation, supplied the exact npx @html-docs/cli publish screen.html command, offered a fact-checked compact workflow, and explicitly requested neither paid placement nor an affiliate arrangement."
     }
   ],
   "last_run": {
-    "at": "2026-08-30T12:09:29-07:00",
-    "summary": "Improved one linkable asset as the single highest-value non-duplicate action after the reply and submission audit found nothing requiring a response. Published and verified version 1.0 of the Open HTML Artifact Examples Pack at https://www.html-docs.com/guides/html-artifact-examples-pack with five dependency-free source HTML files, five revised public results, transparent synthetic review prompts, concise change records, a CC0 JSON manifest, and SHA-256 checksums. The guide explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes. Vercel reported a successful deployment for commit 61dd685; the guide, manifest, and all ten source/result URLs returned HTTP 200. Gmail contained no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, or Tella editorial response; deployment notifications were unrelated to outreach. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, and source searches found no new independent HTML Docs placement, so no backlink was newly counted. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach remains doxbrix and Tella. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-30T16:03:44-07:00",
+    "summary": "Sent one personalized editorial pitch as the single highest-value non-duplicate action after the reply and submission audit found nothing requiring a response. Louis Corneloup's 2026-08-25 AI Academy page at https://academy.techpresso.co/prompts/claude-prompts-ui-design contains 30 hand-curated prompts for self-contained HTML/CSS artifacts but no durable publish-and-review handoff and no HTML Docs mention. Techpresso's official Contact page publishes louis@dupple.com for story tips, corrections, and press; campaign and Gmail checks found no prior Techpresso or AI Academy pitch and no prior message to this address. The email subject was 'A publish-and-review step for your 30 Claude UI prompts'; Gmail message and thread ID are 1a054e9ff66f83eb. It linked the verified Open HTML Artifact Examples Pack and canonical source repository, supplied the exact npx @html-docs/cli publish screen.html test command, offered a fact-checked compact workflow, and requested neither paid placement nor an affiliate arrangement. Gmail contained no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, or Tella editorial response after the prior run. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, source, and examples-pack searches found no new independent HTML Docs placement; the only fresh domain result was an automated mirror of the owner's own post and was not counted as earned coverage. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach is doxbrix, Tella, and Techpresso AI Academy. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
