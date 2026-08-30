@@ -36,9 +36,15 @@ export default function GuidesPage() {
               headline: 'HTML Artifact Collaboration Checklist 2026',
               url: `${SITE_URL}/guides/html-artifact-collaboration-checklist`,
             },
+            {
+              '@type': 'Dataset',
+              position: 2,
+              name: 'Open HTML Artifact Examples Pack 2026',
+              url: `${SITE_URL}/guides/html-artifact-examples-pack`,
+            },
             ...SEO_GUIDES.map((guide, index) => ({
               '@type': 'Article',
-              position: index + 2,
+              position: index + 3,
               headline: guide.heading,
               url: `${SITE_URL}/guides/${guide.slug}`,
             })),
@@ -86,6 +92,25 @@ export default function GuidesPage() {
               className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-deep"
             >
               Open the checklist <Download className="size-4" aria-hidden="true" />
+            </Link>
+          </article>
+          <article className="flex flex-col rounded-2xl border border-accent/40 bg-[#f4f2e8] p-6 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-[.15em] text-accent">
+              Open examples pack
+            </p>
+            <h2 className="mt-3 font-serif text-2xl font-semibold leading-tight">
+              <Link href="/guides/html-artifact-examples-pack" className="hover:text-accent">
+                Five inspectable HTML artifact revisions
+              </Link>
+            </h2>
+            <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
+              Download source files, open revised results, and inspect the exact review prompt and change summary for five common team artifacts.
+            </p>
+            <Link
+              href="/guides/html-artifact-examples-pack"
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-deep"
+            >
+              Open the examples <Download className="size-4" aria-hidden="true" />
             </Link>
           </article>
           {SEO_GUIDES.map((guide) => (

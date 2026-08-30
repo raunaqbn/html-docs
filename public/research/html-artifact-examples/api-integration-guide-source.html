@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Publish API Guide — Source</title><style>body{font:16px system-ui;max-width:760px;margin:48px auto;padding:0 20px;color:#20231f}pre{background:#111;color:#d8ff45;padding:16px;border-radius:10px;overflow:auto}</style><main><h1>Publish an HTML document</h1><p>Send HTML to the publish endpoint.</p><pre><code>curl -X POST https://api.example.test/documents \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: text/html" \
+  --data-binary @report.html</code></pre><p>The response contains the document URL.</p></main>
