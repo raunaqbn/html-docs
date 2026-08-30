@@ -204,6 +204,203 @@ function ChatToPageDiagram() {
   )
 }
 
+function OrganizationMemoryDiagram() {
+  return (
+    <figure
+      className="mx-auto w-full max-w-[34rem] overflow-hidden rounded-xl bg-card p-3 sm:p-4"
+      role="img"
+      aria-label="Work created by people and AI agents is saved to HTML Docs, where it becomes searchable and can answer future questions with links to the original sources."
+    >
+      <div className="sm:hidden" aria-hidden="true">
+        <p className="text-[9px] font-semibold tracking-[0.1em] text-muted-foreground">
+          WORK FROM ACROSS YOUR ORGANIZATION
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] font-semibold">
+          {['Plans & decisions', 'Meeting notes', 'Research', 'AI-generated work'].map((label) => (
+            <div key={label} className="rounded-md bg-background px-3 py-2.5">
+              {label}
+            </div>
+          ))}
+        </div>
+
+        <div className="py-2 text-center text-sm text-muted-foreground">↓</div>
+
+        <div className="rounded-lg bg-citron-wash px-4 py-4">
+          <p className="text-[9px] font-semibold tracking-[0.1em] text-muted-foreground">HTML DOCS</p>
+          <p className="mt-1 font-serif text-lg font-semibold">Your searchable memory</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">One place for work worth keeping.</p>
+        </div>
+
+        <div className="py-2 text-center text-sm text-muted-foreground">↓</div>
+
+        <div className="rounded-lg bg-background px-4 py-3.5">
+          <p className="text-[9px] font-semibold tracking-[0.1em] text-muted-foreground">ASK YOUR AI</p>
+          <p className="mt-1 text-xs font-semibold">“What did we decide about the launch?”</p>
+          <div className="mt-3 flex items-start gap-2 border-t border-foreground/10 pt-3">
+            <span className="mt-1 size-2 shrink-0 rounded-full bg-citron-signal" />
+            <p className="text-[11px] leading-4 text-muted-foreground">
+              Get a clear answer with a link back to the source.
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-3 border-t border-foreground/10 pt-3 text-[10px] text-muted-foreground">
+          Everyone searches within their access.
+        </p>
+      </div>
+
+      <svg viewBox="0 0 560 330" className="hidden h-auto w-full sm:block" aria-hidden="true">
+
+        <defs>
+          <marker
+            id="memory-arrow"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="5"
+            markerHeight="5"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" opacity="0.55" />
+          </marker>
+        </defs>
+
+        <text x="18" y="24" fill="var(--muted-foreground)" fontSize="10" fontWeight="600" letterSpacing="1.2">
+          WORK FROM ACROSS YOUR ORGANIZATION
+        </text>
+
+        <g fill="var(--background)" stroke="currentColor" strokeOpacity="0.14">
+          <rect x="18" y="48" width="126" height="48" rx="8" />
+          <rect x="18" y="110" width="126" height="48" rx="8" />
+          <rect x="18" y="172" width="126" height="48" rx="8" />
+          <rect x="18" y="234" width="126" height="48" rx="8" />
+        </g>
+
+        <g fill="currentColor" fontSize="12" fontWeight="600">
+          <text x="34" y="70">Plans &amp; decisions</text>
+          <text x="34" y="132">Meeting notes</text>
+          <text x="34" y="194">Research</text>
+          <text x="34" y="256">AI-generated work</text>
+        </g>
+        <g fill="var(--muted-foreground)" fontSize="9.5">
+          <text x="34" y="84">from your team</text>
+          <text x="34" y="146">kept with the outcome</text>
+          <text x="34" y="208">ready to find again</text>
+          <text x="34" y="270">saved by connected agents</text>
+        </g>
+
+        <g
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.32"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          markerEnd="url(#memory-arrow)"
+        >
+          <path d="M150 72 C173 72 174 102 196 106" />
+          <path d="M150 134 C175 134 176 139 196 142" />
+          <path d="M150 196 C174 196 175 181 196 178" />
+          <path d="M150 258 C178 258 176 215 196 212" />
+        </g>
+
+        <path
+          d="M202 67 C202 60 207 56 214 56 H262 L275 70 H352 C360 70 364 75 364 82 V253 C364 261 359 266 351 266 H213 C205 266 200 261 200 253 Z"
+          fill="var(--citron-wash)"
+          stroke="currentColor"
+          strokeOpacity="0.2"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M207 70 C207 64 211 61 218 61 H258"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.28"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+        <text x="220" y="103" fill="var(--muted-foreground)" fontSize="9.5" fontWeight="600" letterSpacing="1">
+          HTML DOCS
+        </text>
+        <text x="220" y="126" fill="currentColor" fontSize="17" fontWeight="650">
+          Searchable memory
+        </text>
+        <text x="220" y="144" fill="var(--muted-foreground)" fontSize="10.5">
+          One place for work worth keeping
+        </text>
+
+        <g fill="var(--card)" stroke="currentColor" strokeOpacity="0.12">
+          <rect x="220" y="165" width="124" height="24" rx="5" />
+          <rect x="220" y="196" width="105" height="24" rx="5" />
+          <rect x="220" y="227" width="116" height="24" rx="5" />
+        </g>
+        <g fill="currentColor" fontSize="9.5" fontWeight="500">
+          <text x="231" y="181">Launch plan</text>
+          <text x="231" y="212">Customer research</text>
+          <text x="231" y="243">Weekly brief</text>
+        </g>
+
+        <path
+          d="M370 145 C390 143 397 127 410 116"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.42"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          markerEnd="url(#memory-arrow)"
+        />
+        <g fill="var(--background)" stroke="currentColor" strokeOpacity="0.16">
+          <rect x="414" y="70" width="130" height="68" rx="10" />
+          <rect x="398" y="179" width="146" height="90" rx="10" />
+        </g>
+        <text x="430" y="91" fill="var(--muted-foreground)" fontSize="9" fontWeight="600" letterSpacing="0.8">
+          ASK YOUR AI
+        </text>
+        <text x="430" y="111" fill="currentColor" fontSize="11.5" fontWeight="600">
+          What did we decide
+        </text>
+        <text x="430" y="126" fill="currentColor" fontSize="11.5" fontWeight="600">
+          about the launch?
+        </text>
+
+        <path
+          d="M478 144 C480 154 478 161 472 171"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.42"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          markerEnd="url(#memory-arrow)"
+        />
+        <circle cx="416" cy="198" r="5" fill="var(--citron-signal)" />
+        <text x="430" y="202" fill="currentColor" fontSize="11" fontWeight="650">
+          A clear answer
+        </text>
+        <text x="414" y="224" fill="var(--muted-foreground)" fontSize="9.5">
+          Grounded in the work your
+        </text>
+        <text x="414" y="238" fill="var(--muted-foreground)" fontSize="9.5">
+          organization already created.
+        </text>
+        <text x="414" y="257" fill="currentColor" fontSize="9.5" fontWeight="600">
+          Open the source →
+        </text>
+
+        <path
+          d="M18 306 C135 301 248 309 364 304 C437 301 496 304 543 301"
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.13"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+        <text x="18" y="322" fill="var(--muted-foreground)" fontSize="9.5">
+          People and agents contribute. Everyone searches within their access.
+        </text>
+      </svg>
+    </figure>
+  )
+}
+
 function InstallOptions() {
   const optionClass =
     `group inline-flex min-h-9 items-center justify-between gap-4 rounded-md border border-foreground/12 bg-card px-3.5 text-sm font-medium transition-colors hover:border-foreground/25 hover:bg-muted ${linkFocus}`
@@ -396,6 +593,51 @@ function PhoneBriefing() {
   )
 }
 
+function OrganizationMemory() {
+  return (
+    <section
+      aria-labelledby="organization-memory-heading"
+      className="mt-14 border-b border-foreground/10 pb-10 sm:mt-16 sm:pb-12"
+    >
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-14">
+        <div className="max-w-xl">
+          <p className="text-xs font-semibold text-muted-foreground">More than a place to share</p>
+          <h2
+            id="organization-memory-heading"
+            className="mt-2 text-balance font-serif text-3xl font-semibold leading-tight tracking-[-0.025em]"
+          >
+            Turn your organization&apos;s work into a second brain.
+          </h2>
+          <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
+            When people and AI agents save their work to HTML Docs, briefs, research, meeting notes, and decisions become one searchable memory—not another trail of chats and folders.
+          </p>
+
+          <dl className="mt-6 max-w-lg border-y border-foreground/10 text-sm">
+            <div className="grid gap-1 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="font-semibold">Search what you know</dt>
+              <dd className="text-muted-foreground">Connected AI can look across every artifact you&apos;re allowed to access.</dd>
+            </div>
+            <div className="grid gap-1 border-t border-foreground/10 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4">
+              <dt className="font-semibold">Return to the source</dt>
+              <dd className="text-muted-foreground">Answers point back to the original page, so the context stays clear and verifiable.</dd>
+            </div>
+          </dl>
+
+          <Link
+            href="/plugins"
+            className={`group mt-6 inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline decoration-foreground/20 underline-offset-4 transition-colors hover:decoration-foreground ${linkFocus}`}
+          >
+            Connect your organization&apos;s AI
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <OrganizationMemoryDiagram />
+      </div>
+    </section>
+  )
+}
+
 function TestimonialCard({ item }: { item: (typeof testimonials)[number] }) {
   return (
     <figure className="group flex min-h-56 flex-col rounded-xl border border-foreground/10 bg-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/25">
@@ -509,6 +751,7 @@ export function LandingPage() {
           <InstallOptions />
           <ArtifactDrive />
           <PhoneBriefing />
+          <OrganizationMemory />
           <TrustedBy />
           <Voices />
         </div>
