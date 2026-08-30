@@ -1,9 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { listAgentKeys } from '@/lib/actions/agent-keys'
-import { UserMenu } from '@/components/user-menu'
 import { ApiKeysManager } from '@/components/settings/api-keys-manager'
-import { HtmlDocsLogo } from '@/components/html-docs-logo'
 
 export const metadata = {
   title: 'API Keys',
@@ -27,30 +25,18 @@ export default async function ApiKeysPage() {
   const keys = await listAgentKeys()
 
   return (
-    <main className="min-h-screen bg-background">
-      <header
-        className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="mx-auto max-w-4xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <HtmlDocsLogo href="/documents" size="sm" />
-          <nav className="flex items-center shrink-0">
-            <UserMenu />
-          </nav>
-        </div>
-      </header>
-
-      <section className="mx-auto max-w-4xl px-4 sm:px-8 py-10">
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold">Agent API keys</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Keys let AI agents read, edit, comment on, and version your
-            documents through the collaboration API. Treat a key like a
-            password — it acts on every document you own.
-          </p>
-        </div>
-        <ApiKeysManager initialKeys={keys} />
-      </section>
-    </main>
+    <section className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mb-6">
+        <h1 className="font-serif text-3xl font-semibold tracking-tight">
+          Agent API keys
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Keys let AI agents read, edit, comment on, and version your documents
+          through the collaboration API. Treat a key like a password — it acts
+          on every document you own.
+        </p>
+      </div>
+      <ApiKeysManager initialKeys={keys} />
+    </section>
   )
 }

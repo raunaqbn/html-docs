@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { AdminTabs } from '@/components/admin/admin-tabs'
 import { isAdmin } from '@/lib/auth/admin'
@@ -29,8 +30,14 @@ export default async function AdminLayout({
       {/* Header */}
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <HtmlDocsLogo href="/" size="sm" />
+          <HtmlDocsLogo href="/documents" size="sm" />
           <div className="flex items-center gap-3">
+            <Link
+              href="/documents"
+              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+            >
+              Library
+            </Link>
             <span className="hidden sm:block text-sm text-muted-foreground">
               {user?.email}
             </span>

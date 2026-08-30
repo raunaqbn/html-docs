@@ -38,24 +38,32 @@ const focus =
 export function AppNav({
   active,
   activeWorkspaceSlug,
+  workspace = false,
 }: {
   active?: AppNavKey
   activeWorkspaceSlug?: string
+  /**
+   * Force the authenticated workspace shell before client auth has hydrated.
+   * Auth-gated layouts (settings, for example) use this to avoid briefly
+   * rendering the public navigation on first paint.
+   */
+  workspace?: boolean
 }) {
   const { user } = useAuth()
   const documentsLibrary = useDocumentsLibrary()
+  const workspaceMode = workspace || Boolean(user) || active === 'documents' || active === 'chat'
 
-  if (active === 'documents' || active === 'chat') {
+  if (workspaceMode) {
     return (
       <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <div className="mx-auto flex max-w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex-nowrap sm:px-8">
           <div className="flex min-w-0 items-center gap-2">
             <MobileNav />
-            <HtmlDocsLogo href="/" variant="terminal" size="sm" caret={false} />
+            <HtmlDocsLogo href="/documents" variant="terminal" size="sm" caret={false} />
             <WorkspaceSwitcher activeSlug={activeWorkspaceSlug} />
           </div>
           {documentsLibrary && <DocumentsLibrarySearch />}
-          <nav className="flex shrink-0 items-center gap-2" aria-label="Drive navigation">
+          <nav className="flex shrink-0 items-center gap-1" aria-label="Workspace navigation">
             <Link
               href="/documents"
               className={`hidden rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:inline-flex ${

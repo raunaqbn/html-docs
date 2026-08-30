@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getDeviceLoginRequest } from '@/lib/actions/device-login'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import { DeviceApprovalCard } from './device-approval-card'
 
 export const dynamic = 'force-dynamic'
@@ -76,7 +77,8 @@ function DeviceShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-md rounded-lg border bg-card p-8 shadow-sm">
-        <h1 className="mb-1 text-lg font-semibold">Sign in a device</h1>
+        <HtmlDocsLogo href="/documents" size="sm" />
+        <h1 className="mb-1 mt-8 text-lg font-semibold">Sign in a device</h1>
         <p className="mb-6 text-xs text-muted-foreground">html-docs.com device login</p>
         {children}
       </div>

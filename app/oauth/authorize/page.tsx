@@ -115,7 +115,7 @@ export default async function OAuthAuthorizePage({ searchParams }: { searchParam
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-12">
       <section className="w-full max-w-md rounded-2xl border bg-background p-7 shadow-xl" style={{ borderColor: 'var(--border)' }}>
-        <HtmlDocsLogo href="/" size="sm" />
+        <HtmlDocsLogo href="/documents" size="sm" />
         <div className="mt-8 text-center">
           {validated.client.logo_uri ? (
             // eslint-disable-next-line @next/next/no-img-element

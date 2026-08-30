@@ -16,7 +16,7 @@ export function UserMenu() {
 
   if (loading) {
     return (
-      <div className="h-8 w-8 flex items-center justify-center">
+      <div className="flex size-11 items-center justify-center">
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     )
@@ -52,7 +52,10 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex items-center h-8 rounded-full hover:ring-2 hover:ring-citron-signal/20 transition-all">
+        <button
+          className="flex size-11 items-center justify-center rounded-full transition-all hover:ring-2 hover:ring-citron-signal/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+          aria-label="Open account menu"
+        >
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
           ) : (

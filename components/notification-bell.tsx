@@ -37,7 +37,6 @@ export function NotificationBell() {
   // Load notifications when dropdown opens
   useEffect(() => {
     if (!isOpen) return
-    setIsLoading(true)
     getNotifications(20).then((data) => {
       setNotifications(data)
       setIsLoading(false)
@@ -103,8 +102,12 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={dropdownRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        onClick={() => {
+          const nextOpen = !isOpen
+          if (nextOpen) setIsLoading(true)
+          setIsOpen(nextOpen)
+        }}
+        className="relative flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
         title="Notifications — comments, replies, mentions, and access requests on your documents"
         aria-label="Notifications — comments, replies, mentions, and access requests on your documents"
       >
@@ -118,7 +121,7 @@ export function NotificationBell() {
 
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-2 w-96 rounded-xl border bg-card shadow-xl overflow-hidden z-[9999]"
+          className="absolute right-0 top-full z-[9999] mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border bg-card shadow-xl"
           style={{ borderColor: 'var(--border)' }}
         >
           {/* Header */}
@@ -141,10 +144,11 @@ export function NotificationBell() {
                   Mark all read
                 </button>
               )}
-              <button
-                onClick={() => setIsOpen(false)}
-                className="rounded p-1 text-muted-foreground hover:bg-muted/60"
-              >
+                <button
+                  onClick={() => setIsOpen(false)}
+                  className="flex size-11 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+                  aria-label="Close notifications"
+                >
                 <X className="size-3.5" />
               </button>
             </div>

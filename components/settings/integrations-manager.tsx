@@ -16,7 +16,7 @@ import {
 import { toast } from 'sonner'
 
 const buttonClass =
-  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd84d] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45'
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd84d] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45'
 
 function IntegrationRow({
   icon: Icon,
@@ -35,7 +35,7 @@ function IntegrationRow({
 }) {
   return (
     <div>
-      <div className="flex min-h-20 items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
+      <div className="flex min-h-20 flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:gap-4 sm:px-5">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted" aria-hidden="true">
           <Icon className={`size-[18px] ${iconClassName || ''}`} />
         </div>
@@ -43,7 +43,9 @@ function IntegrationRow({
           <h3 className="text-sm font-semibold leading-5">{title}</h3>
           <p className="mt-0.5 text-sm leading-5 text-muted-foreground">{description}</p>
         </div>
-        {action}
+        <div className="ml-12 flex w-full items-center sm:ml-0 sm:w-auto sm:justify-end">
+          {action}
+        </div>
       </div>
       {children}
     </div>

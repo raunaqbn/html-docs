@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import Link from 'next/link'
 import {
+  ArrowLeft,
   Captions,
   BookOpen,
   CheckCircle2,
@@ -199,6 +201,13 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
   return (
     <div className="min-h-screen bg-[#090b11] text-[#f4f5f8]">
       <header className="flex flex-wrap items-center gap-4 border-b border-white/8 px-5 py-3">
+        <Link
+          href="/documents?tab=videos"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-white/55 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-mark"
+        >
+          <ArrowLeft className="size-4" />
+          Library
+        </Link>
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-indigo-300">Guided Studio</p>
           <h1 className="text-lg font-semibold">{props.composition.title}</h1>

@@ -80,13 +80,13 @@ export function MobileNav() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <button
-          className="sm:hidden flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent/10 transition-colors"
+          className="flex size-11 items-center justify-center rounded-md transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal sm:hidden"
           aria-label="Open navigation menu"
         >
           <Menu className="h-5 w-5 text-accent" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-64 p-0">
+      <SheetContent side="left" className="flex w-72 flex-col p-0">
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <div className="flex items-center px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
           <HtmlDocsLogo href="/" size="sm" onClick={() => setOpen(false)} />

@@ -1,4 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
 import { buildPlayerDocument } from '@html-docs/html-video'
 import { videoCompositionSchema } from '@html-docs/html-video/types'
 import { createClient } from '@/lib/supabase/server'
@@ -25,6 +27,13 @@ export default async function VideoStudioPage({ params }: { params: Promise<{ id
     return (
       <main className="min-h-screen bg-[#090b11] px-5 py-12 text-white">
         <div className="mx-auto max-w-3xl">
+          <Link
+            href="/documents?tab=videos"
+            className="mb-8 inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/55 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-mark"
+          >
+            <ArrowLeft className="size-4" />
+            Back to Library
+          </Link>
           <p className="text-xs font-semibold uppercase tracking-[.2em] text-indigo-300">Guided Studio · queued</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight">{video.title}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/60">{video.prompt}</p>

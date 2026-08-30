@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import { BookOpen, Check, CheckCircle2, Circle, ExternalLink, Film, LockKeyhole, Play, RotateCcw } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, BookOpen, Check, CheckCircle2, Circle, ExternalLink, Film, LockKeyhole, Play, RotateCcw } from 'lucide-react'
 import type { CourseLesson, CourseProject } from '@html-docs/html-video/course'
 import { saveCourseCheckAttemptAction, saveCourseProgressAction } from '@/lib/actions/course-progress'
 
@@ -254,6 +255,15 @@ export function CourseLearningPreview(props: CourseLearningPreviewProps) {
     <div className="min-h-screen bg-[#f7f5ef] text-[#17201d]">
       <header className="border-b border-[#17201d]/10 bg-[#17201d] px-5 py-5 text-white lg:px-10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4">
+          {props.ownerView && (
+            <Link
+              href="/documents?tab=courses"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dff2a1]"
+            >
+              <ArrowLeft className="size-4" />
+              Library
+            </Link>
+          )}
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#b7dfc9]">{props.ownerView ? 'Private course preview' : 'HTML Docs course'}</p>
             <h1 className="text-xl font-semibold tracking-tight">{props.project.title}</h1>
