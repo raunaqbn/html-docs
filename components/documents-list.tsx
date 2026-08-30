@@ -59,7 +59,7 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
   const [moveTarget, setMoveTarget] = useState<Document | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [removingWsId, setRemovingWsId] = useState<string | null>(null)
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid')
 
   const filteredDocuments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
