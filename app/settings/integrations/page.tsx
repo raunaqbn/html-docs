@@ -26,15 +26,15 @@ export default async function IntegrationsPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur" style={{ borderColor: 'var(--border)' }}>
+      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-8 sm:py-4">
           <HtmlDocsLogo href="/documents" size="sm" />
           <UserMenu />
         </div>
       </header>
-      <section className="mx-auto max-w-4xl px-4 py-10 sm:px-8">
+      <section className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
         <h1 className="text-2xl font-semibold">Integrations</h1>
-        <p className="mb-6 mt-1 text-sm text-muted-foreground">Connect AI clients and turn completed meetings into private, editable documents.</p>
+        <p className="mb-8 mt-1 max-w-xl text-sm text-muted-foreground">Connect the tools you already use to HTML Docs.</p>
         <IntegrationsManager
           mcpUrl={`${appUrl}/mcp`}
           granolaConnected={granolaConnected}
