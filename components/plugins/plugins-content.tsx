@@ -10,6 +10,8 @@ const MCP_URL = 'https://www.html-docs.com/mcp'
 const CLAUDE_INSTALL_URL =
   'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HTML%20Docs&connectorUrl=https%3A%2F%2Fwww.html-docs.com%2Fmcp'
 const CLI_INSTALL = 'npx @html-docs/cli install'
+const INSTINCT_WHATSAPP_NUMBER = '16508702892'
+const INSTINCT_MESSAGES_URL = 'sms:+16506139878'
 const INSTINCT_MESSAGE = `Use HTML Docs whenever you make a substantial report, brief, plan, dashboard, or explainer.
 
 Connect to the authenticated remote MCP server at ${MCP_URL} using OAuth. Create the HTML Docs document privately by default, then send me its authenticated URL. Do not make it public unless I explicitly ask.
@@ -70,11 +72,11 @@ function Step({ number, children }: { number: number; children: ReactNode }) {
 }
 
 export function PluginsContent() {
-  const whatsAppUrl = `https://wa.me/?text=${encodeURIComponent(INSTINCT_MESSAGE)}`
+  const whatsAppUrl = `https://wa.me/${INSTINCT_WHATSAPP_NUMBER}?text=${encodeURIComponent(INSTINCT_MESSAGE)}`
 
   const openMessages = async () => {
     await copyText(INSTINCT_MESSAGE)
-    window.location.href = 'sms:'
+    window.location.href = INSTINCT_MESSAGES_URL
   }
 
   return (
@@ -158,7 +160,7 @@ export function PluginsContent() {
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Tell Instinct to use HTML Docs</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Instinct does not publish a universal messaging number. Send this to the Instinct conversation you already use.
+                Use the Instinct WhatsApp or Messages contact configured for this setup. The complete instruction is ready to send.
               </p>
               <blockquote className="mt-5 whitespace-pre-line border-l-2 border-citron-mark pl-4 text-sm leading-6 text-foreground">
                 {INSTINCT_MESSAGE}
@@ -171,7 +173,7 @@ export function PluginsContent() {
                   className={`inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${focus}`}
                 >
                   <MessageCircle className="size-4" aria-hidden="true" />
-                  Send with WhatsApp
+                  Message Instinct on WhatsApp
                 </a>
                 <button
                   type="button"
