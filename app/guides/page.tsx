@@ -39,12 +39,18 @@ export default function GuidesPage() {
             {
               '@type': 'Dataset',
               position: 2,
+              name: 'Open HTML Artifact Sharing Benchmark Protocol 2026',
+              url: `${SITE_URL}/guides/html-artifact-sharing-benchmark`,
+            },
+            {
+              '@type': 'Dataset',
+              position: 3,
               name: 'Open HTML Artifact Examples Pack 2026',
               url: `${SITE_URL}/guides/html-artifact-examples-pack`,
             },
             ...SEO_GUIDES.map((guide, index) => ({
               '@type': 'Article',
-              position: index + 3,
+              position: index + 4,
               headline: guide.heading,
               url: `${SITE_URL}/guides/${guide.slug}`,
             })),
@@ -70,6 +76,22 @@ export default function GuidesPage() {
 
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-6xl gap-5 px-6 py-14 sm:px-8 md:grid-cols-2 lg:grid-cols-3 md:py-20">
+          <article className="flex flex-col rounded-2xl border border-accent/40 bg-[#f4f2e8] p-6 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-[.15em] text-accent">
+              Open benchmark protocol
+            </p>
+            <h2 className="mt-3 font-serif text-2xl font-semibold leading-tight">
+              <Link href="/guides/html-artifact-sharing-benchmark" className="hover:text-accent">
+                Test ten parts of an HTML artifact handoff
+              </Link>
+            </h2>
+            <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
+              A vendor-neutral protocol and blank evidence scorecard for publishing, review, recovery, automation, access, portability, setup time, and price transparency.
+            </p>
+            <Link href="/guides/html-artifact-sharing-benchmark" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-deep">
+              Open the benchmark <Download className="size-4" aria-hidden="true" />
+            </Link>
+          </article>
           <article className="flex flex-col rounded-2xl border border-accent/40 bg-[#f4f2e8] p-6 shadow-sm">
             <p className="text-xs font-bold uppercase tracking-[.15em] text-accent">
               Open research checklist

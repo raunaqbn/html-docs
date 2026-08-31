@@ -93,6 +93,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     },
     {
+      url: `${baseUrl}/guides/html-artifact-sharing-benchmark`,
+      lastModified: new Date('2026-08-31'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/guides/html-artifact-examples-pack`,
+      lastModified: new Date('2026-08-31'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.85,
+    },
+    {
       url: `${baseUrl}/blog`,
       lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,

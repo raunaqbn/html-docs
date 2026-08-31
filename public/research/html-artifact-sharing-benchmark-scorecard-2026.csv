@@ -1,0 +1,11 @@
+run_id,product,plan,tested_at,tester_relationship,browser,region,criterion_id,criterion,score,evidence_url,documentation_url,elapsed_seconds,limitation,notes
+,,,,,,,B1,Durable URL,,,,,,
+,,,,,,,B2,Rendered review,,,,,,
+,,,,,,,B3,Contextual feedback,,,,,,
+,,,,,,,B4,Version recovery,,,,,,
+,,,,,,,B5,Agent read and update,,,,,,
+,,,,,,,B6,Access control,,,,,,
+,,,,,,,B7,Sharing metadata,,,,,,
+,,,,,,,B8,Portability,,,,,,
+,,,,,,,B9,Setup time,,,,,,
+,,,,,,,B10,Price transparency,,,,,,
