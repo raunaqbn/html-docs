@@ -443,6 +443,25 @@
       "next_action": "Reopen only after www.quiver.live resolves normally; then inspect the live submission policy, repeat exact duplicate checks, and proceed only if the path is free, moderated, and ungated."
     },
     {
+      "name": "Open HTML Artifact Sharing Benchmark Protocol 2026",
+      "url": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+      "channel": "linkable-asset",
+      "priority": 1,
+      "status": "live",
+      "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+      "published_at": "2026-08-31",
+      "verified_at": "2026-08-31",
+      "updated_at": "2026-08-31",
+      "version": "1.0",
+      "protocol_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.json",
+      "scorecard_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv",
+      "bibtex_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Use the protocol only when an editor, researcher, or partner needs a transparent artifact-sharing evaluation method. Publish vendor results only after every result has current primary evidence, an access date, plan constraints, and a disclosed tester relationship.",
+      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately publishes the method and blank scorecard without vendor rankings or implied results. It requires one frozen artifact, three test roles, primary evidence for every score, fresh verification of volatile price and plan facts, and disclosure of the tester's relationship to each product. The guide exposes visible authorship, date, methodology, scoring definitions, scope limitation, citation text, Article and Dataset metadata, downloadable JSON, blank CSV, and BibTeX. Production build, JSON validation, CSV shape validation, and diff checks passed. Vercel deployed asset commit c1a2e02 successfully; the guide, protocol, scorecard, and BibTeX URLs each returned HTTP 200, and the live JSON contained version 1.0 with all ten criteria."
+    },
+    {
       "name": "HTML Artifact Collaboration Checklist 2026",
       "url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "channel": "linkable-asset",
@@ -1190,8 +1209,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-31T10:10:27-07:00",
-    "summary": "Improved the Open HTML Artifact Examples Pack as the single highest-value non-duplicate action after the reply, submission, duplicate, and brand-mention audit found nothing requiring an external response. Version 1.1 at https://www.html-docs.com/guides/html-artifact-examples-pack now shows Raunaq Naidu's authorship, publication and update dates, CC0 license, the exact reproducible methodology, copy-ready Markdown and HTML citations, and a downloadable BibTeX record at https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib. The JSON manifest at https://www.html-docs.com/research/html-artifact-examples-pack-2026.json and schema.org Dataset metadata now expose the same version, dates, canonical URL, citations, and distributions. Production build and JSON validation passed; Vercel deployed commit 4e83108 successfully; the guide, manifest, and BibTeX URL each returned HTTP 200 with version 1.1 content. Gmail contained no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, Tella editorial response, or Techpresso response. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting. The 2026-08-31 due check found issue 17 open without comments, so no duplicate reminder was posted and its next quiet check moved to 2026-09-07. Current exact-name, domain, repository, source, and examples-pack searches found no new independent HTML Docs placement; an automated mirror of the owner's post and a duplicate fork mirror were not counted as earned coverage. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach is doxbrix, Tella, and Techpresso AI Academy. The next best action is to respond immediately if a human editor or maintainer replies; otherwise perform the doxbrix due check on 2026-09-01 and send at most one evidence-led follow-up only if it adds editorial value."
+    "at": "2026-08-31T16:06:59-07:00",
+    "summary": "Published the Open HTML Artifact Sharing Benchmark Protocol 2026 as the single highest-value non-duplicate action after the inbox, submission, duplicate, and current-brand-mention audit found nothing requiring an external response. The vendor-neutral CC0 guide at https://www.html-docs.com/guides/html-artifact-sharing-benchmark defines ten reproducible tests for durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 explicitly publishes no vendor results or implied rankings. It requires one frozen artifact, publisher, signed-out reviewer, and API, CLI, or MCP roles where supported, primary evidence for every score, fresh verification of volatile price and plan facts, and tester-relationship disclosure. The machine-readable protocol is https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.json, the blank evidence scorecard is https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv, and the citation record is https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib. Production build, JSON validation, CSV shape validation, and diff checks passed. Vercel deployed asset commit c1a2e02 successfully; the guide and all three downloads returned HTTP 200, and the live protocol contained version 1.0 with ten criteria. Gmail showed no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, Tella editorial response, or Techpresso response. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, source, and examples-pack searches found no new independent HTML Docs placement; unrelated same-phrase results and owner/fork mirrors were not counted. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach remains doxbrix, Tella, and Techpresso AI Academy. The next best action is to respond immediately if a human editor or maintainer replies; otherwise perform the doxbrix due check on 2026-09-01 and send at most one evidence-led follow-up only if it adds editorial value."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
