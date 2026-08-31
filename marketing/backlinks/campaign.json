@@ -68,7 +68,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -78,7 +78,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
       "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
@@ -147,7 +147,7 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-08-04",
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile."
@@ -216,11 +216,11 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-30",
-      "follow_up_on": "2026-08-31",
+      "checked_at": "2026-08-31",
+      "follow_up_on": "2026-09-07",
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
-      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. Checks through 2026-08-27 found issue 17 still open without comments or a maintainer request, so no duplicate reminder was posted."
+      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. The 2026-08-31 due check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted; the next quiet check is 2026-09-07."
     },
     {
       "destination": "Agent Skill Exchange",
@@ -251,7 +251,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-09-03",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; after merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
@@ -357,7 +357,7 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "submitted",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution."
     },
@@ -369,11 +369,11 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-08-30",
-      "follow_up_on": "2026-08-31",
+      "checked_at": "2026-08-31",
+      "follow_up_on": "2026-09-07",
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
-      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. Checks through 2026-08-27 found the issue still open without comments or a maintainer request, so no duplicate follow-up was posted."
+      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. The 2026-08-31 due check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted; the next quiet check is 2026-09-07."
     },
     {
       "name": "Smithery",
@@ -491,14 +491,15 @@
       "status": "live",
       "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
       "published_at": "2026-08-30",
-      "verified_at": "2026-08-30",
-      "updated_at": "2026-08-30",
-      "version": "1.0",
+      "verified_at": "2026-08-31",
+      "updated_at": "2026-08-31",
+      "version": "1.1",
       "manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.json",
+      "bibtex_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the pack only when it directly supports an editor's request for concrete HTML artifact examples; add examples only when they cover a materially different workflow.",
-      "notes": "Five transparent, reproducible examples cover a product roadmap, incident retrospective, API integration guide, research comparison, and customer onboarding plan. Every example has a dependency-free source HTML download, a revised public result, a clearly labeled synthetic review prompt, a concise change record, and SHA-256 checksums in a CC0 machine-readable manifest. The pack explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes."
+      "notes": "Five transparent, reproducible examples cover a product roadmap, incident retrospective, API integration guide, research comparison, and customer onboarding plan. Every example has a dependency-free source HTML download, a revised public result, a clearly labeled synthetic review prompt, a concise change record, and SHA-256 checksums in a CC0 machine-readable manifest. Version 1.1 adds visible author, publication and update dates, the exact methodology, copy-ready Markdown and HTML citations, a downloadable BibTeX record, and matching Dataset metadata. The guide, manifest, and BibTeX download were verified HTTP 200 after Vercel deployed commit 4e83108. The pack explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -837,7 +838,7 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-09-03",
       "blocker": "none",
       "next_action": "Monitor maintainer review; if merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
@@ -881,7 +882,7 @@
       "status": "sent",
       "target": "https://www.html-docs.com/plugins#compatibility-matrix",
       "sent_at": "2026-08-25",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-09-01",
       "contact_email": "hello@doxbrix.com",
       "outreach_subject": "A missing artifact-review workflow in your 7-tool comparison",
@@ -932,7 +933,7 @@
       "status": "sent",
       "target": "https://www.html-docs.com/agents",
       "sent_at": "2026-08-27T16:24:13-07:00",
-      "checked_at": "2026-08-28",
+      "checked_at": "2026-08-31",
       "auto_replied_at": "2026-08-27T16:24:30-07:00",
       "follow_up_on": "2026-09-03",
       "contact_email": "hello@tella.com",
@@ -952,7 +953,7 @@
       "status": "sent",
       "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
       "sent_at": "2026-08-30T16:03:44-07:00",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-09-07",
       "contact_email": "louis@dupple.com",
       "outreach_subject": "A publish-and-review step for your 30 Claude UI prompts",
@@ -1139,7 +1140,7 @@
       "subject": "A missing artifact-review workflow in your 7-tool comparison",
       "status": "sent",
       "sent_at": "2026-08-25T09:02:10-07:00",
-      "checked_at": "2026-08-27",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-09-01",
       "target": "https://www.html-docs.com/plugins#compatibility-matrix",
       "article_url": "https://www.doxbrix.com/blog/best-ai-documentation-tools",
@@ -1157,7 +1158,7 @@
       "subject": "A source-to-published-artifact skill for your 12-skill list",
       "status": "sent",
       "sent_at": "2026-08-27T16:24:13-07:00",
-      "checked_at": "2026-08-28",
+      "checked_at": "2026-08-31",
       "auto_replied_at": "2026-08-27T16:24:30-07:00",
       "follow_up_on": "2026-09-03",
       "target": "https://www.html-docs.com/agents",
@@ -1176,7 +1177,7 @@
       "subject": "A publish-and-review step for your 30 Claude UI prompts",
       "status": "sent",
       "sent_at": "2026-08-30T16:03:44-07:00",
-      "checked_at": "2026-08-30",
+      "checked_at": "2026-08-31",
       "follow_up_on": "2026-09-07",
       "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
       "article_url": "https://academy.techpresso.co/prompts/claude-prompts-ui-design",
@@ -1189,8 +1190,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-30T16:03:44-07:00",
-    "summary": "Sent one personalized editorial pitch as the single highest-value non-duplicate action after the reply and submission audit found nothing requiring a response. Louis Corneloup's 2026-08-25 AI Academy page at https://academy.techpresso.co/prompts/claude-prompts-ui-design contains 30 hand-curated prompts for self-contained HTML/CSS artifacts but no durable publish-and-review handoff and no HTML Docs mention. Techpresso's official Contact page publishes louis@dupple.com for story tips, corrections, and press; campaign and Gmail checks found no prior Techpresso or AI Academy pitch and no prior message to this address. The email subject was 'A publish-and-review step for your 30 Claude UI prompts'; Gmail message and thread ID are 1a054e9ff66f83eb. It linked the verified Open HTML Artifact Examples Pack and canonical source repository, supplied the exact npx @html-docs/cli publish screen.html test command, offered a fact-checked compact workflow, and requested neither paid placement nor an affiliate arrangement. Gmail contained no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, or Tella editorial response after the prior run. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, source, and examples-pack searches found no new independent HTML Docs placement; the only fresh domain result was an automated mirror of the owner's own post and was not counted as earned coverage. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach is doxbrix, Tella, and Techpresso AI Academy. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check issue 17 on 2026-08-31 and doxbrix on 2026-09-01 without duplicate outreach."
+    "at": "2026-08-31T10:10:27-07:00",
+    "summary": "Improved the Open HTML Artifact Examples Pack as the single highest-value non-duplicate action after the reply, submission, duplicate, and brand-mention audit found nothing requiring an external response. Version 1.1 at https://www.html-docs.com/guides/html-artifact-examples-pack now shows Raunaq Naidu's authorship, publication and update dates, CC0 license, the exact reproducible methodology, copy-ready Markdown and HTML citations, and a downloadable BibTeX record at https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib. The JSON manifest at https://www.html-docs.com/research/html-artifact-examples-pack-2026.json and schema.org Dataset metadata now expose the same version, dates, canonical URL, citations, and distributions. Production build and JSON validation passed; Vercel deployed commit 4e83108 successfully; the guide, manifest, and BibTeX URL each returned HTTP 200 with version 1.1 content. Gmail contained no human editor or maintainer reply, directory approval, rejection, campaign bounce, doxbrix response, Tella editorial response, or Techpresso response. Pull requests 384, 566, and 119 remain open without new maintainer feedback; pull request 67 remains open and conflicting. The 2026-08-31 due check found issue 17 open without comments, so no duplicate reminder was posted and its next quiet check moved to 2026-09-07. Current exact-name, domain, repository, source, and examples-pack searches found no new independent HTML Docs placement; an automated mirror of the owner's post and a duplicate fork mirror were not counted as earned coverage. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Pending outreach is doxbrix, Tella, and Techpresso AI Academy. The next best action is to respond immediately if a human editor or maintainer replies; otherwise perform the doxbrix due check on 2026-09-01 and send at most one evidence-led follow-up only if it adds editorial value."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
