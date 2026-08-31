@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Download, ExternalLink, FileCode2, MessageSquareText } from 'lucide-react'
+import { ArrowRight, Download, ExternalLink, FileCode2, MessageSquareText, Quote } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -10,6 +10,10 @@ const title = 'Open HTML Artifact Examples Pack 2026 | HTML Docs'
 const description =
   'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and a machine-readable manifest.'
 const path = '/guides/html-artifact-examples-pack'
+const markdownCitation =
+  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, 30 Aug. 2026.'
+const htmlCitation =
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, 30 Aug. 2026.'
 
 export const metadata: Metadata = createPageMetadata({
   title,
@@ -72,7 +76,8 @@ export default function HtmlArtifactExamplesPackPage() {
           creator: { '@type': 'Person', name: 'Raunaq Naidu' },
           publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
           datePublished: '2026-08-30',
-          version: '1.0',
+          dateModified: '2026-08-31',
+          version: '1.1',
           license: 'https://creativecommons.org/publicdomain/zero/1.0/',
           isAccessibleForFree: true,
           distribution: [
@@ -81,6 +86,11 @@ export default function HtmlArtifactExamplesPackPage() {
               encodingFormat: 'application/json',
               contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.json`,
             },
+            {
+              '@type': 'DataDownload',
+              encodingFormat: 'application/x-bibtex',
+              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.bib`,
+            },
           ],
         }}
       />
@@ -88,13 +98,24 @@ export default function HtmlArtifactExamplesPackPage() {
       <section className="border-b border-border bg-[#11130f] text-white">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:px-8 md:py-24">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
-            Open examples pack · version 1.0
+            Open examples pack · version 1.1
           </p>
           <h1 className="mt-5 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
             Five HTML artifacts. Every revision is inspectable.
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
+          </p>
+          <p className="mt-4 text-sm leading-6 text-white/55">
+            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 31 Aug. 2026 ·{' '}
+            <a
+              href="https://creativecommons.org/publicdomain/zero/1.0/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-white/30 underline-offset-4 hover:text-white"
+            >
+              CC0 1.0
+            </a>
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a
@@ -104,6 +125,14 @@ export default function HtmlArtifactExamplesPackPage() {
             >
               <Download className="size-4" aria-hidden="true" />
               Download manifest
+            </a>
+            <a
+              href="/research/html-artifact-examples-pack-2026.bib"
+              download
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download BibTeX
             </a>
             <Link
               href="/guides/html-artifact-collaboration-checklist"
@@ -168,6 +197,35 @@ export default function HtmlArtifactExamplesPackPage() {
             <li className="rounded-xl border border-border bg-background p-4">A clearly labeled demonstration review prompt.</li>
             <li className="rounded-xl border border-border bg-background p-4">A machine-readable manifest with SHA-256 checksums.</li>
           </ul>
+        </div>
+      </section>
+
+      <section className="border-b border-border">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 sm:px-8 md:grid-cols-[1fr_1.2fr] md:py-20">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.15em] text-accent">Methodology and citation</p>
+            <h2 className="mt-3 font-serif text-3xl font-semibold">Built to be checked—and cited</h2>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome.
+            </p>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              The manifest records a SHA-256 checksum for every source and revised file, making it possible to confirm that downloaded artifacts match this published version.
+            </p>
+          </div>
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-foreground">
+                <Quote className="size-4 text-accent" aria-hidden="true" /> Markdown citation
+              </p>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-4 text-xs leading-5 text-muted-foreground"><code>{markdownCitation}</code></pre>
+            </div>
+            <div className="rounded-xl border border-border bg-card p-5">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.12em] text-foreground">
+                <Quote className="size-4 text-accent" aria-hidden="true" /> HTML citation
+              </p>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-4 text-xs leading-5 text-muted-foreground"><code>{htmlCitation}</code></pre>
+            </div>
+          </div>
         </div>
       </section>
       <SiteFooter />

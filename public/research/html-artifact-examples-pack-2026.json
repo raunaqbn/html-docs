@@ -1,10 +1,17 @@
 {
   "name": "Open HTML Artifact Examples Pack 2026",
-  "version": "1.0",
+  "version": "1.1",
   "published_at": "2026-08-30",
+  "updated_at": "2026-08-31",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "license": "CC0-1.0",
+  "url": "https://www.html-docs.com/guides/html-artifact-examples-pack",
+  "bibtex_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib",
+  "citation": {
+    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, 30 Aug. 2026.",
+    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, 30 Aug. 2026."
+  },
   "methodology": "Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome.",
   "examples": [
     {"id":"roadmap","title":"Product roadmap","source_url":"https://www.html-docs.com/research/html-artifact-examples/roadmap-source.html","source_sha256":"1d189d2dbfe570e9c9370bea5b2828a064670f00871e3d700cc6330dee8fc7d5","revised_url":"https://www.html-docs.com/research/html-artifact-examples/roadmap-revised.html","revised_sha256":"5d0eaa2155ec6ea879f13fe6678e2e5ff51997086d41f3569acd79673ef91234","review_prompt":"Make ownership and uncertainty scannable without turning the page into a project-management app.","revision":"Added owner labels, confidence states, and a decision-needed callout."},
