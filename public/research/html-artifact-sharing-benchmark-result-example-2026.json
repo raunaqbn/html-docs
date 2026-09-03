@@ -1,0 +1,46 @@
+{
+  "protocol_version": "1.2",
+  "canonical_protocol_url": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+  "product": {
+    "name": "Replace with product name",
+    "plan": "Replace with tested plan",
+    "relationship": "other",
+    "relationship_disclosure": "Replace with the tester's relationship to this product.",
+    "product_url": "https://example.com/"
+  },
+  "fixture": {
+    "id": "HASB-2026-F1",
+    "url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html",
+    "sha256": "fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8",
+    "checksum_verified": false
+  },
+  "run": {
+    "tester": "Replace with tester name",
+    "tested_at": "2026-09-03T16:02:17-07:00",
+    "browser": "Replace with browser and version",
+    "region": "Replace with test region",
+    "agent_client": null,
+    "account_required": false,
+    "payment_method_required": false,
+    "active_setup_seconds": null,
+    "human_wait_seconds": null
+  },
+  "results": [
+    { "id": "B1", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B2", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B3", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B4", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B5", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B6", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B7", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B8", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B9", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null },
+    { "id": "B10", "score": 0, "status": "not-verified", "tested_url": null, "evidence": [], "documentation_urls": [], "finding": "Not yet tested.", "limitation": null }
+  ],
+  "summary": {
+    "completed_tests": 0,
+    "total_score": 0,
+    "interpretation": "not-evaluated",
+    "limitations": ["This is a blank example and contains no vendor result or performance claim."]
+  }
+}

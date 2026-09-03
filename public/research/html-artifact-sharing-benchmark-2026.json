@@ -1,13 +1,13 @@
 {
   "name": "Open HTML Artifact Sharing Benchmark Protocol 2026",
-  "version": "1.1",
+  "version": "1.2",
   "published_at": "2026-08-31",
-  "updated_at": "2026-09-01",
+  "updated_at": "2026-09-03",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "license": "CC0-1.0",
   "url": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
-  "scope_note": "This release publishes a vendor-neutral protocol, frozen test fixture, and blank scorecard. It does not publish or imply vendor results.",
+  "scope_note": "This release publishes a vendor-neutral protocol, frozen test fixture, blank scorecard, result schema, and valid blank example. It does not publish or imply vendor results.",
   "methodology": [
     "Download the versioned frozen fixture and verify its SHA-256 checksum before every run.",
     "Record product, plan, date, browser, region, account requirement, and payment requirement before testing.",
@@ -50,5 +50,7 @@
   ],
   "scorecard_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv",
   "fixture_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html",
+  "result_schema_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-result-schema-2026.json",
+  "result_example_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-result-example-2026.json",
   "bibtex_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib"
 }

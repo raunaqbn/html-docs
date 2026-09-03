@@ -56,7 +56,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            dateModified: '2026-09-01',
+            dateModified: '2026-09-03',
             citation,
           },
           {
@@ -68,13 +68,15 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            version: '1.1',
+            version: '1.2',
             license: 'https://creativecommons.org/publicdomain/zero/1.0/',
             isAccessibleForFree: true,
             distribution: [
               { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.json` },
               { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-scorecard-2026.csv` },
               { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-fixture-2026.html` },
+              { '@type': 'DataDownload', encodingFormat: 'application/schema+json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-schema-2026.json` },
+              { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-example-2026.json` },
               { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.bib` },
             ],
           },
@@ -89,12 +91,12 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <span aria-hidden="true"> / </span>
               <span>Open benchmark protocol</span>
             </nav>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.1</p>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.2</p>
             <h1 className="mt-4 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               Test an HTML artifact handoff with evidence—not feature claims.
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
-              Ten repeatable tests cover publishing, review, recovery, automation, access, portability, setup time, and price transparency. This release publishes the protocol, frozen fixture, and blank scorecard; it does not claim vendor results.
+              Ten repeatable tests cover publishing, review, recovery, automation, access, portability, setup time, and price transparency. This release publishes the protocol, frozen fixture, blank scorecard, and machine-validatable result format; it does not claim vendor results.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-white/55">
               <span>By Raunaq Naidu</span><span aria-hidden="true">·</span>
@@ -187,6 +189,37 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               ))}
             </div>
             <p className="mt-6 text-sm leading-6 text-muted-foreground">Do not rank products with missing evidence. Publish the individual test records, plan constraints, and access dates beside any aggregate.</p>
+          </div>
+        </section>
+
+        <section className="border-b border-border bg-muted/20">
+          <div className="mx-auto grid max-w-5xl gap-10 px-6 py-14 sm:px-8 md:grid-cols-[1fr_1fr] md:py-20">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Portable results</p>
+              <h2 className="mt-3 font-serif text-3xl font-semibold">Publish evidence in a format others can check.</h2>
+              <p className="mt-4 text-sm leading-7 text-muted-foreground">
+                The draft 2020-12 JSON Schema requires all ten criterion IDs exactly once, binds each score to its status, requires evidence for a pass, preserves the tested plan and environment, and makes the tester relationship explicit. The downloadable example is intentionally blank and contains no vendor result.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a href="/research/html-artifact-sharing-benchmark-result-example-2026.json" download className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-semibold text-background">
+                  <Download className="size-4" aria-hidden="true" /> Start with valid JSON
+                </a>
+                <a href="/research/html-artifact-sharing-benchmark-result-schema-2026.json" download className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold">
+                  <Download className="size-4" aria-hidden="true" /> Download schema
+                </a>
+              </div>
+            </div>
+            <aside className="rounded-2xl border border-border bg-background p-6">
+              <h3 className="text-sm font-semibold">Validate a completed result</h3>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">Download the schema beside your result, then run the pinned validator.</p>
+              <pre className="mt-4 overflow-x-auto rounded-lg bg-[#11130f] p-4 text-[11px] leading-5 text-[#d8ff45]"><code>{`npx --yes \\
+  --package=ajv-cli@5.0.0 \\
+  --package=ajv-formats@3.0.1 \\
+  ajv validate --spec=draft2020 \\
+  -c ajv-formats \\
+  -s html-artifact-sharing-benchmark-result-schema-2026.json \\
+  -d your-result.json`}</code></pre>
+            </aside>
           </div>
         </section>
 
