@@ -150,7 +150,8 @@
       "checked_at": "2026-09-01",
       "follow_up_on": "2026-08-04",
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
-      "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile."
+      "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile.",
+      "notes": "The 2026-09-01 audit found pull request 119 still open without maintainer comments or reviews. Three GitHub workflow notification emails for CI, Validate Community Submission, and Verify Submission Liveness said no jobs were run; the pull-request status surface still exposes only the unrelated Vercel authorization failure, so there is no factual change or maintainer request to answer."
     },
     {
       "destination": "Agent Almanac",
@@ -359,7 +360,7 @@
       "status": "submitted",
       "checked_at": "2026-09-01",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution."
+      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. The 2026-09-01 audit found the pull request still open without comments or reviews. Workflow notification emails for https://github.com/MCPFind/mcp-find/actions/runs/30727482197, https://github.com/MCPFind/mcp-find/actions/runs/30727482227, and https://github.com/MCPFind/mcp-find/actions/runs/30727482199 said no jobs were run; the pull-request status surface still exposes only the unrelated Vercel authorization failure, so no repair or response was warranted."
     },
     {
       "name": "Ezeafk Awesome Agent Skills",
@@ -451,15 +452,18 @@
       "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
       "published_at": "2026-08-31",
       "verified_at": "2026-08-31",
-      "updated_at": "2026-08-31",
-      "version": "1.0",
+      "updated_at": "2026-09-01",
+      "version": "1.1",
       "protocol_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.json",
       "scorecard_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv",
+      "fixture_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html",
+      "fixture_sha256": "fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8",
+      "fixture_bytes": 5047,
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the protocol only when an editor, researcher, or partner needs a transparent artifact-sharing evaluation method. Publish vendor results only after every result has current primary evidence, an access date, plan constraints, and a disclosed tester relationship.",
-      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately publishes the method and blank scorecard without vendor rankings or implied results. It requires one frozen artifact, three test roles, primary evidence for every score, fresh verification of volatile price and plan facts, and disclosure of the tester's relationship to each product. The guide exposes visible authorship, date, methodology, scoring definitions, scope limitation, citation text, Article and Dataset metadata, downloadable JSON, blank CSV, and BibTeX. Production build, JSON validation, CSV shape validation, and diff checks passed. Vercel deployed asset commit c1a2e02 successfully; the guide, protocol, scorecard, and BibTeX URLs each returned HTTP 200, and the live JSON contained version 1.0 with all ten criteria."
+      "next_action": "Use the protocol and checksum-verified fixture only when an editor, researcher, or partner needs a transparent artifact-sharing evaluation method. Publish vendor results only after every result has current primary evidence, an access date, plan constraints, and a disclosed tester relationship.",
+      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately published the method and blank scorecard without vendor rankings or implied results. Version 1.1 adds the missing frozen, dependency-free HTML fixture HASB-2026-F1 so every product can be tested against the exact same 5,047-byte artifact. The fixture includes headings, a table, an external link, an image alternative, a stable update region, sharing metadata, and a deterministic accessible interaction. Its recorded SHA-256 checksum is fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8. The guide and machine-readable protocol expose the fixture URL, checksum, and required elements while continuing to publish no vendor rankings or implied results."
     },
     {
       "name": "HTML Artifact Collaboration Checklist 2026",
@@ -1214,8 +1218,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-01T09:05:46-07:00",
-    "summary": "Sent one final evidence-led reply to hello@doxbrix.com with subject Re: A missing artifact-review workflow in your 7-tool comparison as the single highest-value non-duplicate action. The reply linked https://www.html-docs.com/guides/html-artifact-sharing-benchmark and its blank scorecard, tied the vendor-neutral protocol to the article's use-real-content and source-of-truth evaluation guidance, stated that the protocol publishes no vendor rankings, offered a separately labeled first-party HTML Docs row, and requested neither paid placement nor an affiliate arrangement. The exact Gmail thread is 1a039c30d3d62404 and the follow-up message is 1a05db637313aa39. The live doxbrix article remained unchanged with no HTML Docs mention, and Gmail showed no human editor or maintainer reply, directory approval, rejection, or campaign bounce. Pull requests 384, 119, and 566 remain open without new maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact-name, domain, repository, agent-guide, and benchmark-protocol searches found no new independent HTML Docs placement; unrelated same-phrase results and owner or fork mirrors were not counted. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Tella and Techpresso AI Academy still await first editorial replies; doxbrix is now followed up and awaits a response with no further reminder planned. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check Tella and pull request 566 on 2026-09-03."
+    "at": "2026-09-01T16:12:58-07:00",
+    "summary": "Improved the Open HTML Artifact Sharing Benchmark Protocol to version 1.1 as the single highest-value non-duplicate action after the inbox, open-submission, duplicate, and current-mention audit found no external response requiring action. The guide and protocol now publish frozen fixture HASB-2026-F1 at https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html. The dependency-free 5,047-byte HTML file includes headings, a table, an external link, an image alternative, a stable paragraph for contextual feedback and agent updates, canonical and sharing metadata, and a deterministic accessible button interaction. Its SHA-256 checksum is fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8. The Dataset metadata and BibTeX record were synchronized to version 1.1, while the protocol continues to publish no vendor rankings or implied results. Gmail threads showed only the two sent doxbrix messages, the original Tella message plus its automated receipt, and the original Techpresso message; there was no human reply, directory approval, rejection, or campaign bounce. Pull requests 384, 119, and 566 remain open without maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Three MCP Find workflow notification emails said no jobs were run, and the pull-request status surface still shows only the unrelated Vercel authorization failure, so no repair or response was warranted. Current exact-name, domain, repository, agent-guide, and benchmark searches found no new independent HTML Docs placement; unrelated same-phrase results and owner or fork mirrors were not counted. Newly live backlinks this run: none. Pending submissions remain issue 17 and pull requests 384, 67, 119, and 566. Tella and Techpresso AI Academy await first editorial replies; doxbrix awaits a response after its final follow-up. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check Tella and pull request 566 on 2026-09-03."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

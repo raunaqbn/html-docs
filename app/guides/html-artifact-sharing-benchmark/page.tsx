@@ -8,7 +8,7 @@ import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
 const title = 'Open HTML Artifact Sharing Benchmark Protocol 2026 | HTML Docs'
 const description =
-  'A vendor-neutral, reproducible protocol for testing ten parts of an HTML artifact sharing workflow, with evidence requirements and downloadable scorecard data.'
+  'A vendor-neutral, reproducible protocol for testing ten parts of an HTML artifact sharing workflow, with a frozen HTML fixture and downloadable evidence scorecard.'
 const path = '/guides/html-artifact-sharing-benchmark'
 const citation =
   'Naidu, Raunaq. “Open HTML Artifact Sharing Benchmark Protocol 2026.” HTML Docs, 31 Aug. 2026, https://www.html-docs.com/guides/html-artifact-sharing-benchmark.'
@@ -56,7 +56,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            dateModified: '2026-08-31',
+            dateModified: '2026-09-01',
             citation,
           },
           {
@@ -68,12 +68,13 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            version: '1.0',
+            version: '1.1',
             license: 'https://creativecommons.org/publicdomain/zero/1.0/',
             isAccessibleForFree: true,
             distribution: [
               { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.json` },
               { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-scorecard-2026.csv` },
+              { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-fixture-2026.html` },
               { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.bib` },
             ],
           },
@@ -88,12 +89,12 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <span aria-hidden="true"> / </span>
               <span>Open benchmark protocol</span>
             </nav>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.0</p>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.1</p>
             <h1 className="mt-4 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               Test an HTML artifact handoff with evidence—not feature claims.
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
-              Ten repeatable tests cover publishing, review, recovery, automation, access, portability, setup time, and price transparency. This release publishes the protocol and blank scorecard; it does not claim vendor results.
+              Ten repeatable tests cover publishing, review, recovery, automation, access, portability, setup time, and price transparency. This release publishes the protocol, frozen fixture, and blank scorecard; it does not claim vendor results.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-white/55">
               <span>By Raunaq Naidu</span><span aria-hidden="true">·</span>
@@ -107,6 +108,9 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <a href="/research/html-artifact-sharing-benchmark-2026.json" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
                 <Download className="size-4" aria-hidden="true" /> Download protocol JSON
               </a>
+              <a href="/research/html-artifact-sharing-benchmark-fixture-2026.html" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
+                <Download className="size-4" aria-hidden="true" /> Download frozen fixture
+              </a>
             </div>
           </div>
         </header>
@@ -117,7 +121,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Methodology</p>
               <h2 className="mt-3 font-serif text-3xl font-semibold">One artifact, three roles, one evidence bar.</h2>
               <ol className="mt-6 space-y-4 text-sm leading-7 text-muted-foreground">
-                <li><strong className="text-foreground">1. Freeze the test artifact.</strong> Use the same self-contained HTML file for every run, including headings, a table, a link, an image alternative, and one interaction.</li>
+                <li><strong className="text-foreground">1. Use the frozen test artifact.</strong> Download the versioned fixture and verify its SHA-256 checksum before every run. It includes headings, a table, a link, an image alternative, a stable update region, sharing metadata, and one interaction.</li>
                 <li><strong className="text-foreground">2. Start clean.</strong> Record the product, plan, date, browser, region, and whether an account or payment method is required.</li>
                 <li><strong className="text-foreground">3. Test three roles.</strong> Repeat as publisher, signed-out reviewer, and API, CLI, or MCP client where supported.</li>
                 <li><strong className="text-foreground">4. Save primary evidence.</strong> Capture the tested URL, elapsed time, response or screenshot, documentation URL, and limitation for every score.</li>
@@ -131,6 +135,25 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <h3 className="mt-6 text-sm font-semibold">Required disclosure</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Name the tester’s relationship to every evaluated product. HTML Docs results must be labeled first-party and should not be used as independent validation.</p>
             </aside>
+          </div>
+        </section>
+
+        <section className="border-b border-border bg-muted/20">
+          <div className="mx-auto grid max-w-5xl gap-8 px-6 py-14 sm:px-8 md:grid-cols-[1fr_auto] md:items-center md:py-20">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Frozen fixture</p>
+              <h2 className="mt-3 font-serif text-3xl font-semibold">Run every product against the exact same file.</h2>
+              <p className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground">Fixture HASB-2026-F1 is dependency-free and 5,047 bytes. It provides a stable paragraph for comments and agent updates, required semantic elements, explicit sharing metadata, an accessible image alternative, and a deterministic button interaction.</p>
+              <code className="mt-5 block overflow-x-auto rounded-xl border border-border bg-background p-4 text-xs leading-6">SHA-256 fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8</code>
+            </div>
+            <div className="flex flex-col gap-3">
+              <a href="/research/html-artifact-sharing-benchmark-fixture-2026.html" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-lg bg-foreground px-5 py-3 text-sm font-semibold text-background">
+                Open rendered fixture <ExternalLink className="size-4" aria-hidden="true" />
+              </a>
+              <a href="/research/html-artifact-sharing-benchmark-fixture-2026.html" download className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-semibold">
+                <Download className="size-4" aria-hidden="true" /> Download HTML
+              </a>
+            </div>
           </div>
         </section>
 

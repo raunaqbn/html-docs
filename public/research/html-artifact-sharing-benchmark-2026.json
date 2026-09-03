@@ -1,19 +1,36 @@
 {
   "name": "Open HTML Artifact Sharing Benchmark Protocol 2026",
-  "version": "1.0",
+  "version": "1.1",
   "published_at": "2026-08-31",
+  "updated_at": "2026-09-01",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "license": "CC0-1.0",
   "url": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
-  "scope_note": "This release publishes a vendor-neutral protocol and blank scorecard. It does not publish or imply vendor results.",
+  "scope_note": "This release publishes a vendor-neutral protocol, frozen test fixture, and blank scorecard. It does not publish or imply vendor results.",
   "methodology": [
-    "Use the same frozen self-contained HTML artifact for every run.",
+    "Download the versioned frozen fixture and verify its SHA-256 checksum before every run.",
     "Record product, plan, date, browser, region, account requirement, and payment requirement before testing.",
     "Test publisher, signed-out reviewer, and API, CLI, or MCP roles where supported.",
     "Save a tested URL, elapsed time, screenshot or response, documentation URL, and limitation for every score.",
     "Recheck volatile prices and plan limits on the recorded access date."
   ],
+  "fixture": {
+    "id": "HASB-2026-F1",
+    "url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html",
+    "media_type": "text/html",
+    "bytes": 5047,
+    "sha256": "fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8",
+    "required_elements": [
+      "headings",
+      "table",
+      "external link",
+      "image alternative",
+      "stable update region",
+      "sharing metadata",
+      "deterministic interaction"
+    ]
+  },
   "scoring": {
     "2": "Reproducible pass through a documented, generally available workflow with saved evidence.",
     "1": "Qualified pass requiring a documented workaround, higher plan, or material side channel.",
@@ -32,5 +49,6 @@
     {"id":"B10","name":"Price transparency","test":"Record the tested plan, price source URL, access date, and any limit encountered during the run."}
   ],
   "scorecard_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv",
+  "fixture_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html",
   "bibtex_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib"
 }
