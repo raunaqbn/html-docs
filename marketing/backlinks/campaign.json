@@ -335,6 +335,21 @@
       "submission_url": "https://awesomeclaudeskills.com/vote/html-docs-skill-vau7"
     },
     {
+      "destination": "ClaudSkills",
+      "url": "https://claudskills.com/skills/html-docs/",
+      "target": "https://www.html-docs.com/agents",
+      "status": "live",
+      "type": "earned-agent-skill-registry-listing",
+      "discovered_at": "2026-09-04",
+      "checked_at": "2026-09-04",
+      "verified_at": "2026-09-04",
+      "follow_up_on": null,
+      "source_url": "https://github.com/raunaqbn/html-docs-skill/blob/HEAD/html-docs/SKILL.md",
+      "blocker": "none",
+      "next_action": "Monitor the canonical public profile, source attribution, and direct agent-guide link; revisit only if the listing disappears or becomes materially inaccurate.",
+      "notes": "Discovered during the current exact-name, domain, repository, agent-guide, and benchmark mention audit; no outreach or submission produced it. ClaudSkills states that its free registry crawls public GitHub SKILL.md repositories nightly and applies structural admission and security checks. The canonical public profile returned HTTP 200, identifies HTML Docs, reproduces the current skill description and instructions, links the exact canonical SKILL.md source, and includes a direct https://www.html-docs.com/agents link with rel=\"noopener\" and no nofollow attribute. The page declares robots noindex,follow, so treat this as a relevant ecosystem referral and source-attribution backlink rather than an indexable editorial page. The profile reports last updated 2026-07-25. A direct profile check proved that an HTML Docs entry already existed, so the published submission form was not used and no duplicate was created."
+    },
+    {
       "destination": "HTML Capsule — Current voices in HTML-for-AI",
       "url": "https://htmlcapsule.org/precedents#raunaq-bhutoria-html-docs-com",
       "target": "https://html-docs.com/",
@@ -888,6 +903,22 @@
       "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. No email address, account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
     },
     {
+      "name": "ClaudSkills",
+      "url": "https://claudskills.com/skills/html-docs/",
+      "channel": "agent-skill-registry",
+      "priority": 1,
+      "status": "live",
+      "target": "https://www.html-docs.com/agents",
+      "discovered_at": "2026-09-04",
+      "checked_at": "2026-09-04",
+      "verified_at": "2026-09-04",
+      "follow_up_on": null,
+      "source_url": "https://github.com/raunaqbn/html-docs-skill/blob/HEAD/html-docs/SKILL.md",
+      "blocker": "none",
+      "next_action": "Monitor the canonical public profile and referral traffic; do not submit again unless ClaudSkills removes the entry and explicitly asks for a re-crawl request.",
+      "notes": "Earned automatically from the public repository without campaign outreach or submission. The canonical profile returned HTTP 200, names HTML Docs, reproduces the current skill content, attributes the exact canonical SKILL.md source, and links https://www.html-docs.com/agents directly with rel=\"noopener\" and no nofollow attribute. Its robots directive is noindex,follow, so this is a relevant ecosystem referral and source-attribution backlink rather than an indexable editorial placement. The profile reports last updated 2026-07-25. The existing profile was verified before any form write, preventing a duplicate submission."
+    },
+    {
       "name": "BehiSecc/awesome-claude-skills",
       "url": "https://github.com/BehiSecc/awesome-claude-skills/pull/566",
       "channel": "agent-skill-curated-list",
@@ -1297,8 +1328,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-04T09:01:06-07:00",
-    "summary": "Submitted HTML Docs once to the manually reviewed Awesome Claude Skills directory as the single highest-value non-duplicate action after the inbox, open-submission, duplicate, and current-mention audit found no response or approval requiring action. Exact-name, domain, repository, campaign-ledger, and live-catalog checks found no existing HTML Docs listing or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public submitter raunaqbn, and a factual reviewer note covering the MIT-licensed source-grounded document, narrated-video, and course workflows; CLI, MCP, publishing, review, and revision support; compatible agents; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and public review URL https://awesomeclaudeskills.com/vote/html-docs-skill-vau7. The review page returned HTTP 200, names raunaqbn/html-docs-skill, reproduces the repository description, and links the canonical repository. No email, account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was required. Gmail showed no human editorial reply, directory approval, rejection, or campaign bounce; Tella's automated receipt remains the only inbound campaign message. Pull requests 384, 119, and 566 remain open and mergeable without maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. A newly indexed dev55acc-ai repository mention was excluded because GitHub identifies it as a zero-star fork of TensorBlock/awesome-mcp-servers, not an independent referring domain. Other current exact-name, domain, repository, agent-guide, and benchmark searches found no new independent placement. Newly live direct backlinks this run: none. Pending submissions are Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check Techpresso AI Academy and issue 17 on 2026-09-07, and Awesome Claude Skills on 2026-09-11."
+    "at": "2026-09-04T16:05:57-07:00",
+    "summary": "Verified the earned ClaudSkills profile https://claudskills.com/skills/html-docs/ as the single highest-value non-duplicate action after the inbox, open-submission, duplicate, and current-mention audit found no response or approval requiring action. The canonical profile returned HTTP 200, names HTML Docs, reproduces the current skill description and instructions, attributes the exact canonical source https://github.com/raunaqbn/html-docs-skill/blob/HEAD/html-docs/SKILL.md, and contains a direct https://www.html-docs.com/agents link with rel=\"noopener\" and no nofollow attribute. It declares robots noindex,follow and reports last updated 2026-07-25, so it is recorded as a relevant earned ecosystem referral and source-attribution backlink rather than an indexable editorial page. ClaudSkills' public policy says the free registry discovers public SKILL.md repositories nightly and applies structural admission and security checks. Because the direct profile check proved that HTML Docs was already listed, the free review form was not submitted and no duplicate was created. Gmail showed only Vercel's successful deployment confirmation for the prior ledger commit; the doxbrix, Tella, Techpresso, and Thally threads contain no new human reply, approval, rejection, or bounce, and Tella's automated receipts remain the only inbound campaign response. Pull requests 384, 119, and 566 remain open and mergeable without maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Awesome Claude Skills review html-docs-skill-vau7 remains live and awaiting listing with three stars. Other current exact-name, domain, repository, agent-guide, and benchmark searches found no new independent placement; the previously identified dev55acc-ai mirror remains excluded as a TensorBlock fork rather than an independent referring domain. Newly verified live direct backlink this run: ClaudSkills to /agents. Pending submissions are Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check Techpresso AI Academy and issue 17 on 2026-09-07, Thally on 2026-09-09, BehiSecc on 2026-09-10, and Awesome Claude Skills on 2026-09-11."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
