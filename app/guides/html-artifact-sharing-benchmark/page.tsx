@@ -56,7 +56,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            dateModified: '2026-09-03',
+            dateModified: '2026-09-06',
             citation,
           },
           {
@@ -68,7 +68,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            version: '1.2',
+            version: '1.3',
             license: 'https://creativecommons.org/publicdomain/zero/1.0/',
             isAccessibleForFree: true,
             distribution: [
@@ -77,6 +77,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-fixture-2026.html` },
               { '@type': 'DataDownload', encodingFormat: 'application/schema+json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-schema-2026.json` },
               { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-example-2026.json` },
+              { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-run-template-2026.md` },
               { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.bib` },
             ],
           },
@@ -91,7 +92,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <span aria-hidden="true"> / </span>
               <span>Open benchmark protocol</span>
             </nav>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.2</p>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.3</p>
             <h1 className="mt-4 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               Test an HTML artifact handoff with evidence—not feature claims.
             </h1>
@@ -112,6 +113,9 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               </a>
               <a href="/research/html-artifact-sharing-benchmark-fixture-2026.html" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
                 <Download className="size-4" aria-hidden="true" /> Download frozen fixture
+              </a>
+              <a href="/research/html-artifact-sharing-benchmark-run-template-2026.md" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
+                <Download className="size-4" aria-hidden="true" /> Download run worksheet
               </a>
             </div>
           </div>
@@ -201,6 +205,9 @@ export default function HtmlArtifactSharingBenchmarkPage() {
                 The draft 2020-12 JSON Schema requires all ten criterion IDs exactly once, binds each score to its status, requires evidence for a pass, preserves the tested plan and environment, and makes the tester relationship explicit. The downloadable example is intentionally blank and contains no vendor result.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
+                <a href="/research/html-artifact-sharing-benchmark-run-template-2026.md" download className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-semibold text-background">
+                  <Download className="size-4" aria-hidden="true" /> Record a benchmark run
+                </a>
                 <a href="/research/html-artifact-sharing-benchmark-result-example-2026.json" download className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-semibold text-background">
                   <Download className="size-4" aria-hidden="true" /> Start with valid JSON
                 </a>

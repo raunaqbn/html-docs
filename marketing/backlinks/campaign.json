@@ -68,7 +68,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -78,7 +78,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
       "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
@@ -147,7 +147,7 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-08-04",
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile.",
@@ -217,7 +217,7 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-09-07",
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
@@ -252,7 +252,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-09-10",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; after merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
@@ -325,7 +325,7 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-09-11",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
@@ -389,7 +389,7 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "submitted",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. The 2026-09-01 audit found the pull request still open without comments or reviews. Workflow notification emails for https://github.com/MCPFind/mcp-find/actions/runs/30727482197, https://github.com/MCPFind/mcp-find/actions/runs/30727482227, and https://github.com/MCPFind/mcp-find/actions/runs/30727482199 said no jobs were run; the pull-request status surface still exposes only the unrelated Vercel authorization failure, so no repair or response was warranted."
     },
@@ -401,7 +401,7 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-09-07",
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
@@ -483,8 +483,8 @@
       "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
       "published_at": "2026-08-31",
       "verified_at": "2026-08-31",
-      "updated_at": "2026-09-03",
-      "version": "1.2",
+      "updated_at": "2026-09-06",
+      "version": "1.3",
       "protocol_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.json",
       "scorecard_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv",
       "fixture_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-fixture-2026.html",
@@ -492,11 +492,12 @@
       "fixture_bytes": 5047,
       "result_schema_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-result-schema-2026.json",
       "result_example_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-result-example-2026.json",
+      "run_template_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-run-template-2026.md",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the protocol, checksum-verified fixture, result schema, and blank example only when an editor, researcher, or partner needs a transparent artifact-sharing evaluation method. Publish vendor results only after the completed record validates and every result has current primary evidence, an access date, plan constraints, and a disclosed tester relationship.",
-      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately published the method and blank scorecard without vendor rankings or implied results. Version 1.1 added the frozen, dependency-free HTML fixture HASB-2026-F1 so every product can be tested against the exact same 5,047-byte artifact. Version 1.2 adds a draft 2020-12 JSON Schema and valid blank example for portable result records. The schema requires all ten criterion IDs exactly once, binds scores to statuses, requires evidence for passes, records the tested plan and environment, preserves the exact fixture checksum, and requires a tester-relationship disclosure. The guide includes a pinned AJV validation command and continues to publish no vendor rankings or implied results."
+      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately published the method and blank scorecard without vendor rankings or implied results. Version 1.1 added the frozen, dependency-free HTML fixture HASB-2026-F1 so every product can be tested against the exact same 5,047-byte artifact. Version 1.2 added a draft 2020-12 JSON Schema and valid blank example for portable result records. Version 1.3 adds a CC0 Markdown run worksheet that records the product, plan, test environment, three roles, setup and waiting time, every criterion's primary evidence and source, relationship disclosure, redaction check, and publication checklist before results are cited. The guide links the worksheet and includes it in Dataset metadata while continuing to publish no vendor rankings or implied results."
     },
     {
       "name": "HTML Artifact Collaboration Checklist 2026",
@@ -894,7 +895,7 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-09-11",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
@@ -926,7 +927,7 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-09-04",
+      "checked_at": "2026-09-06",
       "follow_up_on": "2026-09-10",
       "blocker": "none",
       "next_action": "Monitor maintainer review; if merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
@@ -1328,8 +1329,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-04T16:05:57-07:00",
-    "summary": "Verified the earned ClaudSkills profile https://claudskills.com/skills/html-docs/ as the single highest-value non-duplicate action after the inbox, open-submission, duplicate, and current-mention audit found no response or approval requiring action. The canonical profile returned HTTP 200, names HTML Docs, reproduces the current skill description and instructions, attributes the exact canonical source https://github.com/raunaqbn/html-docs-skill/blob/HEAD/html-docs/SKILL.md, and contains a direct https://www.html-docs.com/agents link with rel=\"noopener\" and no nofollow attribute. It declares robots noindex,follow and reports last updated 2026-07-25, so it is recorded as a relevant earned ecosystem referral and source-attribution backlink rather than an indexable editorial page. ClaudSkills' public policy says the free registry discovers public SKILL.md repositories nightly and applies structural admission and security checks. Because the direct profile check proved that HTML Docs was already listed, the free review form was not submitted and no duplicate was created. Gmail showed only Vercel's successful deployment confirmation for the prior ledger commit; the doxbrix, Tella, Techpresso, and Thally threads contain no new human reply, approval, rejection, or bounce, and Tella's automated receipts remain the only inbound campaign response. Pull requests 384, 119, and 566 remain open and mergeable without maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Awesome Claude Skills review html-docs-skill-vau7 remains live and awaiting listing with three stars. Other current exact-name, domain, repository, agent-guide, and benchmark searches found no new independent placement; the previously identified dev55acc-ai mirror remains excluded as a TensorBlock fork rather than an independent referring domain. Newly verified live direct backlink this run: ClaudSkills to /agents. Pending submissions are Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check Techpresso AI Academy and issue 17 on 2026-09-07, Thally on 2026-09-09, BehiSecc on 2026-09-10, and Awesome Claude Skills on 2026-09-11."
+    "at": "2026-09-06T09:10:55-07:00",
+    "summary": "Improved the Open HTML Artifact Sharing Benchmark to version 1.3 as the single highest-value non-duplicate action after the inbox, open-submission, duplicate, and current-mention audit found no response or approval requiring action. The new CC0 run worksheet at https://www.html-docs.com/research/html-artifact-sharing-benchmark-run-template-2026.md gives editors and independent testers a citation-ready way to record the exact product, plan, environment, publisher, signed-out reviewer, agent interface, active setup time, human waiting time, and primary evidence, source, access date, and limitation for all ten criteria. It also requires relationship disclosure, evidence redaction, current price and plan checks, and schema validation before comparative claims are published. The guide now links the worksheet, includes it in Dataset metadata, and synchronizes the protocol JSON and BibTeX record at version 1.3 while continuing to publish no vendor rankings or implied results. Gmail contains no new campaign message and the doxbrix, Tella, Techpresso, and Thally threads contain no human reply, approval, rejection, or bounce; Tella's automated receipts remain the only inbound response. Pull requests 384, 119, and 566 remain open and mergeable without maintainer feedback; pull request 67 remains open and conflicting; issue 17 remains open without comments. Awesome Claude Skills review html-docs-skill-vau7 remains indexable, pending moderation, and unchanged at three GitHub stars. The current GuildSkills sitemap contains no HTML Docs or html-docs profile, so no duplicate or unverified live placement was recorded and its email-gated search was not used. Current exact-name, domain, repository, agent-guide, and benchmark searches found no new independent placement; the known mcpservers.org result remains live and the dev55acc-ai page remains excluded as a TensorBlock mirror. Newly verified live backlinks this run: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to respond immediately if a human editor or maintainer replies; otherwise check Techpresso AI Academy and issue 17 on 2026-09-07, Thally on 2026-09-09, BehiSecc on 2026-09-10, and Awesome Claude Skills on 2026-09-11."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
