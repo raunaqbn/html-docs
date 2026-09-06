@@ -1,9 +1,13 @@
 # HTML Artifact Sharing Benchmark — Run Worksheet
 
-Protocol version: 1.3  
-Protocol: https://www.html-docs.com/guides/html-artifact-sharing-benchmark  
-Fixture ID: HASB-2026-F1  
-Fixture SHA-256: `fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8`  
+Protocol version: 1.3
+
+Protocol: https://www.html-docs.com/guides/html-artifact-sharing-benchmark
+
+Fixture ID: HASB-2026-F1
+
+Fixture SHA-256: `fe6f01956e9ac8e8424872bb40d862e5852d9ff3d28d359066045aed45dc3fb8`
+
 License: CC0 1.0
 
 Use one copy of this worksheet for one product, plan, and test date. Do not infer a pass from marketing copy. A score of 1 or 2 requires saved primary evidence; otherwise record 0.
@@ -150,5 +154,3 @@ For every criterion, record the score, status, tested URL, primary evidence, doc
 - Unverified criteria excluded from comparative claims: yes / no
 
 ## Notes
-
-
