@@ -1,17 +1,18 @@
 {
   "name": "HTML Docs Agent Compatibility Matrix 2026",
-  "version": "1.4",
+  "version": "1.5",
   "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-24",
-  "date_modified": "2026-08-29",
-  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.4, HTML Docs, August 29, 2026.",
-  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.4, August 29, 2026.",
-  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.4, August 29, 2026.",
+  "date_modified": "2026-09-12",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.5, HTML Docs, September 12, 2026.",
+  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.5, September 12, 2026.",
+  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.5, September 12, 2026.",
   "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
   "sources": [
     "https://www.html-docs.com/developers#mcp-server",
+    "https://www.html-docs.com/create",
     "https://github.com/raunaqbn/html-docs-skill",
     "https://www.npmjs.com/package/@html-docs/cli",
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
@@ -64,6 +65,24 @@
       "authentication": "HTML Docs account",
       "support_level": "installer-supported",
       "note": "The installer detects Cursor and adds the HTML Docs MCP configuration."
+    },
+    {
+      "client": "Windsurf",
+      "recommended_path": "HTML Docs installer",
+      "connection": "npx @html-docs/cli install",
+      "transport": "Installer-managed MCP configuration",
+      "authentication": "HTML Docs account",
+      "support_level": "installer-supported",
+      "note": "The installer detects Windsurf and adds the HTML Docs MCP configuration."
+    },
+    {
+      "client": "Cline",
+      "recommended_path": "HTML Docs installer",
+      "connection": "npx @html-docs/cli install",
+      "transport": "Installer-managed MCP configuration",
+      "authentication": "HTML Docs account",
+      "support_level": "installer-supported",
+      "note": "The installer detects Cline and adds the HTML Docs MCP configuration."
     },
     {
       "client": "Gemini CLI",

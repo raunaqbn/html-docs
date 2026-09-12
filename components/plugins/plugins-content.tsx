@@ -74,7 +74,7 @@ function Step({ number, children }: { number: number; children: ReactNode }) {
   )
 }
 
-export function PluginsContent() {
+export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: ReactNode }) {
   const whatsAppUrl = `https://wa.me/${INSTINCT_WHATSAPP_NUMBER}?text=${encodeURIComponent(INSTINCT_MESSAGE)}`
 
   const openMessages = async () => {
@@ -228,6 +228,8 @@ export function PluginsContent() {
             </div>
           </section>
         </div>
+
+        {compatibilityMatrix}
 
         <aside className="border-y border-foreground/10 py-6" aria-label="Privacy note">
           <p className="text-sm font-semibold">Private by default means private.</p>

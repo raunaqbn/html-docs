@@ -1,4 +1,5 @@
 import { PluginsContent } from '@/components/plugins/plugins-content'
+import { CompatibilityMatrix } from '@/components/plugins/compatibility-matrix'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
@@ -20,5 +21,5 @@ export const metadata = createPageMetadata({
 export const revalidate = 3600
 
 export default function PluginsPage() {
-  return <PluginsContent />
+  return <PluginsContent compatibilityMatrix={<CompatibilityMatrix />} />
 }
