@@ -11,9 +11,9 @@ const description =
   'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and a machine-readable manifest.'
 const path = '/guides/html-artifact-examples-pack'
 const markdownCitation =
-  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, 30 Aug. 2026.'
+  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.2, 13 Sep. 2026.'
 const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, 30 Aug. 2026.'
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.2, 13 Sep. 2026.'
 
 export const metadata: Metadata = createPageMetadata({
   title,
@@ -76,8 +76,8 @@ export default function HtmlArtifactExamplesPackPage() {
           creator: { '@type': 'Person', name: 'Raunaq Naidu' },
           publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
           datePublished: '2026-08-30',
-          dateModified: '2026-08-31',
-          version: '1.1',
+          dateModified: '2026-09-13',
+          version: '1.2',
           license: 'https://creativecommons.org/publicdomain/zero/1.0/',
           isAccessibleForFree: true,
           distribution: [
@@ -91,6 +91,11 @@ export default function HtmlArtifactExamplesPackPage() {
               encodingFormat: 'application/x-bibtex',
               contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.bib`,
             },
+            {
+              '@type': 'DataDownload',
+              encodingFormat: 'text/plain',
+              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.sha256`,
+            },
           ],
         }}
       />
@@ -98,7 +103,7 @@ export default function HtmlArtifactExamplesPackPage() {
       <section className="border-b border-border bg-[#11130f] text-white">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:px-8 md:py-24">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
-            Open examples pack · version 1.1
+            Open examples pack · version 1.2
           </p>
           <h1 className="mt-5 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
             Five HTML artifacts. Every revision is inspectable.
@@ -107,7 +112,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 31 Aug. 2026 ·{' '}
+            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 13 Sep. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
@@ -133,6 +138,14 @@ export default function HtmlArtifactExamplesPackPage() {
             >
               <Download className="size-4" aria-hidden="true" />
               Download BibTeX
+            </a>
+            <a
+              href="/research/html-artifact-examples-pack-2026.sha256"
+              download
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download checksums
             </a>
             <Link
               href="/guides/html-artifact-collaboration-checklist"
@@ -209,8 +222,15 @@ export default function HtmlArtifactExamplesPackPage() {
               Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome.
             </p>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              The manifest records a SHA-256 checksum for every source and revised file, making it possible to confirm that downloaded artifacts match this published version.
+              The manifest and standard checksum file record a SHA-256 digest for every source and revised file, making it possible to confirm that downloaded artifacts match this published version.
             </p>
+            <div className="mt-5 rounded-xl border border-border bg-card p-5">
+              <p className="text-xs font-bold uppercase tracking-[.12em] text-foreground">Verify all ten files</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                From the folder containing the downloaded <code>html-artifact-examples</code> directory, run:
+              </p>
+              <pre className="mt-3 overflow-x-auto rounded-lg bg-muted/50 p-4 text-xs leading-5 text-muted-foreground"><code>shasum -a 256 -c html-artifact-examples-pack-2026.sha256</code></pre>
+            </div>
           </div>
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-card p-5">

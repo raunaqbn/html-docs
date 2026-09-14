@@ -1,16 +1,17 @@
 {
   "name": "Open HTML Artifact Examples Pack 2026",
-  "version": "1.1",
+  "version": "1.2",
   "published_at": "2026-08-30",
-  "updated_at": "2026-08-31",
+  "updated_at": "2026-09-13",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "license": "CC0-1.0",
   "url": "https://www.html-docs.com/guides/html-artifact-examples-pack",
   "bibtex_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib",
+  "checksum_manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.sha256",
   "citation": {
-    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, 30 Aug. 2026.",
-    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, 30 Aug. 2026."
+    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.2, 13 Sep. 2026.",
+    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.2, 13 Sep. 2026."
   },
   "methodology": "Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome.",
   "examples": [
