@@ -560,20 +560,20 @@
       "url": "https://www.html-docs.com/guides/html-artifact-examples-pack",
       "channel": "linkable-asset",
       "priority": 1,
-      "status": "deployment-blocked",
+      "status": "live",
       "target": "https://www.html-docs.com/guides/html-artifact-examples-pack",
       "published_at": "2026-08-30",
-      "verified_at": "2026-08-31",
+      "verified_at": "2026-09-14",
       "updated_at": "2026-09-13",
-      "checked_at": "2026-09-13",
+      "checked_at": "2026-09-14",
       "version": "1.2",
       "manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib",
       "checksum_manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.sha256",
       "follow_up_on": null,
-      "blocker": "Version 1.2 is committed and pushed, but the automatic deployments for asset commit c012b81 and ledger commit 2940c87, two earlier cache-free redeployments, and the 2026-09-13 cache-free redeployment dpl_6w5XRKxGTg44Ks5n5biJrP75jf65 all failed because the unrelated /artifacts static page exceeded Next.js's 60-second prerender limit while an upstream request timed out. Production therefore still serves version 1.1 and the new checksum URL returns HTTP 404.",
-      "next_action": "Retry the current origin/main deployment after the upstream /artifacts request recovers. Once Vercel succeeds, verify the guide reports version 1.2, the checksum URL returns HTTP 200, every checksum validates, and /admin/backlinks reflects this ledger; then return the asset to live status. Do not send outreach about version 1.2 before those checks pass.",
-      "notes": "Five transparent, reproducible examples cover a product roadmap, incident retrospective, API integration guide, research comparison, and customer onboarding plan. Every example has a dependency-free source HTML download, a revised public result, a clearly labeled synthetic review prompt, a concise change record, and SHA-256 checksums in a CC0 machine-readable manifest. Version 1.1 added visible author, publication and update dates, the exact methodology, copy-ready Markdown and HTML citations, a downloadable BibTeX record, and matching Dataset metadata. Version 1.2 adds a standard downloadable SHA-256 checksum manifest, a one-command verification instruction, a matching Dataset distribution, and synchronized manifest, BibTeX, citation, date, and version metadata. All ten source and revised HTML files were re-hashed locally and match both the JSON manifest and the new checksum manifest. Commit c012b81 is present on origin/main, but production remains on version 1.1 until the unrelated /artifacts prerender timeout clears. The pack explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes."
+      "blocker": "none",
+      "next_action": "Use the version 1.2 guide, downloadable JSON and SHA-256 manifests, BibTeX record, copy-ready citations, and reproducible examples only when they directly answer an editor, researcher, or curator's evidence needs; revisit if the asset or any distribution URL stops resolving or its checksums diverge.",
+      "notes": "Five transparent, reproducible examples cover a product roadmap, incident retrospective, API integration guide, research comparison, and customer onboarding plan. Every example has a dependency-free source HTML download, a revised public result, a clearly labeled synthetic review prompt, a concise change record, and SHA-256 checksums in a CC0 machine-readable manifest. Version 1.1 added visible author, publication and update dates, the exact methodology, copy-ready Markdown and HTML citations, a downloadable BibTeX record, and matching Dataset metadata. Version 1.2 adds a standard downloadable SHA-256 checksum manifest, a one-command verification instruction, a matching Dataset distribution, and synchronized manifest, BibTeX, citation, date, and version metadata. All ten source and revised HTML files were re-hashed locally and match both the JSON manifest and the checksum manifest. After prior upstream /artifacts prerender timeouts, cache-free Vercel redeployment dpl_C5z53SuGxt8d74h2o2pMtGtDTNFx completed successfully on 2026-09-14 and restored the www.html-docs.com alias. Production now serves version 1.2 and the checksum manifest with HTTP 200. The pack explicitly avoids fabricated customers, reviewer identities, testimonials, and outcomes."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -1124,16 +1124,16 @@
       "status": "sent",
       "target": "https://www.html-docs.com/developers",
       "sent_at": "2026-09-06T19:27:40-07:00",
-      "checked_at": "2026-09-08",
-      "follow_up_on": "2026-09-14",
+      "checked_at": "2026-09-14",
+      "follow_up_on": "2026-09-15",
       "contact_email": "david@techdocs.studio",
       "outreach_subject": "A live llms.txt + MCP example for your AI-discoverability checklist",
       "contact_source": "https://blog.techdocs.studio/about",
       "gmail_thread_id": "1a079b1586358863",
       "gmail_message_id": "1a079b1586358863",
       "blocker": "none",
-      "next_action": "Await David's editorial reply or a sourced implementation example; on 2026-09-14, check the live article and this Gmail thread once, then send at most one evidence-led follow-up only if it adds new reproducible evidence.",
-      "notes": "David Garcia's 2026-04-16 article prioritizes crawlable HTML, robots access, and demand-aligned pages before extra-credit surfaces such as llms.txt and a documentation MCP server. The live article and official About page returned HTTP 200, contained no HTML Docs or html-docs.com mention, and the About page publishes david@techdocs.studio under Work with us. Campaign-ledger and Gmail searches found no prior Tech Docs pitch or message to this address. Before outreach, a signed-out ClaudeBot request returned full server-rendered HTML from https://www.html-docs.com/developers, https://www.html-docs.com/llms.txt returned HTTP 200 as text/plain, and the public robots policy allowed the documentation and llms.txt surfaces. One personalized plain-text email offered HTML Docs as an inspectable implementation example, linked only the developer reference and llms.txt, offered exact curl checks and response headers for fact-checking, and requested neither paid placement nor an affiliate arrangement."
+      "next_action": "The 2026-09-14 due check found no reply or live HTML Docs mention. On 2026-09-15, send at most one evidence-led follow-up only if it adds a new reproducible implementation check; otherwise close proactive follow-up and await David's response.",
+      "notes": "David Garcia's 2026-04-16 article prioritizes crawlable HTML, robots access, and demand-aligned pages before extra-credit surfaces such as llms.txt and a documentation MCP server. The live article and official About page returned HTTP 200, contained no HTML Docs or html-docs.com mention, and the About page publishes david@techdocs.studio under Work with us. Campaign-ledger and Gmail searches found no prior Tech Docs pitch or message to this address. Before outreach, a signed-out ClaudeBot request returned full server-rendered HTML from https://www.html-docs.com/developers, https://www.html-docs.com/llms.txt returned HTTP 200 as text/plain, and the public robots policy allowed the documentation and llms.txt surfaces. One personalized plain-text email offered HTML Docs as an inspectable implementation example, linked only the developer reference and llms.txt, offered exact curl checks and response headers for fact-checking, and requested neither paid placement nor an affiliate arrangement. The 2026-09-14 due check found no inbound reply and no HTML Docs or html-docs.com mention in the live article; follow-up was deferred because restoring the version 1.2 citation asset to production was the higher-value action for this run."
     },
     {
       "name": "Launch Vault — 20 Best Claude Skills to Try in 2026",
@@ -1413,16 +1413,16 @@
       "subject": "A live llms.txt + MCP example for your AI-discoverability checklist",
       "status": "sent",
       "sent_at": "2026-09-06T19:27:40-07:00",
-      "checked_at": "2026-09-08",
-      "follow_up_on": "2026-09-14",
+      "checked_at": "2026-09-14",
+      "follow_up_on": "2026-09-15",
       "target": "https://www.html-docs.com/developers",
       "article_url": "https://blog.techdocs.studio/p/how-to-make-your-docs-discoverable",
       "contact_source": "https://blog.techdocs.studio/about",
       "gmail_thread_id": "1a079b1586358863",
       "gmail_message_id": "1a079b1586358863",
       "blocker": "none",
-      "next_action": "Await David's reply or a sourced implementation example; on 2026-09-14, check the live article and this Gmail thread once, then send at most one useful follow-up only if it adds new reproducible evidence.",
-      "notes": "Sent one personalized plain-text pitch to the named address that Tech Docs' official About page publishes under Work with us. The message referenced David Garcia's exact crawlability-first methodology, positioned HTML Docs as a concrete implementation of the article's llms.txt and documentation-MCP extra-credit surfaces, reported only checks reproduced during this run, linked the public developer reference and llms.txt file, offered exact curl commands and response headers for fact-checking, and explicitly requested neither paid placement nor an affiliate arrangement."
+      "next_action": "The 2026-09-14 due check found no reply or live HTML Docs mention. On 2026-09-15, send at most one useful follow-up only if it adds a new reproducible implementation check; otherwise close proactive follow-up and await David's response.",
+      "notes": "Sent one personalized plain-text pitch to the named address that Tech Docs' official About page publishes under Work with us. The message referenced David Garcia's exact crawlability-first methodology, positioned HTML Docs as a concrete implementation of the article's llms.txt and documentation-MCP extra-credit surfaces, reported only checks reproduced during this run, linked the public developer reference and llms.txt file, offered exact curl commands and response headers for fact-checking, and explicitly requested neither paid placement nor an affiliate arrangement. The 2026-09-14 due check found no inbound reply and no HTML Docs or html-docs.com mention in the live article; follow-up was deferred because restoring the version 1.2 citation asset to production was the higher-value action for this run."
     },
     {
       "recipient": "support@launchvault.dev",
@@ -1444,8 +1444,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-13T20:53:10-07:00",
-    "summary": "Retried the exact pushed origin/main deployment for ledger commit 2940c87 cache-free as the single highest-value non-duplicate action because the new citation-ready Examples Pack checksum asset cannot earn editorial links while production is stale. Redeployment dpl_6w5XRKxGTg44Ks5n5biJrP75jf65 failed with the same unrelated /artifacts prerender timeout after three 60-second attempts and an upstream request timeout, so no campaign or dashboard code was changed to work around an out-of-scope route. Production verification still returns HTTP 200 for the guide at version 1.1, HTTP 404 for the version 1.2 checksum manifest, and HTTP 200 for /admin/backlinks with the previous deployed ledger. Gmail found no inbound message from any campaign contact after 2026-09-13. Pull requests 384, 67, 119, and 566 remain open with no new human feedback; their current merge states are unstable, dirty, unstable, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. Awesome Claude Skills review html-docs-skill-vau7 still returns HTTP 200 on its public voting page rather than an approved directory profile. Current exact-domain, repository, and agent-skill searches found no new independent placement beyond the already-recorded SkillMD and Glama links and owned HTML Docs pages. Newly verified live links this run: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to retry the current origin/main deployment after the unrelated /artifacts upstream request recovers, then verify version 1.2, the checksum URL, and the exact dashboard ledger before sending any outreach about the upgraded asset."
+    "at": "2026-09-14T17:45:27-07:00",
+    "summary": "Restored the Open HTML Artifact Examples Pack version 1.2 to production as the single highest-value non-duplicate action. A cache-free redeployment of the exact pushed main deployment dpl_ARm1g1TRw2kYjGvpWH4opyao945c completed successfully as dpl_C5z53SuGxt8d74h2o2pMtGtDTNFx and reassigned the www.html-docs.com alias after the unrelated /artifacts upstream request recovered. Production now returns HTTP 200 for the guide at version 1.2, HTTP 200 for the standard SHA-256 checksum manifest, and HTTP 200 for /admin/backlinks; all ten source and revised HTML files pass the published checksum manifest locally. Gmail found no inbound message from any campaign contact after 2026-09-13. The Tech Docs due check found no reply and no HTML Docs or html-docs.com mention in the live article, so its one permitted evidence-led follow-up was deferred to 2026-09-15 after the deployment recovery action. Pull requests 384, 67, 119, and 566 remain open with no new human feedback; their current merge states are unstable, dirty, unknown, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. Awesome Claude Skills review html-docs-skill-vau7 still returns HTTP 200 on its public voting page rather than an approved directory profile. Current exact-domain, repository, and agent-skill searches found no new independent placement beyond the already-recorded SkillMD and Glama links and owned HTML Docs pages. Newly verified backlink placements this run: none. Newly restored live campaign assets: the Examples Pack version 1.2 guide and its checksum distribution. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to check Tech Docs once on 2026-09-15 and send at most one evidence-led follow-up only if it adds a new reproducible implementation check; otherwise close proactive follow-up and then evaluate the Launch Vault due check."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
