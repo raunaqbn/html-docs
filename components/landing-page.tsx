@@ -501,7 +501,7 @@ function InstallOptions() {
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
           <Link href="/plugins#muse" className={optionClass}>
-            <span>Muse</span>
+            {toolLabel('/images/tool-logos/muse.svg', 'Muse')}
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
           <Link href="/plugins#instinct" className={optionClass}>
