@@ -56,3 +56,28 @@ the stored OAuth connection and imported Zoom source documents.
 5. Protected-resource and authorization-server metadata live at
    `/.well-known/oauth-protected-resource` and
    `/.well-known/oauth-authorization-server`.
+
+## Meta Muse
+
+Muse uses a custom API/CLI connector. The guided setup is `/plugins#muse`, also
+linked from the homepage and Settings → Integrations. Users create a dedicated
+Muse API key at `/settings/api-keys`, copy the setup prompt, and store the key
+through Muse's secure credential UI.
+
+- Connector brief: `/connectors/muse/connector.md`
+- Dependency-free Python connector: `/connectors/muse/html_docs.py`
+- API: `https://www.html-docs.com/api/v1`
+- Verification: `python3 html_docs.py list --limit 5`
+- Tests: `python3 -m unittest discover -s integrations/muse -p 'test_*.py'`
+
+The connector requires authentication, attributes actions to Muse, refuses
+redirects, and never automatically retries writes. It supports list/search,
+read/create, block reads/edits, and comments. Keys have account-level access and
+can be revoked in settings. It does not require a database migration or new
+server secrets. Deploy the public files and UI together before using the prompt.
+
+Meta documents custom API/CLI connectors in its
+[launch architecture](https://research.meta.ai/blog/security-and-safety-for-ai-agents-our-approach-with-muse).
+This is not a built-in Muse catalog listing. End-to-end verification requires a
+Muse account with custom connectors and secure credential binding; local tests
+validate the HTTP contract, not Muse's host-specific credential UI.
