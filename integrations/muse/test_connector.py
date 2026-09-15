@@ -1,0 +1,90 @@
+import importlib.util
+import io
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import urllib.error
+
+MODULE = Path(__file__).resolve().parents[2] / 'public/connectors/muse/html_docs.py'
+spec = importlib.util.spec_from_file_location('html_docs_muse', MODULE)
+connector = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(connector)
+
+
+class ConnectorTests(unittest.TestCase):
+    def test_missing_credential_never_sends_anonymous_request(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(connector.urllib.request, 'build_opener') as opener:
+            with self.assertRaises(ValueError):
+                connector.request('POST', '/docs', {'html': '<p>Private</p>'})
+            opener.assert_not_called()
+
+    def test_authenticated_private_creation_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'draft.md'
+            source.write_text('# Welcome')
+            args = connector.parser().parse_args(['create', '--title', 'Welcome', '--file', str(source), '--format', 'markdown'])
+            with patch.dict(os.environ, {'HTML_DOCS_API_KEY': 'surrogate-for-muse'}), patch.object(connector.urllib.request, 'build_opener') as build:
+                build.return_value.open.return_value = io.BytesIO(b'{"id":"abc","url":"https://www.html-docs.com/documents/abc"}')
+                result = connector.execute(args)
+                req = build.return_value.open.call_args.args[0]
+                self.assertEqual(req.full_url, connector.API_BASE + '/docs')
+                self.assertEqual(req.method, 'POST')
+                self.assertEqual(req.get_header('Authorization'), 'Bearer surrogate-for-muse')
+                self.assertEqual(req.get_header('X-agent-name'), 'Muse')
+                self.assertEqual(connector.json.loads(req.data), {'title': 'Welcome', 'markdown': '# Welcome'})
+                self.assertEqual(result['id'], 'abc')
+
+    def test_failed_writes_are_not_retried_or_echoed(self):
+        for status in [401, 403, 404, 429, 500]:
+            with self.subTest(status=status), patch.dict(os.environ, {'HTML_DOCS_API_KEY': 'private-secret'}), patch.object(connector.urllib.request, 'build_opener') as build:
+                build.return_value.open.side_effect = urllib.error.HTTPError(connector.API_BASE, status, 'private-secret', {'Retry-After': '8'}, io.BytesIO(b'private-secret'))
+                with self.assertRaises(connector.ConnectorError) as error:
+                    connector.request('POST', '/docs', {'html': '<p>Hi</p>'})
+                self.assertNotIn('private-secret', str(error.exception))
+                self.assertEqual(error.exception.args[0]['status'], status)
+                self.assertEqual(error.exception.args[0]['retry_after_seconds'], 8)
+                self.assertEqual(build.return_value.open.call_count, 1)
+
+    def test_redirects_refused(self):
+        req = connector.urllib.request.Request(connector.API_BASE + '/docs')
+        self.assertIsNone(connector.NoRedirect().redirect_request(req, None, 307, 'redirect', {}, 'https://example.com/'))
+
+    def test_path_traversal_rejected(self):
+        for value in ['../docs', 'abc?token=secret', 'abc/def', 'https://evil.test', '%2e%2e']:
+            with self.assertRaises(ValueError):
+                connector.segment(value)
+
+    def test_search_query_encoded(self):
+        args = connector.parser().parse_args(['search', 'launch & plan', '--workspace', 'my-team'])
+        with patch.object(connector, 'request') as request:
+            connector.execute(args)
+            request.assert_called_once_with('GET', '/search?q=launch+%26+plan&workspace=my-team')
+
+    def test_pagination_validated(self):
+        with patch.object(connector, 'request') as request:
+            connector.execute(connector.parser().parse_args(['list', '--limit', '200', '--offset', '200']))
+            request.assert_called_once_with('GET', '/docs?limit=200&offset=200')
+            for argv in [['list', '--limit', '201'], ['list', '--offset', '-1']]:
+                with self.assertRaises(ValueError):
+                    connector.execute(connector.parser().parse_args(argv))
+
+    def test_block_edit_and_comment_contracts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'paragraph.html'
+            source.write_text('<p>Revised</p>')
+            for command, method, path, payload in [
+                (['update-block', 'doc-123', 'region-1'], 'PATCH', '/docs/doc-123/blocks/region-1', {'content': '<p>Revised</p>'}),
+                (['comment', 'doc-123', '--region-key', 'region-1'], 'POST', '/docs/doc-123/comments', {'content': '<p>Revised</p>', 'region_key': 'region-1'}),
+            ]:
+                with patch.object(connector, 'request') as request:
+                    connector.execute(connector.parser().parse_args(command + ['--file', str(source)]))
+                    request.assert_called_once_with(method, path, payload)
+
+    def test_tokens_removed_from_output(self):
+        self.assertEqual(connector.redact_tokens({'docs': [{'id': '1', 'token': 'secret', 'share_token': 'secret'}]}), {'docs': [{'id': '1'}]})
+
+
+if __name__ == '__main__':
+    unittest.main()

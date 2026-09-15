@@ -479,14 +479,14 @@ function InstallOptions() {
 
   return (
     <section id="install" aria-labelledby="install-heading" className="border-y border-foreground/10 py-3">
-      <div className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_auto] sm:items-center">
+      <div className="grid gap-3 lg:grid-cols-[minmax(12rem,1fr)_auto] lg:items-center">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <h2 id="install-heading" className="font-sans text-sm font-semibold tracking-normal">
             Works with the tools you already use
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
           <a
             href={CLAUDE_CONNECTOR_URL}
             target="_blank"
@@ -498,6 +498,10 @@ function InstallOptions() {
           </a>
           <Link href="/plugins#chatgpt" className={optionClass}>
             {toolLabel('/images/tool-logos/openai.svg', 'ChatGPT')}
+            <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          </Link>
+          <Link href="/plugins#muse" className={optionClass}>
+            <span>Muse</span>
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
           <Link href="/plugins#instinct" className={optionClass}>
