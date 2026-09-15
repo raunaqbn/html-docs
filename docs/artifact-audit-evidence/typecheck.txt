@@ -1,0 +1,43 @@
+app/api/beautify/preview/route.ts(80,68): error TS2345: Argument of type 'User' is not assignable to parameter of type '{ id: string; email: string | null | undefined; }'.
+  Property 'email' is optional in type 'User' but required in type '{ id: string; email: string | null | undefined; }'.
+app/api/og/[id]/route.tsx(61,69): error TS1533: This backreference refers to a group that does not exist. There are only 1 capturing groups in this regular expression.
+app/api/og/site/[slug]/route.tsx(53,69): error TS1533: This backreference refers to a group that does not exist. There are only 1 capturing groups in this regular expression.
+app/api/transcribe/route.ts(38,44): error TS2358: The left-hand side of an 'instanceof' expression must be of type 'any', an object type or a type parameter.
+app/api/v1/docs/[id]/pdf/route.ts(109,7): error TS2322: Type '{ 'X-PDF-Notes': string; 'Content-Type': string; 'Content-Disposition': string; 'Cache-Control': string; 'X-PDF-Tier': PdfTier; 'X-PDF-Fidelity': PdfFidelity; } | { 'X-PDF-Notes'?: undefined; ... 4 more ...; 'X-PDF-Fidelity': PdfFidelity; }' is not assignable to type 'HeadersInit | undefined'.
+  Type '{ 'X-PDF-Notes'?: undefined; 'Content-Type': string; 'Content-Disposition': string; 'Cache-Control': string; 'X-PDF-Tier': PdfTier; 'X-PDF-Fidelity': PdfFidelity; }' is not assignable to type 'HeadersInit | undefined'.
+    Type '{ 'X-PDF-Notes'?: undefined; 'Content-Type': string; 'Content-Disposition': string; 'Cache-Control': string; 'X-PDF-Tier': PdfTier; 'X-PDF-Fidelity': PdfFidelity; }' is not assignable to type 'undefined'.
+app/api/v1/docs/[id]/pdf/route.ts(121,5): error TS2322: Type '{ 'X-PDF-Notes': string; 'Content-Type': string; 'Content-Disposition': string; 'Content-Length': string; 'Cache-Control': string; 'X-PDF-Tier': PdfTier; 'X-PDF-Fidelity': PdfFidelity; } | { ...; }' is not assignable to type 'HeadersInit | undefined'.
+  Type '{ 'X-PDF-Notes'?: undefined; 'Content-Type': string; 'Content-Disposition': string; 'Content-Length': string; 'Cache-Control': string; 'X-PDF-Tier': PdfTier; 'X-PDF-Fidelity': PdfFidelity; }' is not assignable to type 'HeadersInit | undefined'.
+    Type '{ 'X-PDF-Notes'?: undefined; 'Content-Type': string; 'Content-Disposition': string; 'Content-Length': string; 'Cache-Control': string; 'X-PDF-Tier': PdfTier; 'X-PDF-Fidelity': PdfFidelity; }' is not assignable to type 'undefined'.
+app/api/v1/sites/route.ts(91,62): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string'.
+  Type 'null' is not assignable to type 'string'.
+components/beautify-document-dialog.tsx(515,14): error TS2367: This comparison appears to be unintentional because the types '"preview" | "configure"' and '"generating"' have no overlap.
+components/docsmith/docsmith-voice-mode.tsx(611,37): error TS2339: Property 'previousRegions' does not exist on type '{ ok: true; insertedKeys: string[]; previousHtml: string; newHtml: string; newRegions: { region_key: string; content: string; }[]; }'.
+components/structured/structured-document-editor.tsx(315,57): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(type: "pointercancel", listener: (this: Document, ev: PointerEvent) => any, options?: boolean | EventListenerOptions | undefined): void', gave the following error.
+    Argument of type '(() => void) | null' is not assignable to parameter of type '(this: Document, ev: PointerEvent) => any'.
+      Type 'null' is not assignable to type '(this: Document, ev: PointerEvent) => any'.
+  Overload 2 of 2, '(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions | undefined): void', gave the following error.
+    Argument of type '(() => void) | null' is not assignable to parameter of type 'EventListenerOrEventListenerObject'.
+      Type 'null' is not assignable to type 'EventListenerOrEventListenerObject'.
+lib/actions/documents.ts(659,24): error TS2339: Property 'tagName' does not exist on type 'AnyNode'.
+  Property 'tagName' does not exist on type 'Document'.
+lib/actions/documents.ts(666,39): error TS2339: Property 'attribs' does not exist on type 'AnyNode'.
+  Property 'attribs' does not exist on type 'Document'.
+lib/actions/documents.ts(4206,70): error TS2345: Argument of type 'User' is not assignable to parameter of type '{ id: string; email: string | null | undefined; }'.
+  Property 'email' is optional in type 'User' but required in type '{ id: string; email: string | null | undefined; }'.
+lib/actions/documents.ts(4290,75): error TS2345: Argument of type 'User' is not assignable to parameter of type '{ id: string; email: string | null | undefined; }'.
+  Property 'email' is optional in type 'User' but required in type '{ id: string; email: string | null | undefined; }'.
+lib/actions/domains.ts(80,43): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+lib/actions/domains.ts(170,43): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+lib/actions/domains.ts(227,43): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+lib/actions/sections.ts(79,22): error TS2694: Namespace '"/Users/raunaqnaidu/projects/html-docs/node_modules/.pnpm/cheerio@1.2.0/node_modules/cheerio/dist/esm/index"' has no exported member 'AnyNode'.
+lib/pdf/render-pdf.ts(46,7): error TS2322: Type '"networkidle0"' is not assignable to type '"load" | "domcontentloaded" | ("load" | "domcontentloaded")[] | undefined'.
+lib/pdf/render-pdf.ts(90,35): error TS2322: Type '"networkidle0"' is not assignable to type '"load" | "domcontentloaded" | ("load" | "domcontentloaded")[] | undefined'.
+lib/pdf/setup.ts(50,9): error TS7016: Could not find a declaration file for module 'pdfjs-dist/legacy/build/pdf.worker.mjs'. '/Users/raunaqnaidu/projects/html-docs/node_modules/.pnpm/pdfjs-dist@4.10.38/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs' implicitly has an 'any' type.
+  If the 'pdfjs-dist' package actually exposes this module, try adding a new declaration (.d.ts) file containing `declare module 'pdfjs-dist/legacy/build/pdf.worker.mjs';`
+packages/editor/src/parser/html-parser.ts(11,14): error TS2737: BigInt literals are not available when targeting lower than ES2020.
+packages/editor/src/parser/html-parser.ts(14,38): error TS2737: BigInt literals are not available when targeting lower than ES2020.

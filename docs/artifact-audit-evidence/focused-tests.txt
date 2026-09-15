@@ -1,0 +1,24 @@
+✔ Markdown API payload keeps its portable source alongside the HTML projection (12.618208ms)
+✔ HTML API payload remains an HTML source document (0.603458ms)
+✔ Markdown survives the vault HTML region round trip (27.12425ms)
+✔ title uses the first Markdown heading with a filename fallback (0.176ms)
+✔ VaultManager indexes, edits, and writes a Markdown file as Markdown (9.277959ms)
+✔ owner and system admin receive write access (0.783917ms)
+✔ collaborator roles distinguish read and write access (0.088291ms)
+✔ anonymous public access is read-only without an exact edit credential (0.071833ms)
+✔ exact token or short code scopes anonymous edit access to one document (0.064917ms)
+✔ share_can_edit false keeps exact-token access read-only (0.119334ms)
+✔ ownerless agent docs keep their token-based editing capability (0.054208ms)
+✔ detectNativeDocumentType recognizes the supported drive formats (0.518458ms)
+✔ formatMediaTime produces stable timestamp labels (0.10625ms)
+✔ Markdown parses into valid structured content and serializes as GFM (31.320166ms)
+✔ frontmatter is excluded from editor content and retained on save (2.330458ms)
+✔ title falls back to the first meaningful Markdown line (0.141125ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 584.98675
