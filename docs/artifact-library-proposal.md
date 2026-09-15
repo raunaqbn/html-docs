@@ -1,5 +1,8 @@
 # Shared artifact platform: investigation and implementation proposal
 
+Follow-up: [in-depth architecture audit and build plan](shared-artifact-architecture-audit.md)
+contains verified implementation gaps, Markdown probes, and revised delivery gates.
+
 Status: proposed, pending product direction. Repository inspection on 2026-09-14;
 production storage/schema and browser behavior have not been verified.
 
