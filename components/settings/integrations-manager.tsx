@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 
 const buttonClass =
   'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border bg-background px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd84d] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45'
@@ -183,6 +184,13 @@ export function IntegrationsManager({
                 <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
             }
+          />
+
+          <IntegrationRow
+            icon={MessageSquareText}
+            title="Muse"
+            description="Save private documents and collaborate from Meta’s Muse."
+            action={<Link href="/plugins#muse" className={buttonClass}>Set up Muse</Link>}
           />
 
           <details className="group">
