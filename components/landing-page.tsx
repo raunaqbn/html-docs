@@ -881,32 +881,30 @@ function CollaborationWorkflow() {
         </div>
 
         <div className="mt-6 hidden md:block">
-          <div className="grid grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)_2.5rem_minmax(0,1fr)] items-stretch">
+          <div className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)_1.5rem_minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-stretch lg:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_2rem_minmax(0,1fr)_2rem_minmax(0,1fr)]">
             {steps.map((step, index) => {
               const StepIcon = step.icon
               return (
                 <div key={step.title} className="contents">
-                  <div className={`flex min-h-48 flex-col rounded-xl p-5 ${nodeClass(step.tone)}`}>
+                  <div className={`row-span-3 grid grid-rows-subgrid rounded-xl p-4 lg:p-5 ${nodeClass(step.tone)}`}>
                     <div className="flex items-center justify-between gap-4">
                       <span className="text-xs font-semibold opacity-60">0{index + 1}</span>
                       <StepIcon className="size-5" aria-hidden="true" />
                     </div>
-                    <div className="mt-auto pt-8">
-                      <h3 className="font-sans text-lg font-semibold tracking-[-0.02em]">
-                        {step.title}
-                      </h3>
-                      <p
-                        className={`mt-2 text-xs leading-5 ${
-                          step.tone === 'ink' ? 'text-background/70' : 'text-muted-foreground'
-                        }`}
-                      >
-                        {step.description}
-                      </p>
-                    </div>
+                    <h3 className="mt-6 font-sans text-lg font-semibold leading-6 tracking-[-0.02em]">
+                      {step.title}
+                    </h3>
+                    <p
+                      className={`mt-2 text-xs leading-5 ${
+                        step.tone === 'ink' ? 'text-background/70' : 'text-muted-foreground'
+                      }`}
+                    >
+                      {step.description}
+                    </p>
                   </div>
 
                   {index < steps.length - 1 ? (
-                    <div className="flex items-center justify-center text-muted-foreground">
+                    <div className="row-span-3 flex items-center justify-center text-muted-foreground">
                       <ArrowRight className="size-4" aria-hidden="true" />
                     </div>
                   ) : null}
