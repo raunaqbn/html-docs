@@ -1,0 +1,55 @@
+{
+  "runtime": "v23.11.0",
+  "results": [
+    {
+      "name": "reference",
+      "source": "# Reference\n\nSee [guide][g].\n\n[g]: ./guide.md \"Guide\"\n",
+      "output": "# Reference\n\nSee [guide](./guide.md \"Guide\").\n",
+      "identical": false
+    },
+    {
+      "name": "comment",
+      "source": "# Notes\n\n<!-- preserve this author note -->\n\nVisible paragraph.\n",
+      "output": "# Notes\n\n&lt;!-- preserve this author note --&gt;\n\nVisible paragraph.\n",
+      "identical": false
+    },
+    {
+      "name": "footnote",
+      "source": "# Notes\n\nClaim[^1].\n\n[^1]: Supporting evidence.\n",
+      "output": "# Notes\n\nClaim\\[^1\\].\n\n\\[^1\\]: Supporting evidence.\n",
+      "identical": false
+    },
+    {
+      "name": "math",
+      "source": "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n",
+      "output": "# Formula\n\n$$\nx^2 + y^2 = z^2\n$$\n",
+      "identical": true
+    },
+    {
+      "name": "html",
+      "source": "# Layout\n\n<details><summary>More</summary>Hidden detail</details>\n",
+      "output": "# Layout\n\n&lt;details&gt;&lt;summary&gt;More&lt;/summary&gt;Hidden detail&lt;/details&gt;\n",
+      "identical": false
+    }
+  ],
+  "benchmark": [
+    {
+      "bytes": 100071,
+      "elapsedMs": 264,
+      "blocks": 1541,
+      "allChunks": 55,
+      "retainedByCurrentCap": 55,
+      "tailInCappedChunks": true,
+      "tailInSerializedSource": true
+    },
+    {
+      "bytes": 1000061,
+      "elapsedMs": 21861,
+      "blocks": 15387,
+      "allChunks": 550,
+      "retainedByCurrentCap": 200,
+      "tailInCappedChunks": false,
+      "tailInSerializedSource": true
+    }
+  ]
+}
