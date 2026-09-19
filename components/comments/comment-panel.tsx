@@ -12,6 +12,7 @@ import {
   Trash2,
   Send,
   CheckCircle2,
+  RotateCcw,
   Sparkles,
   ClipboardCopy,
   Loader2,
@@ -181,10 +182,17 @@ function CommentCard({
 
   const handleResolve = async () => {
     setIsLoading(true)
-    const updated = await toggleCommentResolved(comment.id)
-    if (updated) window.dispatchEvent(new Event('notifications-changed'))
-    setIsLoading(false)
-    onUpdate()
+    try {
+      const updated = await toggleCommentResolved(comment.id)
+      if (!updated) throw new Error('Comment status was not updated')
+      window.dispatchEvent(new Event('notifications-changed'))
+      if (comment.resolved) toast.success('Comment moved back to Open')
+      onUpdate()
+    } catch {
+      toast.error(comment.resolved ? "Couldn't reopen comment. Please try again." : "Couldn't resolve comment. Please try again.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleAnswerWithAi = async () => {
@@ -249,9 +257,9 @@ function CommentCard({
       ref={cardRef}
       data-comment-id={comment.id}
       onClick={() => onClick?.()}
-      role={compact ? 'button' : undefined}
-      tabIndex={compact ? 0 : undefined}
-      aria-label={compact ? `Open comment by ${comment.author_name}` : undefined}
+      role={compact && !comment.resolved ? 'button' : undefined}
+      tabIndex={compact && !comment.resolved ? 0 : undefined}
+      aria-label={compact && !comment.resolved ? `Open comment by ${comment.author_name}` : undefined}
       onKeyDown={compact ? (event) => {
         if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault()
@@ -331,8 +339,9 @@ function CommentCard({
                 )}
                 style={comment.resolved ? { color: 'var(--callout-green)' } : undefined}
                 title={comment.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
+                aria-label={comment.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
               >
-                <Check className="size-4" />
+                {comment.resolved ? <RotateCcw className="size-4" /> : <Check className="size-4" />}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -481,11 +490,26 @@ function CommentCard({
         </div>
       )}
 
-      {/* Resolved status badge */}
-      {!compact && comment.resolved && (
-        <div className="border-t border-border px-4 py-2 flex items-center gap-1.5">
-          <CheckCircle2 className="size-3.5 text-green-600" />
-          <span className="text-xs text-green-600 font-medium">Resolved</span>
+      {/* Keep reopening discoverable even in compact Past cards. */}
+      {comment.resolved && (
+        <div className="border-t border-border px-4 py-2 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs text-green-600 font-medium">
+            <CheckCircle2 className="size-3.5" />
+            Resolved
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isLoading}
+            onClick={(event) => {
+              event.stopPropagation()
+              void handleResolve()
+            }}
+          >
+            <RotateCcw aria-hidden="true" />
+            Mark as unresolved
+          </Button>
         </div>
       )}
     </div>
