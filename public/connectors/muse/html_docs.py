@@ -82,6 +82,19 @@ def execute(args):
         if args.workspace:
             query["workspace"] = args.workspace
         return request("GET", "/search?" + urllib.parse.urlencode(query))
+    if command == "welcome":
+        # Ship the designed template beside this connector; never substitute markdown.
+        html = file_content(args.file)
+        if "<!doctype html>" not in html.lower() or "<style>" not in html.lower():
+            raise ValueError("Use the designed welcome.html template from the connection guide.")
+        result = request("POST", "/docs", {"title": "Getting started with Muse and HTML Docs", "html": html})
+        document_id = segment(result["id"])
+        return {
+            "id": document_id,
+            "url": "https://www.html-docs.com/documents/" + document_id,
+            "invite_url": "https://www.html-docs.com/documents/" + document_id + "?share=1",
+            "message": "Your welcome document is ready. Open Invite a friend to grant access, then copy a link for them.",
+        }
     if command == "create":
         return request("POST", "/docs", {"title": args.title, args.format: file_content(args.file)})
     path = "/docs/" + segment(args.document_id)
@@ -106,6 +119,8 @@ def parser():
     search = commands.add_parser("search")
     search.add_argument("query")
     search.add_argument("--workspace")
+    welcome = commands.add_parser("welcome")
+    welcome.add_argument("--file", default=str(Path(__file__).with_name("welcome.html")))
     create = commands.add_parser("create")
     create.add_argument("--title", required=True)
     create.add_argument("--file", required=True)

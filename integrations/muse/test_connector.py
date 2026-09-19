@@ -36,6 +36,35 @@ class ConnectorTests(unittest.TestCase):
                 self.assertEqual(connector.json.loads(req.data), {'title': 'Welcome', 'markdown': '# Welcome'})
                 self.assertEqual(result['id'], 'abc')
 
+    def test_welcome_creates_designed_html_and_owner_sharing_link(self):
+        args = connector.parser().parse_args(['welcome'])
+        with patch.object(connector, 'request', return_value={'id': 'doc-123', 'token': 'secret'}) as request:
+            result = connector.execute(args)
+        method, path, payload = request.call_args.args
+        self.assertEqual((method, path), ('POST', '/docs'))
+        self.assertIn('<style>', payload['html'])
+        self.assertIn('Invite a friend into the document.', payload['html'])
+        self.assertNotIn('markdown', payload)
+        self.assertNotIn('visibility', payload)
+        self.assertEqual(result['url'], 'https://www.html-docs.com/documents/doc-123')
+        self.assertEqual(result['invite_url'], result['url'] + '?share=1')
+        self.assertNotIn('secret', str(result))
+
+    def test_welcome_does_not_claim_success_when_creation_fails(self):
+        with patch.object(connector, 'request', side_effect=connector.ConnectorError({'status': 500})) as request:
+            with self.assertRaises(connector.ConnectorError):
+                connector.execute(connector.parser().parse_args(['welcome']))
+            self.assertEqual(request.call_count, 1)
+
+    def test_welcome_refuses_plain_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'welcome.html'
+            source.write_text('A boring text document')
+            with patch.object(connector, 'request') as request:
+                with self.assertRaises(ValueError):
+                    connector.execute(connector.parser().parse_args(['welcome', '--file', str(source)]))
+                request.assert_not_called()
+
     def test_failed_writes_are_not_retried_or_echoed(self):
         for status in [401, 403, 404, 429, 500]:
             with self.subTest(status=status), patch.dict(os.environ, {'HTML_DOCS_API_KEY': 'private-secret'}), patch.object(connector.urllib.request, 'build_opener') as build:

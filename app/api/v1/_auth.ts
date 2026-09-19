@@ -198,8 +198,9 @@ export async function resolveBearerPrincipal(
       return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
     }
 
-    // Best-effort usage timestamp — never blocks the request.
-    void admin
+    // Await the query: Supabase builders are lazy; an unconsumed builder never writes.
+    // The returned database error does not prevent authentication.
+    await admin
       .from('agent_api_keys')
       .update({ last_used_at: new Date().toISOString() })
       .eq('id', keyRow.id)

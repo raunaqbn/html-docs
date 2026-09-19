@@ -19,7 +19,41 @@ private documents, edit individual blocks, and add review comments.
    endpoint contracts rather than exposing the real secret to the agent.
 4. Run `python3 html_docs.py list --limit 5` to verify access. An empty `docs`
    array is a successful connection to an empty account. A 401 is not success.
-5. If requested by the user, create a private welcome document and return `url`.
+5. For the setup prompt, download
+   https://www.html-docs.com/connectors/muse/welcome.html beside the connector.
+   Run `python3 html_docs.py welcome`. This creates a styled HTML document,
+   not a Markdown or plain-text note. Preserve the template's layout and styles.
+   The equivalent native HTTP request is POST /docs with the template as `html`
+   and title “Getting started with Muse and HTML Docs”.
+6. Return two clearly labeled links: **Open your welcome document** (`url`) and
+   **Invite a friend** (`invite_url`). The second opens the owner's sharing
+   controls; it does not grant access by itself. For native HTTP, build these
+   from the returned ID as `/documents/{id}` and `/documents/{id}?share=1` on
+   https://www.html-docs.com. Explain: “Choose Share, invite your friend to
+   comment or edit, then copy the link for them.” Include this ready-to-send
+   message: “I made something in HTML Docs. Join me to edit and leave comments
+   together: [paste the link from Share after granting access].”
+
+## The conversation is part of setup
+
+Use everyday language. Keep implementation details in your tools, not in the
+user's instructions. Never ask the user to run Python, bind credentials, or
+understand API endpoints.
+
+- Before starting: “Let’s connect HTML Docs. I’ll guide you through it.”
+- When user action is required: “Add your connection key in the secure form.”
+- While verifying: “I’m checking your connection to HTML Docs.”
+- Only after a successful authenticated list: “You’re connected to HTML Docs.
+  I’m preparing your welcome document.” An empty list still means success.
+- Only after creation succeeds: “Your welcome document is ready. Try an edit,
+  then invite a friend to work on it with you.” Include both links above.
+- If verification fails, say setup is incomplete and explain the next step.
+  If document creation fails after verification, keep the connection confirmed
+  and explain that only the welcome document needs recovery. Never restart
+  connection setup or create duplicate documents blindly.
+- If the host supports updating a connection card, replace its Connect action
+  with an in-progress state, then Connected after verification. Otherwise make
+  the conversation status explicit; do not claim you changed the host's UI.
 
 This is a custom API connector, not a listing in Muse's built-in connector
 catalog. Meta documents custom API/CLI connectors at
@@ -29,6 +63,7 @@ The secure credential binding must be verified in the user's Muse environment.
 ## Commands
 
 ```text
+python3 html_docs.py welcome
 python3 html_docs.py list --limit 20 --offset 0
 python3 html_docs.py search "launch decisions"
 python3 html_docs.py read DOCUMENT_ID

@@ -68,6 +68,14 @@ through Muse's secure credential UI.
 - Dependency-free Python connector: `/connectors/muse/html_docs.py`
 - API: `https://www.html-docs.com/api/v1`
 - Verification: `python3 html_docs.py list --limit 5`
+- Designed onboarding: download `/connectors/muse/welcome.html` beside the
+  connector, then run `python3 html_docs.py welcome`. Returns a document URL and
+  an owner-only `?share=1` link to invite a friend; it does not change visibility.
+- Connection status: the setup page and Settings read the signed-in user's
+  active Muse key and last authenticated use, refresh during setup and on return,
+  and distinguish waiting, connected, signed-out, and unavailable status. A
+  click or a newly created key never counts as a confirmed connection.
+- Auth regression: `node --conditions=react-server --import tsx --test integrations/muse/auth.test.ts`
 - Tests: `python3 -m unittest discover -s integrations/muse -p 'test_*.py'`
 
 The connector requires authentication, attributes actions to Muse, refuses

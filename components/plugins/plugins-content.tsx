@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, Copy, MessageCircle, MessagesSquare } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
-import { MUSE_URL, MUSE_SETUP_PROMPT, MUSE_CONNECTOR_BRIEF_URL } from '@/lib/muse-connector'
+import { MuseConnection } from '@/components/plugins/muse-connection'
 
 const MCP_URL = 'https://www.html-docs.com/mcp'
 const PUBLIC_MCP_URL = 'https://www.html-docs.com/mcp/public'
@@ -159,32 +159,11 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
           <section id="muse" className="grid scroll-mt-6 gap-6 py-10 md:grid-cols-[11rem_minmax(0,1fr)]">
             <div>
               <p className="text-sm font-semibold">Muse</p>
-              <p className="mt-1 text-xs text-muted-foreground">Meta · Custom connector</p>
+              <p className="mt-1 text-xs text-muted-foreground">Create together</p>
             </div>
             <div className="max-w-2xl">
-              <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Give Muse a place to save its work</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Search your docs, turn an answer into a private page, and make edits together. Give Muse the setup message below to build your HTML Docs connection.
-              </p>
-              <ol className="mt-4 space-y-3">
-                <Step number={1}><Link href="/settings/api-keys" className={`rounded-sm text-foreground underline underline-offset-4 ${focus}`}>Create an API key</Link> named Muse in HTML Docs.</Step>
-                <Step number={2}>Copy the setup message and paste it into Muse. Add the key when Muse opens its secure credential setup.</Step>
-                <Step number={3}>Muse checks your connection, creates a private welcome document, and sends you the link.</Step>
-              </ol>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <CopyButton value={MUSE_SETUP_PROMPT} label="Copy Muse setup" />
-                <a href={MUSE_URL} target="_blank" rel="noreferrer" className={`inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${focus}`}>
-                  Open Muse <ArrowUpRight className="size-4" aria-hidden="true" />
-                </a>
-              </div>
-              <p className="mt-4 text-sm leading-6 text-muted-foreground">Keep your key out of chat. It gives Muse your account’s document access; revoke the Muse key in settings to disconnect.</p>
-              <details className="mt-5 border-t border-foreground/10 pt-4">
-                <summary className={`cursor-pointer rounded-sm text-sm font-medium ${focus}`}>Setup message and troubleshooting</summary>
-                <pre className="mt-4 whitespace-pre-wrap break-words rounded-md bg-muted/40 p-4 font-sans text-sm leading-6">{MUSE_SETUP_PROMPT}</pre>
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">If authorization fails, check that the Muse key is still active and reconnect through secure credential setup. An empty document list is normal for a new account.</p>
-                <a href={MUSE_CONNECTOR_BRIEF_URL} target="_blank" rel="noreferrer" className={`mt-3 inline-flex items-center gap-1.5 rounded-sm text-sm underline underline-offset-4 ${focus}`}>Read the connector brief <ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
-                <p className="mt-3 text-xs leading-5 text-muted-foreground">Uses Muse’s custom API connector workflow. Availability and credential setup depend on your Muse account.</p>
-              </details>
+              <h2 className="mb-5 font-serif text-2xl font-semibold tracking-tight">A first draft. A shared beginning.</h2>
+              <MuseConnection />
             </div>
           </section>
 
