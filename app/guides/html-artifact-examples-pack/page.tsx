@@ -11,9 +11,9 @@ const description =
   'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and a machine-readable manifest.'
 const path = '/guides/html-artifact-examples-pack'
 const markdownCitation =
-  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.2, 13 Sep. 2026.'
+  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.3, 19 Sep. 2026.'
 const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.2, 13 Sep. 2026.'
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.3, 19 Sep. 2026.'
 
 export const metadata: Metadata = createPageMetadata({
   title,
@@ -76,8 +76,8 @@ export default function HtmlArtifactExamplesPackPage() {
           creator: { '@type': 'Person', name: 'Raunaq Naidu' },
           publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
           datePublished: '2026-08-30',
-          dateModified: '2026-09-13',
-          version: '1.2',
+          dateModified: '2026-09-19',
+          version: '1.3',
           license: 'https://creativecommons.org/publicdomain/zero/1.0/',
           isAccessibleForFree: true,
           distribution: [
@@ -93,6 +93,11 @@ export default function HtmlArtifactExamplesPackPage() {
             },
             {
               '@type': 'DataDownload',
+              encodingFormat: 'text/yaml',
+              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.cff`,
+            },
+            {
+              '@type': 'DataDownload',
               encodingFormat: 'text/plain',
               contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.sha256`,
             },
@@ -103,7 +108,7 @@ export default function HtmlArtifactExamplesPackPage() {
       <section className="border-b border-border bg-[#11130f] text-white">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:px-8 md:py-24">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
-            Open examples pack · version 1.2
+            Open examples pack · version 1.3
           </p>
           <h1 className="mt-5 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
             Five HTML artifacts. Every revision is inspectable.
@@ -112,7 +117,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 13 Sep. 2026 ·{' '}
+            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 19 Sep. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
@@ -138,6 +143,14 @@ export default function HtmlArtifactExamplesPackPage() {
             >
               <Download className="size-4" aria-hidden="true" />
               Download BibTeX
+            </a>
+            <a
+              href="/research/html-artifact-examples-pack-2026.cff"
+              download
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download CFF
             </a>
             <a
               href="/research/html-artifact-examples-pack-2026.sha256"
