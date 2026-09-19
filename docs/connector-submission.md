@@ -49,6 +49,8 @@ submission portal.
 | `read_doc` | true | false | false | Reads one authorized document and changes no state. |
 | `fetch` | true | false | false | Fetches one authorized document for citation and changes no state. |
 | `list_documents` | true | false | false | Lists the user's private documents. |
+| `get_document_sharing` | true | false | false | Reads sharing settings for an authorized sharing manager. |
+| `update_document_sharing` | false | true | true | Changes link access and edit permissions; can expose a document publicly or revoke access. Workspace policies apply. |
 | `create_document` | false | false | false | Creates a private document inside HTML Docs; it does not publish externally. |
 | `create_meeting_document` | false | false | false | Creates or merges private notes under a stable provider/external ID; it is retry-safe. |
 | `update_block` | false | false | true | Replaces one existing block and therefore overwrites prior content. |

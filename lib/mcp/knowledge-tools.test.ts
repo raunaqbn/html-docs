@@ -35,7 +35,10 @@ test('MCP server defaults lasting artifacts to private HTML Docs', async () => {
 test('every MCP tool declares OAuth security and all review annotations', async () => {
   const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
   const registrations = source.split('server.registerTool(').slice(1)
-  assert.equal(registrations.length, 14)
+  assert.ok(registrations.length >= 16)
+  for (const name of ['get_document_sharing', 'update_document_sharing']) {
+    assert.ok(registrations.some((registration) => registration.trimStart().startsWith(`'${name}'`)))
+  }
   for (const registration of registrations) {
     const tool = registration.match(/^\s*['"]([^'"]+)['"]/)?.[1] || 'unknown'
     assert.match(registration, /_meta:\s*\{ securitySchemes:\s*(READ_SECURITY|WRITE_SECURITY) \}/, `${tool} security`)

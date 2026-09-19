@@ -409,6 +409,9 @@ export async function resolveDocAuth(
   }
 
   const document = doc as ApiDocument
+  if (document.visibility === 'private') {
+    return { ok: false, status: 403, error: 'Link sharing is disabled for this document.' }
+  }
   const tokenMatches =
     token === document.share_token || token === document.share_code
   if (!tokenMatches) {
@@ -450,6 +453,7 @@ export type AccountAuthContext =
       userId: string
       agentName: string
       actorType: 'agent' | 'user'
+      oauthScopes?: string[]
       credentialId: string
     }
   | { ok: false; status: number; error: string }
@@ -485,6 +489,7 @@ export async function resolveAccountAuth(
     agentName: principal.agentName,
     actorType: principal.actorType,
     credentialId: principal.credentialId,
+    oauthScopes: principal.oauthScopes,
   }
 }
 

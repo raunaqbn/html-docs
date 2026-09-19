@@ -26,6 +26,12 @@ export const USAGE = {
       'versions it creates (e.g. "Claude Code"). Defaults to the key name.',
   },
   endpoints: {
+    'GET    /api/v1/docs/:id/sharing':
+      'Read visibility, share_can_edit, share_url, url, and workspace_policy. Requires an account credential with sharing-manager permission (owner or authorized admin); doc tokens cannot manage sharing.',
+    'PATCH  /api/v1/docs/:id/sharing':
+      'Set link sharing: JSON { visibility: "private" | "unlisted" | "public", share_can_edit?: boolean }. ' +
+      'Link editing defaults to false and is always disabled for private docs. Returns the current sharing settings and URL. ' +
+      'Same permissions as GET; OAuth requires documents:write. Workspace policies apply. Does not publish a website or add to a public feed.',
     'POST   /api/v1/docs':
       'Create a collaborative doc from HTML/markdown. Returns { id, url, editUrl, token }. ' +
       '`url` and `editUrl` point to the document; this endpoint does not publish a public page. ' +
