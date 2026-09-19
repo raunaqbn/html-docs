@@ -1,0 +1,8 @@
+.hyperframes/
+.media/
+capture/
+node_modules/
+renders/.hf-*/
+snapshots/frame-*.png
+
+.thumbnails/

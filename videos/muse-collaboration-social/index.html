@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1080">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1080px;
+        overflow: hidden;
+        background: #FAFAF7;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-g9l0" id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1080" data-height="1080">
+      <div data-hf-id="hf-ubyb" id="el-01-together" class="scene" data-composition-id="01-together" data-composition-src="compositions/frames/01-together.html" data-start="0" data-duration="9" data-track-index="1"></div>
+
+      <div data-hf-id="hf-wz0b" id="el-02-review" class="scene" data-composition-id="02-review" data-composition-src="compositions/frames/02-review.html" data-start="9" data-duration="12" data-track-index="1"></div>
+
+      <div data-hf-id="hf-j5nc" id="el-03-cta" class="scene" data-composition-id="03-cta" data-composition-src="compositions/frames/03-cta.html" data-start="21" data-duration="9" data-track-index="1"></div>
+
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
