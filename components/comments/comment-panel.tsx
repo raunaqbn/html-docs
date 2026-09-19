@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import {
   MessageSquare,
@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CommentContent } from '@/components/comments/comment-content'
+import { FloatingCommentList } from '@/components/comments/floating-comment-list'
 import {
   getDocumentComments,
   createComment,
@@ -126,7 +127,7 @@ function CommentCard({
   onReactionsChange: () => void
   /** In the floating rail, inactive threads collapse to a readable preview. */
   compact?: boolean
-  /** The floating rail follows the document, so it must not scroll itself. */
+  /** Floating threads are revealed by the rail without scrolling the document. */
   autoScrollIntoView?: boolean
 }) {
   const [isEditing, setIsEditing] = useState(false)
@@ -245,8 +246,18 @@ function CommentCard({
       ref={cardRef}
       data-comment-id={comment.id}
       onClick={() => onClick?.()}
+      role={compact ? 'button' : undefined}
+      tabIndex={compact ? 0 : undefined}
+      aria-label={compact ? `Open comment by ${comment.author_name}` : undefined}
+      onKeyDown={compact ? (event) => {
+        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault()
+          onClick?.()
+        }
+      } : undefined}
       className={cn(
         'rounded-lg border bg-card shadow-sm transition-[border-color,box-shadow,opacity] duration-200 cursor-pointer',
+        compact && 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal',
         isActive
           ? 'border-accent ring-2 ring-accent-soft shadow-md'
           : 'border-border hover:shadow-md',
@@ -633,9 +644,6 @@ export function CommentPanel({
   const [isLoading, setIsLoading] = useState(!initialComments)
   const [activeTab, setActiveTab] = useState<'all' | 'past'>('all')
   const [isAnsweringAll, setIsAnsweringAll] = useState(false)
-  const floatingRailRef = useRef<HTMLDivElement>(null)
-  const [floatingRailHeight, setFloatingRailHeight] = useState(0)
-  const [floatingCardHeights, setFloatingCardHeights] = useState<Record<string, number>>({})
   // Reaction summaries keyed by comment id (roots + replies), loaded whenever
   // the comment set changes. `reactionsFor` returns [] for comments with none.
   const [reactions, setReactions] = useState<Record<string, ReactionSummary[]>>({})
@@ -752,92 +760,6 @@ export function CommentPanel({
     return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   })
 
-  // Floating cards have dynamic heights (replies, editing, reactions). Observe
-  // the real rendered boxes so collision packing remains correct as a thread
-  // expands, instead of relying on a brittle fixed-height estimate.
-  const floatingCommentIds = sortedComments.map((comment) => comment.id).join('|')
-  useEffect(() => {
-    if (variant !== 'floating' || !floatingRailRef.current) return
-    const rail = floatingRailRef.current
-    const updateRailHeight = () => setFloatingRailHeight(rail.clientHeight)
-    const updateCardHeight = (element: Element) => {
-      const id = (element as HTMLElement).dataset.floatingCommentId
-      if (!id) return
-      const height = Math.ceil(element.getBoundingClientRect().height)
-      setFloatingCardHeights((previous) =>
-        previous[id] === height ? previous : { ...previous, [id]: height },
-      )
-    }
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === rail) updateRailHeight()
-        else updateCardHeight(entry.target)
-      }
-    })
-    observer.observe(rail)
-    rail.querySelectorAll('[data-floating-comment-id]').forEach((element) => {
-      observer.observe(element)
-      updateCardHeight(element)
-    })
-    updateRailHeight()
-    return () => observer.disconnect()
-  }, [activeCommentId, floatingCommentIds, variant])
-
-  const floatingLayout = useMemo(() => {
-    const headerBottom = 56
-    const bottomInset = 12
-    const gap = 12
-    const viewportBottom = Math.max(headerBottom, floatingRailHeight - bottomInset)
-    const items = sortedComments
-      .map((comment) => {
-        const anchorTop = anchorTops[comment.id]
-        const height = floatingCardHeights[comment.id] ?? (comment.id === activeCommentId ? 280 : 104)
-        return {
-          comment,
-          anchorTop,
-          height,
-          desiredTop: anchorTop == null ? headerBottom : anchorTop - 12,
-        }
-      })
-      // Viewport-following rail: keep nearby anchors plus the active thread.
-      // Far-away comments re-enter naturally as the document scrolls.
-      .filter(({ comment, anchorTop, height }) =>
-        comment.id === activeCommentId ||
-        anchorTop == null ||
-        (anchorTop > headerBottom - height && anchorTop < viewportBottom + height),
-      )
-      .sort((a, b) => {
-        if (a.comment.id === activeCommentId) return -1
-        if (b.comment.id === activeCommentId) return 1
-        return a.desiredTop - b.desiredTop
-      })
-
-    const packed = items.reduce<Array<(typeof items)[number] & { top: number }>>(
-      (result, item) => {
-        const previous = result[result.length - 1]
-        const cursor = previous
-          ? previous.top + previous.height + gap
-          : headerBottom
-        return [...result, { ...item, top: Math.max(cursor, item.desiredTop) }]
-      },
-      [],
-    )
-
-    // If the cluster fits, pull it upward as a unit so the last card remains
-    // visible without breaking the gap/collision guarantees.
-    if (packed.length > 0) {
-      const last = packed[packed.length - 1]
-      const overflow = last.top + last.height - viewportBottom
-      const availableShift = Math.max(0, packed[0].top - headerBottom)
-      const shift = Math.min(Math.max(0, overflow), availableShift)
-      if (shift > 0) {
-        return packed.map((item) => ({ ...item, top: item.top - shift }))
-      }
-    }
-
-    return packed
-  }, [activeCommentId, anchorTops, floatingCardHeights, floatingRailHeight, sortedComments])
-
   const handleAnswerAll = async () => {
     if (!currentComments.length) return
     setIsAnsweringAll(true)
@@ -868,7 +790,7 @@ export function CommentPanel({
 
   if (variant === 'floating') {
     return (
-      <div ref={floatingRailRef} className="relative h-full w-full pointer-events-none">
+      <div className="relative h-full w-full pointer-events-none">
         <div className="pointer-events-auto absolute inset-x-0 top-0 z-20 flex h-11 items-center justify-between rounded-lg border border-border bg-card px-2 shadow-sm">
           <div className="flex items-center gap-1">
             <MessageSquare className="ml-1 size-4 text-muted-foreground" />
@@ -926,34 +848,29 @@ export function CommentPanel({
             )}
           </div>
         ) : (
-          floatingLayout.map(({ comment, top, anchorTop }) => (
-            <div
-              key={comment.id}
-              data-floating-comment-id={comment.id}
-              className="pointer-events-auto absolute inset-x-0 transition-[top] duration-150 ease-out"
-              style={{ top }}
-            >
-              {anchorTop != null && Math.abs(top - (anchorTop - 12)) > 8 && (
-                <div
-                  aria-hidden="true"
-                  className="absolute right-full top-5 h-px w-4 bg-border"
+          <FloatingCommentList
+            key={activeTab}
+            activeId={activeCommentId}
+            items={sortedComments.map((comment) => ({
+              id: comment.id,
+              anchorTop: anchorTops[comment.id] ?? null,
+              content: (
+                <CommentCard
+                  comment={comment}
+                  documentId={documentId}
+                  isActive={comment.id === activeCommentId}
+                  compact={comment.id !== activeCommentId}
+                  autoScrollIntoView={false}
+                  onUpdate={refreshAfterChange}
+                  onClick={() => onCommentCardClick?.(comment.id)}
+                  getMarkdown={getMarkdown}
+                  reactions={reactionsFor(comment.id)}
+                  reactionsFor={reactionsFor}
+                  onReactionsChange={loadReactions}
                 />
-              )}
-              <CommentCard
-                comment={comment}
-                documentId={documentId}
-                isActive={comment.id === activeCommentId}
-                compact={comment.id !== activeCommentId}
-                autoScrollIntoView={false}
-                onUpdate={refreshAfterChange}
-                onClick={() => onCommentCardClick?.(comment.id)}
-                getMarkdown={getMarkdown}
-                reactions={reactionsFor(comment.id)}
-                reactionsFor={reactionsFor}
-                onReactionsChange={loadReactions}
-              />
-            </div>
-          ))
+              ),
+            }))}
+          />
         )}
       </div>
     )
