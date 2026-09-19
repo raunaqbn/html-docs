@@ -1,5 +1,6 @@
 'use server'
 
+import { syncSharedDocuments } from '@/lib/supabase/sync-shared-documents'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import type { AccessRequest, Notification } from '@/lib/types'
@@ -287,6 +288,7 @@ export async function getNotifications(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return []
+  await syncSharedDocuments()
 
   const admin = createAdminClient()
   const { data, error } = await admin
@@ -311,6 +313,7 @@ export async function getUnreadNotificationCount(): Promise<number> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return 0
+  await syncSharedDocuments()
 
   const admin = createAdminClient()
   const { count, error } = await admin

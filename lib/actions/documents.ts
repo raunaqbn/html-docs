@@ -1,5 +1,7 @@
 'use server'
 
+import { syncSharedDocuments } from '@/lib/supabase/sync-shared-documents'
+
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
@@ -2944,6 +2946,7 @@ export async function getPublishedDocumentsCount(): Promise<number> {
 export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
   const user = await getCachedUser()
   if (!user) return []
+  await syncSharedDocuments()
   const supabase = await createClient()
 
   const { data, error } = await supabase

@@ -1,5 +1,6 @@
 'use server'
 
+import { deliverSharedDocuments } from '@/lib/shared-document-delivery'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
@@ -124,6 +125,15 @@ export async function addCollaborator(
   if (error) {
     console.error('[collaborators] addCollaborator error:', error)
     return { ok: false, error: 'Failed to add collaborator.' }
+  }
+
+  if (data.user_id) {
+    try {
+      await deliverSharedDocuments(admin, data.user_id)
+    } catch (deliveryError) {
+      // Recipient inbox/library reads retry without undoing the access grant.
+      console.error('[collaborators] share delivery error:', deliveryError)
+    }
   }
 
   await recordWorkspaceShareEvent(admin, context, user.id, 'document.person_added', {
