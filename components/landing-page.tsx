@@ -500,7 +500,7 @@ function InstallOptions() {
             {toolLabel('/images/tool-logos/openai.svg', 'ChatGPT')}
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>
-          <Link href="/plugins#muse" className={optionClass}>
+          <Link href="/muse" className={optionClass}>
             {toolLabel('/images/tool-logos/muse.svg', 'Muse')}
             <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
           </Link>

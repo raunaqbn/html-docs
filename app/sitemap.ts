@@ -33,6 +33,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // user pages exist.
   const staticEntries: MetadataRoute.Sitemap = [
     {
+      url: `${baseUrl}/muse`,
+      lastModified: new Date('2026-09-19'),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
       url: baseUrl,
       lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
