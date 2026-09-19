@@ -1170,6 +1170,23 @@
       "blocker": "none",
       "next_action": "Await the Launch Vault Team's reply or a sourced HTML Docs entry; do not send another proactive follow-up unless the team responds.",
       "notes": "Launch Vault's hand-tested roundup separates HTML artifact building, Office and PDF document production, and multi-source repurposing, but contained no HTML Docs or html-docs.com mention and did not cover one combined source-to-grounded-HTML-document, deterministic-narrated-explainer-or-course, and private-review-link workflow. The article is published by the Launch Vault Team and publishes support@launchvault.dev in its own footer. Campaign-ledger and Gmail checks found no prior Launch Vault pitch or correspondence. One personalized plain-text email supplied the exact skills CLI install command and a reproducible repository-onboarding document-plus-narrated-explainer test prompt, linked the canonical public source and agent guide, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking. Checks through 2026-09-18 found no inbound reply and no live HTML Docs or html-docs.com mention. Because the existing pitch already includes the exact install command, a reproducible test prompt, two proof URLs, and an offer to run matched evidence, no fresh evidence point would add genuine editorial value; proactive follow-up was closed without sending another email."
+    },
+    {
+      "name": "HappySupport — Best AI Documentation Tools in 2026",
+      "url": "https://www.happysupport.ai/en/blog/best-ai-documentation-tools",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "sent",
+      "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+      "sent_at": "2026-09-19T16:03:00-07:00",
+      "checked_at": "2026-09-19",
+      "follow_up_on": "2026-09-26",
+      "contact_email": "contact@happysupport.ai",
+      "outreach_subject": "A reproducible artifact-review category for your 2026 ranking",
+      "contact_source": "https://happysupport.ai/legal/imprint",
+      "blocker": "none",
+      "next_action": "Check once on 2026-09-26 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
+      "notes": "Henrik Roth's comparison was updated on 2026-09-15, evaluates 12 tools and ranks eight, separates creation, retrieval, maintenance, and validation, and discloses a five-step methodology plus exact score weights. The live article contained no HTML Docs or html-docs.com mention and did not cover the adjacent post-generation handoff for a finished interactive HTML artifact. HappySupport's official imprint publishes contact@happysupport.ai. Campaign-ledger and Gmail checks found no prior HappySupport pitch or correspondence. One personalized plain-text email positioned HTML Docs as a separate artifact-publishing-and-review category rather than a replacement for help-center or maintenance platforms, supplied the exact npx @html-docs/cli publish page.html test command, linked the vendor-neutral benchmark, verified examples pack, and canonical public implementation, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking."
     }
   ],
   "outreach": [
@@ -1458,11 +1475,27 @@
       "blocker": "none",
       "next_action": "Await the Launch Vault Team's reply or a sourced HTML Docs entry; do not send another proactive follow-up unless the team responds.",
       "notes": "Sent one personalized plain-text pitch to the address published in Launch Vault's own article footer. The message referenced the roundup's exact HTML artifact, document, and multi-source categories, identified the missing combined source-grounded document plus deterministic narrated media and private-review handoff, supplied the exact skills CLI installation command and a reproducible repository-onboarding test prompt, linked the canonical repository and public agent guide, offered a fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking. Checks through 2026-09-18 found no inbound reply and no live HTML Docs or html-docs.com mention. Because the existing pitch already includes the exact install command, a reproducible test prompt, two proof URLs, and an offer to run matched evidence, no fresh evidence point would add genuine editorial value; proactive follow-up was closed without sending another email."
+    },
+    {
+      "recipient": "contact@happysupport.ai",
+      "organization": "HappySupport",
+      "channel": "email",
+      "subject": "A reproducible artifact-review category for your 2026 ranking",
+      "status": "sent",
+      "sent_at": "2026-09-19T16:03:00-07:00",
+      "checked_at": "2026-09-19",
+      "follow_up_on": "2026-09-26",
+      "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+      "article_url": "https://www.happysupport.ai/en/blog/best-ai-documentation-tools",
+      "contact_source": "https://happysupport.ai/legal/imprint",
+      "blocker": "none",
+      "next_action": "Check once on 2026-09-26 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
+      "notes": "Sent one personalized plain-text pitch to the contact address published on HappySupport's official imprint. The message referenced Henrik Roth's 2026-09-15 update, its creation, retrieval, maintenance, and validation categories, and its disclosed evidence and weighting methodology. It identified the missing post-generation handoff for finished interactive HTML, positioned HTML Docs as an adjacent artifact-publishing-and-review category rather than a help-center replacement, supplied the exact CLI test command, linked the vendor-neutral benchmark, verified examples pack, and canonical implementation, offered a compact fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking."
     }
   ],
   "last_run": {
-    "at": "2026-09-19T13:19:38-07:00",
-    "summary": "Improved the Open HTML Artifact Examples Pack to version 1.3 as the single highest-value non-duplicate action by adding a standard Citation File Format 1.2 record, a visible CFF download, Dataset distribution metadata, and synchronized guide, JSON manifest, BibTeX, citation, date, and version fields. This gives researchers and editors a machine-readable citation path in addition to BibTeX and copy-ready Markdown and HTML. The current mention audit also discovered an earned inclusion in SkillMD's curated Docs & Writing plugin: the public page returns HTTP 200, identifies HTML Docs as item 30 of 31, attributes agentskillexchange, and links the canonical SkillMD profile; it is an indirect ecosystem discovery surface rather than a direct html-docs.com backlink. Gmail found no inbound message from any campaign contact after 2026-09-18. Pull requests 384, 67, 119, and 566 remain open with no new human feedback; their merge states are unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. Newly live ecosystem placements: SkillMD Docs & Writing plugin. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first."
+    "at": "2026-09-19T16:04:07-07:00",
+    "summary": "Sent one personalized editorial pitch to contact@happysupport.ai as the single highest-value non-duplicate action. The email referenced Henrik Roth's 2026-09-15 Best AI Documentation Tools in 2026 update, its creation, retrieval, maintenance, and validation model, and its disclosed evidence and score weights; it positioned HTML Docs as an adjacent post-generation artifact publishing and review category, supplied the exact CLI test command, linked the vendor-neutral benchmark, verified examples pack, and canonical public implementation, and requested neither paid placement, an affiliate arrangement, nor a ranking. Gmail confirmed the message in Sent at 16:03 PDT and found no inbound campaign reply after 2026-09-18. Pull requests 384, 67, 119, and 566 remain open with no new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. The current exact-domain and skill-name mention audit found no new direct backlink beyond the already recorded SkillMD and Glama surfaces. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first; the HappySupport response check is scheduled for 2026-09-26."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
