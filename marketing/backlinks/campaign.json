@@ -68,7 +68,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-09-15",
+      "checked_at": "2026-09-18",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -78,7 +78,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-09-15",
+      "checked_at": "2026-09-18",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
       "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
@@ -147,7 +147,7 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-09-15",
+      "checked_at": "2026-09-18",
       "follow_up_on": null,
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile.",
@@ -217,7 +217,7 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-09-15",
+      "checked_at": "2026-09-18",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
@@ -267,11 +267,11 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-09-15",
-      "follow_up_on": "2026-09-17",
+      "checked_at": "2026-09-18",
+      "follow_up_on": "2026-09-22",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; after merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
-      "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. Checks through 2026-09-12 found the pull request still open and mergeable with no maintainer comments, reviews, or requested changes. No reminder was posted because there was no maintainer request and a duplicate follow-up would add no editorial value; the next quiet check is 2026-09-17."
+      "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. The 2026-09-18 check found pull request 566 still open and clean with no maintainer comments, reviews, or requested changes. No reminder was posted because there is no maintainer request and a duplicate follow-up would add no editorial value; the next quiet check is 2026-09-22."
     },
     {
       "destination": "MCP.Directory",
@@ -340,13 +340,13 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-12",
-      "follow_up_on": "2026-09-18",
+      "checked_at": "2026-09-18",
+      "follow_up_on": "2026-09-22",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
       "next_action": "Monitor the public review page and directory for a moderation decision; if accepted, replace the review URL with the canonical skill profile and verify whether it links only to the repository or also to an HTML Docs page.",
-      "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. The public review page returned HTTP 200, names raunaqbn/html-docs-skill, reproduces the repository description, and links the canonical GitHub repository. On 2026-09-12 the review page still said needs your vote and exposed no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email, account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was required. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
+      "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. The public review page returned HTTP 200, names raunaqbn/html-docs-skill, reproduces the repository description, and links the canonical GitHub repository. On 2026-09-18 the review page still returned HTTP 200 and said needs your vote, exposing no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email, account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was required. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
       "submission_url": "https://awesomeclaudeskills.com/vote/html-docs-skill-vau7"
     },
     {
@@ -928,13 +928,13 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-15",
-      "follow_up_on": "2026-09-18",
+      "checked_at": "2026-09-18",
+      "follow_up_on": "2026-09-22",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
       "next_action": "Monitor the public review page and live directory for manual acceptance; if accepted, record and verify the canonical public profile without soliciting votes or opening a duplicate submission.",
-      "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-09-12 the review page still said needs your vote and exposed no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email address, account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
+      "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-09-18 the review page still returned HTTP 200 and said needs your vote, exposing no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email address, account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
     },
     {
       "name": "ClaudSkills",
@@ -960,11 +960,11 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-09-12",
-      "follow_up_on": "2026-09-17",
+      "checked_at": "2026-09-18",
+      "follow_up_on": "2026-09-22",
       "blocker": "none",
       "next_action": "Monitor maintainer review; if merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
-      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. Checks through 2026-09-12 found pull request 566 still open and mergeable with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted and the next quiet check moved to 2026-09-17."
+      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. The 2026-09-18 check found pull request 566 still open and clean with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted and the next quiet check moved to 2026-09-22."
     },
     {
       "name": "MCP.Directory",
@@ -1143,16 +1143,16 @@
       "status": "sent",
       "target": "https://www.html-docs.com/agents",
       "sent_at": "2026-09-08T10:59:08-07:00",
-      "checked_at": "2026-09-15",
-      "follow_up_on": "2026-09-15",
+      "checked_at": "2026-09-18",
+      "follow_up_on": null,
       "contact_email": "support@launchvault.dev",
       "outreach_subject": "A source-to-review workflow for your 20-skill roundup",
       "contact_source": "https://www.launchvault.dev/blog/popular-claude-skills-2025",
       "gmail_thread_id": "1a0822c7cc51d036",
       "gmail_message_id": "1a0822c7cc51d036",
       "blocker": "none",
-      "next_action": "Await the Launch Vault Team's editorial reply or a sourced HTML Docs entry; on 2026-09-15, check the live roundup and this Gmail thread once, then send at most one evidence-led follow-up only if it adds new reproducible value.",
-      "notes": "Launch Vault's hand-tested roundup separates HTML artifact building, Office and PDF document production, and multi-source repurposing, but contained no HTML Docs or html-docs.com mention and did not cover one combined source-to-grounded-HTML-document, deterministic-narrated-explainer-or-course, and private-review-link workflow. The article is published by the Launch Vault Team and publishes support@launchvault.dev in its own footer. Campaign-ledger and Gmail checks found no prior Launch Vault pitch or correspondence. One personalized plain-text email supplied the exact skills CLI install command and a reproducible repository-onboarding document-plus-narrated-explainer test prompt, linked the canonical public source and agent guide, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking. The 2026-09-15 due check found no inbound reply and no live HTML Docs or html-docs.com mention; the one permitted follow-up decision remains queued behind the completed Tech Docs closeout."
+      "next_action": "Await the Launch Vault Team's reply or a sourced HTML Docs entry; do not send another proactive follow-up unless the team responds.",
+      "notes": "Launch Vault's hand-tested roundup separates HTML artifact building, Office and PDF document production, and multi-source repurposing, but contained no HTML Docs or html-docs.com mention and did not cover one combined source-to-grounded-HTML-document, deterministic-narrated-explainer-or-course, and private-review-link workflow. The article is published by the Launch Vault Team and publishes support@launchvault.dev in its own footer. Campaign-ledger and Gmail checks found no prior Launch Vault pitch or correspondence. One personalized plain-text email supplied the exact skills CLI install command and a reproducible repository-onboarding document-plus-narrated-explainer test prompt, linked the canonical public source and agent guide, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking. Checks through 2026-09-18 found no inbound reply and no live HTML Docs or html-docs.com mention. Because the existing pitch already includes the exact install command, a reproducible test prompt, two proof URLs, and an offer to run matched evidence, no fresh evidence point would add genuine editorial value; proactive follow-up was closed without sending another email."
     }
   ],
   "outreach": [
@@ -1431,21 +1431,21 @@
       "subject": "A source-to-review workflow for your 20-skill roundup",
       "status": "sent",
       "sent_at": "2026-09-08T10:59:08-07:00",
-      "checked_at": "2026-09-15",
-      "follow_up_on": "2026-09-15",
+      "checked_at": "2026-09-18",
+      "follow_up_on": null,
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://www.launchvault.dev/blog/popular-claude-skills-2025",
       "contact_source": "https://www.launchvault.dev/blog/popular-claude-skills-2025",
       "gmail_thread_id": "1a0822c7cc51d036",
       "gmail_message_id": "1a0822c7cc51d036",
       "blocker": "none",
-      "next_action": "Await the Launch Vault Team's reply or a sourced HTML Docs entry; on 2026-09-15, check the live roundup and this Gmail thread once, then send at most one useful follow-up only if it adds new reproducible editorial evidence.",
-      "notes": "Sent one personalized plain-text pitch to the address published in Launch Vault's own article footer. The message referenced the roundup's exact HTML artifact, document, and multi-source categories, identified the missing combined source-grounded document plus deterministic narrated media and private-review handoff, supplied the exact skills CLI installation command and a reproducible repository-onboarding test prompt, linked the canonical repository and public agent guide, offered a fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking. The 2026-09-15 due check found no inbound reply and no live HTML Docs or html-docs.com mention; the one permitted follow-up decision remains queued behind the completed Tech Docs closeout."
+      "next_action": "Await the Launch Vault Team's reply or a sourced HTML Docs entry; do not send another proactive follow-up unless the team responds.",
+      "notes": "Sent one personalized plain-text pitch to the address published in Launch Vault's own article footer. The message referenced the roundup's exact HTML artifact, document, and multi-source categories, identified the missing combined source-grounded document plus deterministic narrated media and private-review handoff, supplied the exact skills CLI installation command and a reproducible repository-onboarding test prompt, linked the canonical repository and public agent guide, offered a fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking. Checks through 2026-09-18 found no inbound reply and no live HTML Docs or html-docs.com mention. Because the existing pitch already includes the exact install command, a reproducible test prompt, two proof URLs, and an offer to run matched evidence, no fresh evidence point would add genuine editorial value; proactive follow-up was closed without sending another email."
     }
   ],
   "last_run": {
-    "at": "2026-09-16T01:04:02-07:00",
-    "summary": "Closed proactive follow-up for the Tech Docs editorial pitch as the single highest-value non-duplicate action. Gmail found no inbound message from any campaign contact after 2026-09-14, and the live Tech Docs article returned HTTP 200 with no HTML Docs or html-docs.com mention. The available implementation checks repeat evidence already supplied in the original message rather than adding a new editorially useful test, so no second email was sent; the campaign will now await David Garcia's reply or a sourced mention. The Launch Vault roundup also returned HTTP 200 with no HTML Docs mention and its thread had no inbound reply; its due decision remains the next best action. Pull requests 384, 67, 119, and 566 remain open without new human feedback and with merge states unstable, dirty, unknown, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. Awesome Claude Skills review html-docs-skill-vau7 still returns HTTP 200 and says needs your vote, so it remains pending without vote solicitation or a duplicate submission. Current exact-domain, repository, and agent-skill searches found no new independent placement beyond already-recorded sources. Newly verified backlink placements this run: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is to close or send the one permitted Launch Vault follow-up only if a fresh reproducible evidence point adds genuine editorial value."
+    "at": "2026-09-19T01:48:11-07:00",
+    "summary": "Closed proactive follow-up for the Launch Vault editorial pitch as the single highest-value non-duplicate action. The live roundup returned HTTP 200 with no HTML Docs or html-docs.com mention, and focused Gmail searches found no reply from Launch Vault or any other campaign contact after 2026-09-15. The original pitch already contains the exact install command, a reproducible test prompt, two proof URLs, and an offer to run matched evidence, so a second email would repeat evidence rather than add editorial value; the campaign will now await a reply or sourced mention. Pull requests 384, 67, 119, and 566 remain open with no new human feedback and merge states unstable, dirty, unknown, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. Awesome Claude Skills review html-docs-skill-vau7 still returns HTTP 200 and says needs your vote; it remains pending without vote solicitation or a duplicate submission. Current exact-domain, repository, and agent-skill searches found no new independent placement beyond already-recorded sources. Newly verified backlink placements: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
