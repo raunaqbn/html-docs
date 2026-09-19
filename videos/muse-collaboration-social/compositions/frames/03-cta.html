@@ -1,0 +1,60 @@
+<template>
+  <style>
+    @font-face{font-family:Inter;src:url('assets/fonts/inter-400.ttf') format('truetype');font-weight:400;font-style:normal}
+    @font-face{font-family:Inter;src:url('assets/fonts/inter-500.ttf') format('truetype');font-weight:500;font-style:normal}
+    @font-face{font-family:'JetBrains Mono';src:url('assets/fonts/jetbrains-mono.ttf') format('truetype');font-weight:100 900;font-style:normal}
+    #root{position:relative;width:1080px;height:1080px;container-type:size;overflow:hidden;font-family:Inter;color:#151513}
+    .f03-cta-ground{position:absolute;inset:0;background:#FAFAF7}
+    .f03-cta-top{position:absolute;left:64px;right:64px;top:64px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #745B00;padding-bottom:24px;font-family:'JetBrains Mono';font-size:24px;font-weight:500;letter-spacing:.08em;color:#745B00}
+    .f03-cta-top-mark{width:36px;height:36px}
+    .f03-cta-head{position:absolute;left:64px;top:159px;margin:0;font-size:70px;font-weight:500;line-height:1.08;letter-spacing:-.035em}
+    .f03-cta-line{display:block}
+    .f03-cta-accent{color:#745B00}
+    .f03-cta-diagram{position:absolute;inset:0}
+    .f03-cta-link{position:absolute;height:2px;background:#745B00;transform-origin:left center}
+    .f03-cta-link-a{left:372px;top:487px;width:198px;rotate:28deg}
+    .f03-cta-link-b{left:540px;top:455px;width:125px;rotate:90deg}
+    .f03-cta-link-c{left:544px;top:580px;width:198px;rotate:-28deg}
+    .f03-cta-chip{position:absolute;width:140px;height:140px;background:#FFEDAB;border:2px solid #745B00;border-radius:50%;display:grid;place-items:center}
+    .f03-cta-chip img{width:100px;height:100px}
+    #f03-cta-muse-a{left:236px;top:400px}
+    #f03-cta-muse-b{left:470px;top:326px}
+    #f03-cta-muse-c{left:704px;top:400px}
+    #f03-cta-document{position:absolute;left:456px;top:501px;width:168px;height:168px}
+    .f03-cta-support{position:absolute;left:64px;right:64px;top:707px;text-align:center;font-size:34px;font-weight:400;letter-spacing:-.025em}
+    .f03-cta-url{position:absolute;left:64px;right:64px;top:770px;text-align:center;font-size:57px;line-height:1.1;font-weight:500;letter-spacing:-.035em;color:#745B00}
+    .f03-cta-status{position:absolute;left:64px;right:64px;top:858px;text-align:center;font-size:23px;font-weight:400;letter-spacing:-.01em}
+  </style>
+  <div data-hf-id="hf-xsq9" id="root" data-composition-id="03-cta" data-start="0" data-duration="9" data-width="1080" data-height="1080">
+    <div data-hf-id="hf-t8yn" class="clip f03-cta-ground" data-start="0" data-duration="9" data-track-index="0"></div>
+    <div data-hf-id="hf-t57o" class="clip f03-cta-top" data-start="0" data-duration="9" data-track-index="1"><span data-hf-id="hf-eaqa">Muse × HTML Docs</span><img data-hf-id="hf-7nzm" class="f03-cta-top-mark" src="assets/html-docs.svg" alt="HTML Docs"></div>
+    <h1 data-hf-id="hf-ho20" class="clip f03-cta-head" data-start="0" data-duration="9" data-track-index="2"><span data-hf-id="hf-ldjo" class="f03-cta-line" id="f03-cta-line-a">Less scattered feedback.</span><span data-hf-id="hf-jq9y" class="f03-cta-line f03-cta-accent" id="f03-cta-line-b">More shared progress.</span></h1>
+    <div data-hf-id="hf-p86c" class="clip f03-cta-diagram" data-start="0" data-duration="9" data-track-index="3">
+      <div data-hf-id="hf-abrs" class="f03-cta-link f03-cta-link-a"></div><div data-hf-id="hf-l79f" class="f03-cta-link f03-cta-link-b"></div><div data-hf-id="hf-h95e" class="f03-cta-link f03-cta-link-c"></div>
+      <div data-hf-id="hf-0l6c" class="f03-cta-chip" id="f03-cta-muse-a"><img data-hf-id="hf-yp1k" src="assets/muse.svg" alt="Muse"></div>
+      <div data-hf-id="hf-9927" class="f03-cta-chip" id="f03-cta-muse-b"><img data-hf-id="hf-zfeo" src="assets/muse.svg" alt="Muse"></div>
+      <div data-hf-id="hf-5ay6" class="f03-cta-chip" id="f03-cta-muse-c"><img data-hf-id="hf-y8hl" src="assets/muse.svg" alt="Muse"></div>
+      <img data-hf-id="hf-oywy" id="f03-cta-document" src="assets/html-docs.svg" alt="HTML Docs shared artifact">
+    </div>
+    <div data-hf-id="hf-5ult" class="clip f03-cta-support" data-start="0" data-duration="9" data-track-index="4">Create. Review. Revise. Together.</div>
+    <div data-hf-id="hf-isel" class="clip f03-cta-url" data-start="0" data-duration="9" data-track-index="5">html-docs.com/muse</div>
+    <div data-hf-id="hf-5fwc" class="clip f03-cta-status" data-start="0" data-duration="9" data-track-index="6">Custom setup available · Directory review pending</div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    (function(){
+      const tl=gsap.timeline({paused:true});
+      tl.fromTo('#f03-cta-line-a',{opacity:0,y:18},{opacity:1,y:0,duration:.5,ease:'power3.out'},0);
+      tl.fromTo('#f03-cta-line-b',{opacity:0,y:18},{opacity:1,y:0,duration:.6,ease:'power3.out'},.5);
+      tl.fromTo('#f03-cta-document',{scale:0,opacity:0},{scale:1,opacity:1,duration:.65,ease:'power3.out'},.15);
+      tl.fromTo('.f03-cta-chip',{scale:0,opacity:0,y:12},{scale:1,opacity:1,y:0,duration:.65,stagger:.08,ease:'power3.out'},1.8);
+      tl.fromTo('.f03-cta-link',{scaleX:0,opacity:0},{scaleX:1,opacity:1,duration:.65,stagger:.08,ease:'power3.out'},2.3);
+      tl.fromTo('.f03-cta-support',{opacity:0,y:16},{opacity:1,y:0,duration:.6,ease:'power3.out'},3.3);
+      tl.fromTo('.f03-cta-url',{opacity:0,y:18},{opacity:1,y:0,duration:.65,ease:'power3.out'},4.4);
+      tl.fromTo('.f03-cta-status',{opacity:0},{opacity:1,duration:.5,ease:'power2.out'},5.3);
+      tl.set({}, {}, 9);
+      window.__timelines=window.__timelines||{};
+      window.__timelines['03-cta']=tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,49 @@
+<template>
+<style>
+@font-face{font-family:Inter;src:url('assets/fonts/inter-400.ttf') format('truetype');font-weight:400;font-style:normal}
+@font-face{font-family:Inter;src:url('assets/fonts/inter-500.ttf') format('truetype');font-weight:500;font-style:normal}
+@font-face{font-family:'JetBrains Mono';src:url('assets/fonts/jetbrains-mono.ttf') format('truetype');font-weight:100 900;font-style:normal}
+#root{position:relative;width:1080px;height:1080px;container-type:size;overflow:hidden;color:#151513;font-family:Inter}
+#root *{box-sizing:border-box}
+#review02-ground{position:absolute;inset:0;background:#FAFAF7}
+#review02-top{position:absolute;left:54px;right:54px;top:54px;height:45px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #745B00;padding-bottom:17px;font-family:'JetBrains Mono';font-size:27px;font-weight:500;letter-spacing:.04em;color:#745B00}
+#review02-mark{width:35px;height:35px}
+#review02-title{position:absolute;left:54px;top:126px;margin:0;font-size:64px;line-height:1.02;letter-spacing:-.03em;font-weight:500;color:#745B00}
+#review02-document{position:absolute;left:54px;top:300px;width:972px;height:274px;border:2px solid #745B00;border-radius:8px;padding:27px 34px;background:#FAFAF7}
+#review02-document-head{font-family:'JetBrains Mono';font-size:27px;color:#745B00;display:flex;justify-content:space-between;align-items:center}
+#review02-document-head img{width:32px;height:32px}
+#review02-rule{height:2px;background:#745B00;margin-top:22px}
+.review02-copy{position:absolute;left:34px;right:34px;top:109px;margin:0;font-size:45px;line-height:1.12;font-weight:500;letter-spacing:-.025em}
+#review02-feedback{position:absolute;left:344px;top:591px;width:682px;height:87px;border:2px solid #745B00;border-radius:8px;background:#FFD84D;padding:24px 26px;font-size:30px;letter-spacing:-.02em}
+#review02-steps{position:absolute;left:54px;top:705px;display:flex;gap:15px;width:972px}
+.review02-step{width:314px;height:85px;border-top:2px solid #745B00;display:flex;align-items:center;gap:13px;font-size:27px;line-height:1.18;color:#745B00;font-weight:500}
+.review02-step img{width:44px;height:44px;flex-shrink:0}
+#review02-subtitle{position:absolute;left:54px;top:810px;margin:0;font-size:33px;font-weight:500;letter-spacing:-.025em}
+#review02-footer{position:absolute;left:54px;top:867px;margin:0;font-size:27px;color:#745B00;letter-spacing:-.025em}
+</style>
+<div data-hf-id="hf-5jhi" id="root" data-composition-id="02-review" data-width="1080" data-height="1080" data-duration="12">
+<div data-hf-id="hf-13px" id="review02-ground" class="clip" data-start="0" data-duration="12" data-track-index="0"></div>
+<div data-hf-id="hf-m46y" id="review02-top">Muse × HTML Docs<img data-hf-id="hf-ozlw" id="review02-mark" src="assets/muse.svg" alt="Muse"></div>
+<h1 data-hf-id="hf-bpep" id="review02-title">The draft is just<br data-hf-id="hf-x5px">the starting point.</h1>
+<div data-hf-id="hf-b49v" id="review02-document"><div data-hf-id="hf-262j" id="review02-document-head">Campaign launch<img data-hf-id="hf-x1zf" src="assets/html-docs.svg" alt="HTML Docs"></div><div data-hf-id="hf-09p6" id="review02-rule"></div><p data-hf-id="hf-ix33" id="review02-draft" class="review02-copy">A new way to plan your next adventure.</p><p data-hf-id="hf-yxg7" id="review02-revised" class="review02-copy">Plan a weekend everyone can say yes to.</p></div>
+<div data-hf-id="hf-dpd2" id="review02-feedback">Make the benefit more specific.</div>
+<div data-hf-id="hf-o9tt" id="review02-steps"><div data-hf-id="hf-qg75" id="review02-step1" class="review02-step"><img data-hf-id="hf-yp1k" src="assets/muse.svg" alt="Muse"><span data-hf-id="hf-8sp5">01 Create in Muse</span></div><div data-hf-id="hf-ueb6" id="review02-step2" class="review02-step"><img data-hf-id="hf-wywb" src="assets/html-docs.svg" alt="HTML Docs"><span data-hf-id="hf-pny4">02 Review in<br data-hf-id="hf-rsrt">HTML Docs</span></div><div data-hf-id="hf-0k0z" id="review02-step3" class="review02-step"><img data-hf-id="hf-zfeo" src="assets/muse.svg" alt="Muse"><span data-hf-id="hf-oplw">03 Ask Muse<br data-hf-id="hf-szow">to revise</span></div></div>
+<p data-hf-id="hf-1j6n" id="review02-subtitle">Feedback stays beside the artifact.</p>
+<p data-hf-id="hf-93hi" id="review02-footer">Illustrative workflow · Custom connector setup required</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+tl.fromTo('#review02-title',{opacity:0,y:16},{opacity:1,y:0,duration:.5,ease:'power2.out'},0);
+tl.fromTo('#review02-document',{opacity:0,y:22},{opacity:1,y:0,duration:.65,ease:'power2.out'},.12);
+tl.fromTo('#review02-step1',{opacity:0,y:14},{opacity:1,y:0,duration:.55,ease:'power2.out'},1.0);
+tl.fromTo('#review02-feedback',{opacity:0,x:22},{opacity:1,x:0,duration:.55,ease:'power2.out'},3);
+tl.fromTo('#review02-step2',{opacity:0,y:14},{opacity:1,y:0,duration:.55,ease:'power2.out'},3.35);
+tl.set('#review02-draft',{opacity:0},6);
+tl.fromTo('#review02-revised',{opacity:0,y:12},{opacity:1,y:0,duration:.45,ease:'power2.out'},6);
+tl.fromTo('#review02-step3',{opacity:0,y:14},{opacity:1,y:0,duration:.55,ease:'power2.out'},6.4);
+tl.fromTo('#review02-subtitle',{opacity:0,y:12},{opacity:1,y:0,duration:.6,ease:'power2.out'},8.7);
+window.__timelines['02-review']=tl;
+</script>
+</template>

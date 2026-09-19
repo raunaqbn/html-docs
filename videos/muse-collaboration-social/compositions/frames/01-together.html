@@ -1,0 +1,49 @@
+<template>
+  <style>
+    @font-face{font-family:'Inter';src:url('assets/fonts/inter-500.ttf') format('truetype');font-weight:500;font-style:normal}
+    @font-face{font-family:'JetBrains Mono';src:url('assets/fonts/jetbrains-mono.ttf') format('truetype');font-weight:100 900;font-style:normal}
+    #root{width:1080px;height:1080px;position:relative;overflow:hidden;container-type:size;font-family:'Inter';font-weight:500;color:#151513}
+    .f01-ground{position:absolute;inset:0;background:#FAFAF7}
+    .f01-top{position:absolute;left:64px;right:64px;top:54px;height:54px;display:flex;align-items:center;gap:16px;border-bottom:2px solid #745B00;padding-bottom:20px;font-family:'JetBrains Mono';font-size:27px;letter-spacing:.04em;font-weight:500}
+    .f01-top img{width:40px;height:40px;object-fit:contain}.f01-top .f01-count{margin-left:auto;font-size:27px;color:#745B00}
+    .f01-title{position:absolute;left:64px;top:160px;margin:0;font-size:73px;line-height:1.04;letter-spacing:-.045em;font-weight:500;color:#745B00}
+    .f01-title span{display:block}.f01-title span:last-child{color:#151513}
+    .f01-document{position:absolute;left:376px;top:394px;width:328px;height:300px;border:2px solid #745B00;border-radius:8px;background:#FAFAF7;box-sizing:border-box;padding:28px;}
+    .f01-docmark{display:flex;align-items:center;gap:12px;font-size:27px;font-weight:500;padding-bottom:18px;border-bottom:2px solid #745B00}.f01-docmark img{width:34px;height:34px}
+    .f01-lines{margin-top:25px;display:grid;gap:14px}.f01-line{height:8px;border-radius:2px;background:#745B00;transform-origin:left center}.f01-line:nth-child(2){width:80%}.f01-line:nth-child(3){width:92%}.f01-line:nth-child(4){width:66%}
+    .f01-highlight{position:absolute;bottom:25px;left:28px;right:28px;height:38px;background:#FFD84D;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:500}
+    .f01-node{position:absolute;width:174px;height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#FFEDAB;border:2px solid #745B00;border-radius:8px;box-sizing:border-box;}
+    .f01-node img{width:93px;height:93px;object-fit:contain}.f01-node span{font-size:27px;font-weight:500;letter-spacing:-.02em}
+    .f01-ideas{left:98px;top:405px}.f01-feedback{left:808px;top:405px}.f01-revisions{left:434px;top:724px;width:212px;height:74px;flex-direction:row;gap:12px}.f01-revisions img{width:53px;height:53px}.f01-revisions span{font-size:27px}
+    .f01-wire{position:absolute;background:#745B00;height:2px;transform-origin:left center}.f01-wire-left{left:272px;top:482px;width:104px}.f01-wire-right{left:704px;top:482px;width:104px}.f01-wire-bottom{left:539px;top:694px;width:2px;height:30px;transform-origin:top center}
+    .f01-bottom{position:absolute;left:64px;right:64px;top:826px;text-align:center;font-size:34px;font-weight:500;letter-spacing:-.03em}.f01-note{position:absolute;left:64px;right:64px;top:869px;text-align:center;font-family:'JetBrains Mono';font-size:27px;letter-spacing:.04em;color:#745B00}
+  </style>
+  <div data-hf-id="hf-b3wy" id="root" data-composition-id="01-together" data-width="1080" data-height="1080">
+    <div data-hf-id="hf-rf3e" class="clip f01-ground" data-start="0" data-duration="9" data-track-index="0"></div>
+    <div data-hf-id="hf-2z9d" class="f01-top"><img data-hf-id="hf-yp1k" src="assets/muse.svg" alt="Muse"><span data-hf-id="hf-eaqa">Muse × HTML Docs</span><span data-hf-id="hf-s081" class="f01-count">01 / 03</span></div>
+    <h1 data-hf-id="hf-15vc" class="f01-title"><span data-hf-id="hf-uk71" class="f01-head-one">Great drafts deserve</span><span data-hf-id="hf-0iec" class="f01-head-two">great collaborators.</span></h1>
+    <div data-hf-id="hf-9r9c" class="f01-wire f01-wire-left"></div><div data-hf-id="hf-vhyn" class="f01-wire f01-wire-right"></div><div data-hf-id="hf-1cjq" class="f01-wire f01-wire-bottom"></div>
+    <div data-hf-id="hf-azsr" class="f01-document"><div data-hf-id="hf-x2wv" class="f01-docmark"><img data-hf-id="hf-x1zf" src="assets/html-docs.svg" alt="HTML Docs">HTML Docs</div><div data-hf-id="hf-qxzt" class="f01-lines"><div data-hf-id="hf-44am" class="f01-line"></div><div data-hf-id="hf-5t42" class="f01-line"></div><div data-hf-id="hf-67f3" class="f01-line"></div><div data-hf-id="hf-6lq4" class="f01-line"></div></div><div data-hf-id="hf-jmed" class="f01-highlight">One shared artifact</div></div>
+    <div data-hf-id="hf-vp5w" class="f01-node f01-ideas"><img data-hf-id="hf-zfeo" src="assets/muse.svg" alt="Muse"><span data-hf-id="hf-6ufj">Ideas</span></div>
+    <div data-hf-id="hf-kfzd" class="f01-node f01-feedback"><img data-hf-id="hf-y8hl" src="assets/muse.svg" alt="Muse"><span data-hf-id="hf-s7da">Feedback</span></div>
+    <div data-hf-id="hf-t2hu" class="f01-node f01-revisions"><img data-hf-id="hf-ymsm" src="assets/muse.svg" alt="Muse"><span data-hf-id="hf-8ksl">Revisions</span></div>
+    <div data-hf-id="hf-yrjv" class="f01-bottom">Several Muses. One shared artifact.</div><div data-hf-id="hf-btr2" class="f01-note">Concept illustration</div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.fromTo('.f01-head-one',{opacity:0,y:18},{opacity:1,y:0,duration:.6,ease:'power3.out'},0);
+    tl.fromTo('.f01-head-two',{opacity:0,y:18},{opacity:1,y:0,duration:.6,ease:'power3.out'},.42);
+    tl.fromTo('.f01-document',{scale:.92,opacity:0},{scale:1,opacity:1,duration:.65,ease:'power3.out'},.2);
+    tl.fromTo('.f01-ideas',{scale:0,opacity:0},{scale:1,opacity:1,duration:.7,ease:'power3.out'},1.25);
+    tl.fromTo('.f01-wire-left',{scaleX:0},{scaleX:1,duration:.5,ease:'power2.inOut'},1.8);
+    tl.fromTo('.f01-feedback',{scale:0,opacity:0},{scale:1,opacity:1,duration:.7,ease:'power3.out'},2.65);
+    tl.fromTo('.f01-wire-right',{scaleX:0},{scaleX:1,duration:.5,ease:'power2.inOut'},3.2);
+    tl.fromTo('.f01-revisions',{scale:0,opacity:0},{scale:1,opacity:1,duration:.7,ease:'power3.out'},4.05);
+    tl.fromTo('.f01-wire-bottom',{scaleY:0},{scaleY:1,duration:.4,ease:'power2.inOut'},4.6);
+    tl.fromTo('.f01-line',{scaleX:0},{scaleX:1,duration:.55,stagger:.2,ease:'power3.out'},4.9);
+    tl.fromTo('.f01-highlight',{opacity:0,y:8},{opacity:1,y:0,duration:.5,ease:'power3.out'},6.1);
+    tl.fromTo('.f01-bottom',{opacity:0,y:10},{opacity:1,y:0,duration:.6,ease:'power3.out'},6.65);
+    window.__timelines=window.__timelines||{};window.__timelines['01-together']=tl;
+  </script>
+</template>
