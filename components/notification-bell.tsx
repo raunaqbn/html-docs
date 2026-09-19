@@ -2,20 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bell, Check, CheckCheck, X, UserPlus, UserX, Loader2, AtSign, Reply } from 'lucide-react'
+import { Bell, Check, X, UserPlus, UserX, Loader2, AtSign, Reply } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  getNotifications,
-  getUnreadNotificationCount,
+  getNotificationInbox,
   markNotificationsRead,
   approveAccessRequest,
   denyAccessRequest,
 } from '@/lib/actions/access-requests'
 import type { Notification } from '@/lib/types'
-
-const NOTIFICATION_CACHE_TTL_MS = 30_000
-let unreadCache: { value: number; at: number } | null = null
-let notificationsCache: { value: Notification[]; at: number } | null = null
 
 /**
  * Notification bell — shows unread count badge, opens a dropdown
@@ -24,53 +19,42 @@ let notificationsCache: { value: Notification[]; at: number } | null = null
  */
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
-  const [notifications, setNotifications] = useState<Notification[]>(
-    () => notificationsCache?.value ?? [],
-  )
-  const [unreadCount, setUnreadCount] = useState(
-    () => unreadCache?.value ?? 0,
-  )
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const refreshVersion = useRef(0)
 
-  // Poll for unread count every 30 seconds
-  useEffect(() => {
-    const fetchCount = () => {
-      if (document.visibilityState === 'hidden') return
-      if (
-        unreadCache &&
-        Date.now() - unreadCache.at < NOTIFICATION_CACHE_TTL_MS
-      ) {
-        setUnreadCount(unreadCache.value)
-        return
-      }
-      getUnreadNotificationCount()
-        .then((value) => {
-          unreadCache = { value, at: Date.now() }
-          setUnreadCount(value)
-        })
-        .catch(() => {})
-    }
-    fetchCount()
-    const interval = setInterval(fetchCount, 30_000)
-    document.addEventListener('visibilitychange', fetchCount)
-    return () => {
-      clearInterval(interval)
-      document.removeEventListener('visibilitychange', fetchCount)
+  const refresh = useCallback(async () => {
+    const version = ++refreshVersion.current
+    try {
+      const { notifications: data, unreadCount: count } = await getNotificationInbox(20)
+      if (version !== refreshVersion.current) return
+      setNotifications(data)
+      setUnreadCount(count)
+    } catch {
+      // Preserve the current inbox when a background refresh fails.
+    } finally {
+      if (version === refreshVersion.current) setIsLoading(false)
     }
   }, [])
 
-  // Load notifications when dropdown opens
   useEffect(() => {
-    if (!isOpen) return
-    if (notificationsCache && Date.now() - notificationsCache.at < NOTIFICATION_CACHE_TTL_MS) return
-    getNotifications(20)
-      .then((data) => {
-        notificationsCache = { value: data, at: Date.now() }
-        setNotifications(data)
-      })
-      .finally(() => setIsLoading(false))
-  }, [isOpen])
+    const update = () => {
+      if (document.visibilityState !== 'hidden') void refresh()
+    }
+    update()
+    const interval = setInterval(update, 30_000)
+    document.addEventListener('visibilitychange', update)
+    window.addEventListener('focus', update)
+    window.addEventListener('notifications-changed', update)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('focus', update)
+      window.removeEventListener('notifications-changed', update)
+    }
+  }, [refresh])
 
   // Click outside to close
   useEffect(() => {
@@ -84,66 +68,43 @@ export function NotificationBell() {
     return () => document.removeEventListener('mousedown', handler)
   }, [isOpen])
 
-  const handleMarkAllRead = useCallback(async () => {
-    await markNotificationsRead()
-    unreadCache = { value: 0, at: Date.now() }
-    setUnreadCount(0)
-    setNotifications((prev) => {
-      const next = prev.map((notification) => ({ ...notification, read: true }))
-      notificationsCache = { value: next, at: Date.now() }
-      return next
-    })
+  const removeNotifications = useCallback((ids?: string[]) => {
+    ++refreshVersion.current // Ignore reads that started before this mutation.
+    setIsLoading(false)
+    setNotifications((prev) => ids ? prev.filter((n) => !ids.includes(n.id)) : [])
+    setUnreadCount((count) => ids ? Math.max(0, count - ids.length) : 0)
+    window.dispatchEvent(new Event('notifications-changed'))
   }, [])
+
+  const handleDismiss = useCallback(async (notificationId?: string) => {
+    try {
+      const ids = notificationId ? [notificationId] : undefined
+      await markNotificationsRead(ids)
+      removeNotifications(ids)
+    } catch {
+      toast.error('Could not dismiss notifications. Please try again.')
+    }
+  }, [removeNotifications])
 
   const handleApprove = useCallback(async (requestId: string, notificationId: string) => {
     const result = await approveAccessRequest(requestId)
     if (result.ok) {
       toast.success('Access approved')
-      // Mark as read in DB
-      void markNotificationsRead([notificationId])
-      // Update local state — change type so buttons disappear
-      setNotifications((prev) => {
-        const next = prev.map((n) =>
-          n.id === notificationId
-            ? { ...n, read: true, type: 'access_request_resolved', body: (n.body || '').replace(/ — Approved ✓$/, '') + ' — Approved ✓' }
-            : n,
-        )
-        notificationsCache = { value: next, at: Date.now() }
-        return next
-      })
-      setUnreadCount((count) => {
-        const next = Math.max(0, count - 1)
-        unreadCache = { value: next, at: Date.now() }
-        return next
-      })
+      await handleDismiss(notificationId)
     } else {
       toast.error(result.error)
     }
-  }, [])
+  }, [handleDismiss])
 
   const handleDeny = useCallback(async (requestId: string, notificationId: string) => {
     const result = await denyAccessRequest(requestId)
     if (result.ok) {
       toast.success('Access request denied')
-      void markNotificationsRead([notificationId])
-      setNotifications((prev) => {
-        const next = prev.map((n) =>
-          n.id === notificationId
-            ? { ...n, read: true, type: 'access_request_resolved', body: (n.body || '').replace(/ — Denied$/, '') + ' — Denied' }
-            : n,
-        )
-        notificationsCache = { value: next, at: Date.now() }
-        return next
-      })
-      setUnreadCount((count) => {
-        const next = Math.max(0, count - 1)
-        unreadCache = { value: next, at: Date.now() }
-        return next
-      })
+      await handleDismiss(notificationId)
     } else {
       toast.error(result.error)
     }
-  }, [])
+  }, [handleDismiss])
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -151,13 +112,8 @@ export function NotificationBell() {
         onClick={() => {
           const nextOpen = !isOpen
           if (nextOpen) {
-            const cached =
-              notificationsCache &&
-              Date.now() - notificationsCache.at < NOTIFICATION_CACHE_TTL_MS
-                ? notificationsCache.value
-                : null
-            if (cached) setNotifications(cached)
-            setIsLoading(!cached)
+            setIsLoading(true)
+            void refresh()
           }
           setIsOpen(nextOpen)
         }}
@@ -192,7 +148,7 @@ export function NotificationBell() {
             <div className="flex items-center gap-1 shrink-0">
               {unreadCount > 0 && (
                 <button
-                  onClick={handleMarkAllRead}
+                  onClick={() => void handleDismiss()}
                   className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
                 >
                   Mark all read
@@ -225,6 +181,7 @@ export function NotificationBell() {
                   notification={n}
                   onApprove={handleApprove}
                   onDeny={handleDeny}
+                  onDismiss={handleDismiss}
                 />
               ))
             )}
@@ -239,10 +196,12 @@ function NotificationCard({
   notification: n,
   onApprove,
   onDeny,
+  onDismiss,
 }: {
   notification: Notification
   onApprove: (requestId: string, notificationId: string) => void
   onDeny: (requestId: string, notificationId: string) => void
+  onDismiss: (notificationId: string) => Promise<void>
 }) {
   const [acting, setActing] = useState(false)
   const isAccessRequest = n.type === 'access_request'
@@ -287,6 +246,7 @@ function NotificationCard({
           {(n.type === 'comment_mention' || n.type === 'comment_reply') && n.href && (
             <Link
               href={n.href}
+              onClick={() => void onDismiss(n.id)}
               className="mt-1.5 inline-block text-xs font-medium text-accent hover:text-accent-deep hover:underline"
             >
               View comment →
@@ -353,18 +313,24 @@ function NotificationCard({
           )}
 
           {/* Link to document */}
-          {n.href && !isAccessRequest && (
+          {n.href && !isAccessRequest && n.type !== 'comment_mention' && n.type !== 'comment_reply' && (
             <Link
               href={n.href}
+              onClick={() => void onDismiss(n.id)}
               className="mt-1.5 inline-block text-xs text-accent hover:underline"
             >
               Open document →
             </Link>
           )}
         </div>
-        {!n.read && (
-          <div className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
-        )}
+        <button
+          onClick={() => void onDismiss(n.id)}
+          className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted/60"
+          aria-label={`Dismiss notification: ${n.title}`}
+          title="Dismiss notification"
+        >
+          <X className="size-3.5" />
+        </button>
       </div>
     </div>
   )

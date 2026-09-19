@@ -158,7 +158,8 @@ function CommentCard({
 
   const handleDelete = async () => {
     setIsLoading(true)
-    await deleteComment(comment.id)
+    const deleted = await deleteComment(comment.id)
+    if (deleted) window.dispatchEvent(new Event('notifications-changed'))
     setIsLoading(false)
     onUpdate()
   }
@@ -172,6 +173,7 @@ function CommentCard({
       toast.error(`Couldn't post reply: ${result.error}`)
       return
     }
+    window.dispatchEvent(new Event('notifications-changed'))
     setReplyContent('')
     setShowReplyInput(false)
     onUpdate()
@@ -179,7 +181,8 @@ function CommentCard({
 
   const handleResolve = async () => {
     setIsLoading(true)
-    await toggleCommentResolved(comment.id)
+    const updated = await toggleCommentResolved(comment.id)
+    if (updated) window.dispatchEvent(new Event('notifications-changed'))
     setIsLoading(false)
     onUpdate()
   }

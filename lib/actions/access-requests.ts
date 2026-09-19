@@ -3,6 +3,7 @@
 import { syncSharedDocuments } from '@/lib/supabase/sync-shared-documents'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { getActiveNotifications } from '@/lib/notifications'
 import type { AccessRequest, Notification } from '@/lib/types'
 
 // ── Access Requests ──────────────────────────────────────────────────
@@ -277,52 +278,25 @@ export async function denyAccessRequest(
 
 // ── Notifications ──────────────────────────────────────────────────
 
-/**
- * Get notifications for the current user.
- */
-export async function getNotifications(
-  limit = 20,
-): Promise<Notification[]> {
+/** Load the list and badge together so they reflect the same inbox snapshot. */
+export async function getNotificationInbox(limit = 20): Promise<{
+  notifications: Notification[]
+  unreadCount: number
+}> {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return []
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { notifications: [], unreadCount: 0 }
   await syncSharedDocuments()
-
-  const admin = createAdminClient()
-  const { data, error } = await admin
-    .from('notifications')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  if (error) {
-    console.error('[notifications] get error:', error)
-    return []
-  }
-  return (data ?? []) as Notification[]
+  const active = await getActiveNotifications(createAdminClient(), user.id)
+  return { notifications: active.slice(0, limit), unreadCount: active.length }
 }
 
-/**
- * Get the count of unread notifications.
- */
-export async function getUnreadNotificationCount(): Promise<number> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return 0
-  await syncSharedDocuments()
+export async function getNotifications(limit = 20): Promise<Notification[]> {
+  return (await getNotificationInbox(limit)).notifications
+}
 
-  const admin = createAdminClient()
-  const { count, error } = await admin
-    .from('notifications')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .eq('read', false)
-  if (error) return 0
-  return count ?? 0
+export async function getUnreadNotificationCount(): Promise<number> {
+  return (await getNotificationInbox(0)).unreadCount
 }
 
 /**
@@ -335,21 +309,14 @@ export async function markNotificationsRead(
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return
+  if (!user) throw new Error('Not signed in.')
+  // An explicitly empty selection must never mark the entire inbox read.
+  if (notificationIds?.length === 0) return
 
   const admin = createAdminClient()
-  if (notificationIds && notificationIds.length > 0) {
-    await admin
-      .from('notifications')
-      .update({ read: true })
-      .eq('user_id', user.id)
-      .in('id', notificationIds)
-  } else {
-    // Mark all as read
-    await admin
-      .from('notifications')
-      .update({ read: true })
-      .eq('user_id', user.id)
-      .eq('read', false)
-  }
+  let query = admin.from('notifications').update({ read: true })
+    .eq('user_id', user.id).eq('read', false)
+  if (notificationIds) query = query.in('id', notificationIds)
+  const { error } = await query
+  if (error) throw new Error('Could not dismiss notifications.')
 }
