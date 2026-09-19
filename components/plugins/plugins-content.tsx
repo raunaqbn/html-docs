@@ -178,6 +178,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
                 </a>
               </div>
               <p className="mt-4 text-sm leading-6 text-muted-foreground">Keep your key out of chat. It gives Muse your account’s document access; revoke the Muse key in settings to disconnect.</p>
+              <Link href="/muse" className={`mt-4 inline-flex items-center gap-2 rounded-sm text-sm font-medium underline underline-offset-4 ${focus}`}>Explore Muse collaboration examples <ArrowRight className="size-4" aria-hidden="true" /></Link>
               <details className="mt-5 border-t border-foreground/10 pt-4">
                 <summary className={`cursor-pointer rounded-sm text-sm font-medium ${focus}`}>Setup message and troubleshooting</summary>
                 <pre className="mt-4 whitespace-pre-wrap break-words rounded-md bg-muted/40 p-4 font-sans text-sm leading-6">{MUSE_SETUP_PROMPT}</pre>
