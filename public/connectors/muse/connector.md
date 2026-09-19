@@ -3,6 +3,46 @@
 Use HTML Docs as the user's collaborative artifact drive: search, read, create
 private documents, edit individual blocks, and add review comments.
 
+## Default handoff: one editable HTML Doc
+
+When the user asks for an HTML Doc, a plan with artifacts, or a collaborative
+page, create **one HTML Docs document** using `create` with HTML. The designed
+page, editable content, and comments live in that same document. Do not create
+Google Docs or another collaboration companion unless the user explicitly asks.
+Do not publish a website merely to obtain a link.
+
+After creation, return the connector's exact `url` (also `editUrl`) as
+**Open and edit your HTML Doc**. Account-owned documents use
+`https://www.html-docs.com/documents/{id}`. Save the returned document ID for
+all subsequent comments, reads, revisions, and sharing actions.
+
+- `/documents/{id}` is the account document editor. Sign-in and access rules apply.
+- `/s/{code}` and `/d/{id}?token=…` are share links; use only actual returned
+  codes/tokens, never a guessed code, document ID substituted for a code, or slug.
+- `/site/{slug}` and `/p/{id}` are published views, not the collaboration handoff.
+- `?present=1` opens presentation mode, hiding the editing workflow. Do not add it.
+- If you lose the link, run `link DOCUMENT_ID` (or read the document via the API).
+  It verifies the document exists and returns the editor link. Do not send the
+  user to the homepage or ask them to find a folder.
+- If the API returns a 404, do not claim a recovered link works. Search/list to
+  identify the actual document. Recreate only when requested; do not invent IDs.
+
+Editing a document and granting access are separate operations. An editor URL
+alone does not give a friend permission. For an email-specific invitation, use
+an available invitation tool only if it reports success; otherwise return
+`invite_url` so the owner can invite that email with the editor role in Share.
+Do not turn an email-specific request into an anyone-with-link grant. Discover
+current sharing capabilities in `/api/v1/help` before claiming the API cannot
+manage sharing. Only claim someone was invited after a successful grant.
+
+Post comments on that document's `/comments` endpoint. Addressing a comment to
+someone's Muse does not notify, invoke, or give access to that agent; do not
+claim it has read the comment or will respond without evidence.
+
+For example, a Tahoe itinerary handoff is: “Here’s your trip plan in HTML Docs:
+[Open and edit the trip plan](returned url).” Report invitation status separately
+and truthfully. Future hotel/calendar review comments go on this same document.
+
 ## Install and authenticate
 
 1. Download https://www.html-docs.com/connectors/muse/html_docs.py into your
@@ -67,6 +107,7 @@ python3 html_docs.py welcome
 python3 html_docs.py list --limit 20 --offset 0
 python3 html_docs.py search "launch decisions"
 python3 html_docs.py read DOCUMENT_ID
+python3 html_docs.py link DOCUMENT_ID
 python3 html_docs.py blocks DOCUMENT_ID
 python3 html_docs.py create --title "Launch brief" --file brief.html
 python3 html_docs.py create --title "Meeting notes" --file notes.md --format markdown

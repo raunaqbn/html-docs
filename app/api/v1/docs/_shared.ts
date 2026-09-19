@@ -131,17 +131,17 @@ export function cleanTitle(value: string): string {
 }
 
 /**
- * Build the shareable URL handed back to API callers.
- *
- * Prefers the clean short `/s/<code>` link; falls back to the long
- * `/d/<id>?token=…` form only when no share code is available. `present=1`
- * lands the recipient in the distraction-free presentation overlay.
+ * Return the editor, never presentation mode or a published website.
+ * Owned docs use a stable account URL, independent of rotating share codes.
+ * Anonymous docs retain their link credential so recipients can open them.
+ * A URL does not grant additional permissions; the document's ACL still applies.
  */
 export function buildDocUrl(
   req: NextRequest,
   id: string,
   code: string | null,
   token: string | null,
+  ownerId?: string | null,
 ): string {
   let base = getShareBaseUrl()
   if (!base) {
@@ -150,13 +150,12 @@ export function buildDocUrl(
       req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host
     base = `${proto}://${host}`
   }
-  if (code) {
-    return `${base}/s/${code}?present=1`
-  }
+  if (ownerId) return `${base}/documents/${id}`
+  if (code) return `${base}/s/${code}`
   const query = new URLSearchParams()
   if (token) query.set('token', token)
-  query.set('present', '1')
-  return `${base}/d/${id}?${query.toString()}`
+  const suffix = query.size ? `?${query.toString()}` : ''
+  return `${base}/d/${id}${suffix}`
 }
 
 

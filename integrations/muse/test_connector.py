@@ -65,6 +65,24 @@ class ConnectorTests(unittest.TestCase):
                     connector.execute(connector.parser().parse_args(['welcome', '--file', str(source)]))
                 request.assert_not_called()
 
+    def test_old_published_response_is_normalized_to_document_editor(self):
+        result = connector.document_result({'id': 'doc-123', 'url': 'https://www.html-docs.com/site/tahoe', 'editUrl': 'https://www.html-docs.com/s/old?present=1', 'token': 'secret'})
+        self.assertEqual(result['url'], 'https://www.html-docs.com/documents/doc-123')
+        self.assertEqual(result['url'], result['editUrl'])
+        self.assertNotIn('secret', str(result))
+
+    def test_link_recovers_existing_document_using_authenticated_read(self):
+        with patch.object(connector, 'request', return_value={'id': 'doc-123', 'title': 'Tahoe', 'html_content': '<p>Trip</p>'}) as request:
+            result = connector.execute(connector.parser().parse_args(['link', 'doc-123']))
+        request.assert_called_once_with('GET', '/docs/doc-123')
+        self.assertEqual(result['url'], 'https://www.html-docs.com/documents/doc-123')
+        self.assertNotIn('html_content', result)
+
+    def test_missing_document_does_not_produce_a_success_link(self):
+        with patch.object(connector, 'request', side_effect=connector.ConnectorError({'status': 404})):
+            with self.assertRaises(connector.ConnectorError):
+                connector.execute(connector.parser().parse_args(['link', 'doc-123']))
+
     def test_failed_writes_are_not_retried_or_echoed(self):
         for status in [401, 403, 404, 429, 500]:
             with self.subTest(status=status), patch.dict(os.environ, {'HTML_DOCS_API_KEY': 'private-secret'}), patch.object(connector.urllib.request, 'build_opener') as build:

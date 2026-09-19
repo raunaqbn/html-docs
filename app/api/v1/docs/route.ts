@@ -98,6 +98,8 @@ export async function GET(req: NextRequest) {
         docs: (docs ?? []).map((d) => ({
           id: d.id,
           title: d.title,
+          url: buildDocUrl(req, d.id, null, null, principal.userId),
+          editUrl: buildDocUrl(req, d.id, null, null, principal.userId),
           updated_at: d.updated_at,
           visibility: d.visibility,
           published_slug: d.published_slug,
@@ -187,7 +189,7 @@ export async function POST(req: NextRequest) {
 
     // Return the collaborative document URL. Public publishing is a human-only
     // action available from the document's advanced settings.
-    const editUrl = buildDocUrl(req, doc.id, doc.shareCode, doc.shareToken)
+    const editUrl = buildDocUrl(req, doc.id, doc.shareCode, doc.shareToken, userId)
 
     const response: Record<string, unknown> = {
       id: doc.id,
@@ -360,9 +362,10 @@ export async function PUT(req: NextRequest) {
     const base = getShareBaseUrl() || inferBaseUrl(req)
     const response: Record<string, unknown> = {
       id: doc.id,
-      url: `${base}/site/${slug}`,
+      url: buildDocUrl(req, doc.id, doc.share_code, doc.share_token, doc.owner_id),
+      editUrl: buildDocUrl(req, doc.id, doc.share_code, doc.share_token, doc.owner_id),
+      siteUrl: `${base}/site/${slug}`,
       slug,
-      editUrl: buildDocUrl(req, doc.id, doc.share_code, doc.share_token),
       token: doc.share_token,
       updated: true,
     }

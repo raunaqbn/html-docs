@@ -69,6 +69,21 @@ def file_content(filename):
     return content
 
 
+def document_result(result):
+    """Normalize account-owned document handoffs, including older API responses."""
+    document_id = segment(result["id"])
+    # This connector always authenticates. Do not reuse a published/present link,
+    # and do not invent short share codes from IDs or slugs.
+    editor_url = "https://www.html-docs.com/documents/" + document_id
+    return {
+        **redact_tokens(result),
+        "url": editor_url,
+        "editUrl": editor_url,
+        "invite_url": editor_url + "?share=1",
+        "message": "Return url as the HTML Doc to edit and comment on. Access depends on document permissions; this link does not invite anyone by itself.",
+    }
+
+
 def execute(args):
     command = args.command
     if command == "list":
@@ -88,18 +103,15 @@ def execute(args):
         if "<!doctype html>" not in html.lower() or "<style>" not in html.lower():
             raise ValueError("Use the designed welcome.html template from the connection guide.")
         result = request("POST", "/docs", {"title": "Getting started with Muse and HTML Docs", "html": html})
-        document_id = segment(result["id"])
-        return {
-            "id": document_id,
-            "url": "https://www.html-docs.com/documents/" + document_id,
-            "invite_url": "https://www.html-docs.com/documents/" + document_id + "?share=1",
-            "message": "Your welcome document is ready. Open Invite a friend to grant access, then copy a link for them.",
-        }
+        return document_result(result)
     if command == "create":
-        return request("POST", "/docs", {"title": args.title, args.format: file_content(args.file)})
+        return document_result(request("POST", "/docs", {"title": args.title, args.format: file_content(args.file)}))
     path = "/docs/" + segment(args.document_id)
-    if command == "read":
-        return request("GET", path)
+    if command in ("read", "link"):
+        result = document_result(request("GET", path))
+        if command == "link":
+            return {key: result[key] for key in ("id", "url", "editUrl", "invite_url", "message")}
+        return result
     if command in ("blocks", "comments"):
         return request("GET", path + "/" + command)
     payload = {"content": file_content(args.file)}
@@ -125,7 +137,7 @@ def parser():
     create.add_argument("--title", required=True)
     create.add_argument("--file", required=True)
     create.add_argument("--format", choices=["html", "markdown"], default="html")
-    for name in ("read", "blocks", "comments", "update-block", "comment"):
+    for name in ("read", "link", "blocks", "comments", "update-block", "comment"):
         command = commands.add_parser(name)
         command.add_argument("document_id")
         if name == "update-block":

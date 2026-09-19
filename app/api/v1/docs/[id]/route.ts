@@ -89,6 +89,8 @@ export async function GET(
       {
         id,
         title: document.title,
+        url: buildDocUrl(req, id, document.share_code, document.share_token, document.owner_id),
+        editUrl: buildDocUrl(req, id, document.share_code, document.share_token, document.owner_id),
         visibility: document.visibility,
         editor_engine:
           document.editor_engine === 'structured' ? 'structured' : 'regions',
@@ -243,10 +245,11 @@ export async function PUT(
       siteUrl = `${base}/site/${pubInfo.published_slug}`
     }
 
-    const url = buildDocUrl(req, id, document.share_code, document.share_token)
+    const url = buildDocUrl(req, id, document.share_code, document.share_token, document.owner_id)
     const body: Record<string, unknown> = {
       id,
       url,
+      editUrl: url,
       revision: replaced.revision,
       region_sync_engine: replaced.regionSyncEngine,
     }

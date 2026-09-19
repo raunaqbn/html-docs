@@ -12,6 +12,12 @@ export const USAGE = {
   description:
     'HTML Docs collaboration API — lets agents create, read, edit, comment ' +
     'on, and version documents alongside human collaborators.',
+  document_handoff: {
+    default: 'Return the exact url (editUrl alias) from document creation or GET /docs/:id. This opens the document editor; do not add present=1.',
+    collaboration: 'Keep the designed HTML, edits, and comments in one HTML Docs document. Do not substitute a separate Google Doc unless requested.',
+    published_views: 'siteUrl and /site/ or /p/ links are published views, not the editor. Public slug lookups describe published pages; use an authenticated GET /docs/:id to recover the document URL.',
+    access: 'A document URL does not grant access. Report an invitation or permission change only after its operation succeeds; otherwise provide the owner sharing controls at /documents/{id}?share=1. Never invent a /s/ code.',
+  },
   auth: {
     'agent-key':
       'Account-level key. Send as `Authorization: Bearer hdk_…` (or the ' +
@@ -34,10 +40,10 @@ export const USAGE = {
       'Same permissions as GET; OAuth requires documents:write. Workspace policies apply. Does not publish a website or add to a public feed.',
     'POST   /api/v1/docs':
       'Create a collaborative doc from HTML/markdown. Returns { id, url, editUrl, token }. ' +
-      '`url` and `editUrl` point to the document; this endpoint does not publish a public page. ' +
+      '`url` and `editUrl` open the document editor with its editing/commenting UI, never presentation mode or a published page. Return this exact URL to the user. Permissions still apply. ' +
       'No auth = anonymous and unlisted. Agent key = private and owned. ' +
       'Inline scripts are preserved for interactive content (dashboards, charts, SPAs).',
-    'GET    /api/v1/docs/:id': 'Read a doc: title, editor_engine, html_content, regions, metadata.',
+    'GET    /api/v1/docs/:id': 'Read a doc: url, editUrl, title, editor_engine, html_content, regions, metadata. Use this to recover the actual document link; never invent a short /s/ code.',
     'GET    /api/v1/docs/:id/editor':
       'Read the live semantic editor state for either engine. Region docs return ordered blocks; ' +
       'structured docs return Tiptap JSON, theme, and node_checks for conflict-safe commands.',
@@ -46,7 +52,7 @@ export const USAGE = {
       'replace_text, and set_block_type with region-relative offsets and expectedText. Structured ' +
       'docs support replace_text, insert/delete/move nodes, set_node_type, set_marks, ' +
       'set_node_attributes, and set_document_theme; round-trip node_checks as target_checks.',
-    'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias).',
+    'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias). Returns url and editUrl for the editor; siteUrl, when present, is a separate published view.',
     'GET    /api/v1/docs/:id/blocks':
       'List editable blocks in document order with region_key, type, tag, content, and atomic.',
     'POST   /api/v1/docs/:id/blocks':

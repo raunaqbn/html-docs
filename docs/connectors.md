@@ -89,3 +89,19 @@ Meta documents custom API/CLI connectors in its
 This is not a built-in Muse catalog listing. End-to-end verification requires a
 Muse account with custom connectors and secure credential binding; local tests
 validate the HTTP contract, not Muse's host-specific credential UI.
+
+### Muse document handoff contract
+
+Create and read return the document editor as both `url` and `editUrl`. Owned
+REST documents use `/documents/{id}`; anonymous API/MCP documents keep their
+actual share code or token without `present=1`. Updating a published slug also
+returns the editor first and labels the published view separately as `siteUrl`.
+The connector normalizes older create/read responses and offers `link ID` to
+recover an existing document URL with an authenticated read. Do not infer a
+short share code from an ID or promise collaborator access from a URL alone.
+
+The Muse brief requires one HTML Doc for the designed artifact, edits, and
+comments, with invitation success reported separately. It forbids silently
+substituting a Google Doc and distinguishes comments addressed to another agent
+from actually invoking or notifying that agent. Existing Muse installations
+must refresh the connector script and brief to pick up these instructions.
