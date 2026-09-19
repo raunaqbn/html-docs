@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { renderChatMarkdown } from '@/lib/chat-markdown'
+import { CommentContent } from '@/components/comments/comment-content'
 import {
   getDocumentComments,
   createComment,
@@ -247,7 +247,6 @@ function CommentCard({
       onClick={() => onClick?.()}
       className={cn(
         'rounded-lg border bg-card shadow-sm transition-[border-color,box-shadow,opacity] duration-200 cursor-pointer',
-        !compact && 'max-h-[min(24rem,calc(100vh-8rem))] overflow-y-auto overscroll-contain',
         isActive
           ? 'border-accent ring-2 ring-accent-soft shadow-md'
           : 'border-border hover:shadow-md',
@@ -392,14 +391,7 @@ function CommentCard({
           // Render markdown — bold/italic, lists, code, links, line
           // breaks. Same renderer as the Docsmith chat, so AI replies
           // (which emit markdown) and human comments format alike.
-          <div
-            className={cn(
-              'mt-3 text-sm text-foreground [&>*:first-child]:mt-0',
-              compact && 'line-clamp-2',
-            )}
-          >
-            {renderChatMarkdown(comment.content)}
-          </div>
+          <CommentContent content={comment.content} compact={compact} className="mt-3" />
         )}
 
         {/* Reactions */}
@@ -607,9 +599,7 @@ function ReplyItem({
               </div>
             </div>
           ) : (
-            <div className="text-sm text-foreground mt-1 [&>*:first-child]:mt-0">
-              {renderChatMarkdown(reply.content)}
-            </div>
+            <CommentContent content={reply.content} className="mt-1" />
           )}
           {!isEditing && (
             <div className="mt-2">
