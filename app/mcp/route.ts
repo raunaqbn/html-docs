@@ -107,6 +107,7 @@ async function handle(req: NextRequest): Promise<Response> {
       | { method?: string; params?: { name?: string } }
       | null
     const writeTools = new Set([
+      'update_document_sharing',
       'create_document',
       'create_meeting_document',
       'update_block',
