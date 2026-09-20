@@ -355,13 +355,13 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-18",
+      "checked_at": "2026-09-20",
       "follow_up_on": "2026-09-22",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
       "next_action": "Monitor the public review page and directory for a moderation decision; if accepted, replace the review URL with the canonical skill profile and verify whether it links only to the repository or also to an HTML Docs page.",
-      "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. The public review page returned HTTP 200, names raunaqbn/html-docs-skill, reproduces the repository description, and links the canonical GitHub repository. On 2026-09-18 the review page still returned HTTP 200 and said needs your vote, exposing no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email, account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was required. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
+      "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. The public review page returned HTTP 200, names raunaqbn/html-docs-skill, reproduces the repository description, and links the canonical GitHub repository. On 2026-09-20 the review page still returned HTTP 200 and said needs your vote, exposing no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email, account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was required. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
       "submission_url": "https://awesomeclaudeskills.com/vote/html-docs-skill-vau7"
     },
     {
@@ -514,7 +514,8 @@
       "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
       "published_at": "2026-08-31",
       "verified_at": "2026-08-31",
-      "updated_at": "2026-09-08",
+      "updated_at": "2026-09-20",
+      "checked_at": "2026-09-20",
       "version": "1.3",
       "protocol_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.json",
       "scorecard_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-scorecard-2026.csv",
@@ -525,10 +526,11 @@
       "result_example_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-result-example-2026.json",
       "run_template_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-run-template-2026.md",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib",
+      "citation_file_url": "https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.cff",
       "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the protocol, checksum-verified fixture, result schema, and blank example only when an editor, researcher, or partner needs a transparent artifact-sharing evaluation method. Publish vendor results only after the completed record validates and every result has current primary evidence, an access date, plan constraints, and a disclosed tester relationship.",
-      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately published the method and blank scorecard without vendor rankings or implied results. Version 1.1 added the frozen, dependency-free HTML fixture HASB-2026-F1 so every product can be tested against the exact same 5,047-byte artifact. Version 1.2 added a draft 2020-12 JSON Schema and valid blank example for portable result records. Version 1.3 adds a CC0 Markdown run worksheet that records the product, plan, test environment, three roles, setup and waiting time, every criterion's primary evidence and source, relationship disclosure, redaction check, and publication checklist before results are cited. On 2026-09-08, the public result schema description and protocol_version constant plus the blank result example's protocol_version were corrected from 1.2 to 1.3 so all downloadable benchmark artifacts validate against the current protocol release. The guide links the worksheet and includes it in Dataset metadata while continuing to publish no vendor rankings or implied results."
+      "next_action": "Use the protocol, checksum-verified fixture, result schema, blank example, BibTeX, and Citation File Format record only when an editor, researcher, or partner needs a transparent artifact-sharing evaluation method. Publish vendor results only after the completed record validates and every result has current primary evidence, an access date, plan constraints, and a disclosed tester relationship.",
+      "notes": "A vendor-neutral, CC0 benchmark protocol for ten HTML artifact handoff tests: durable URLs, rendered review, contextual feedback, version recovery, agent read and update, access control, sharing metadata, portability, setup time, and price transparency. Version 1.0 deliberately published the method and blank scorecard without vendor rankings or implied results. Version 1.1 added the frozen, dependency-free HTML fixture HASB-2026-F1 so every product can be tested against the exact same 5,047-byte artifact. Version 1.2 added a draft 2020-12 JSON Schema and valid blank example for portable result records. Version 1.3 adds a CC0 Markdown run worksheet that records the product, plan, test environment, three roles, setup and waiting time, every criterion's primary evidence and source, relationship disclosure, redaction check, and publication checklist before results are cited. On 2026-09-08, the public result schema description and protocol_version constant plus the blank result example's protocol_version were corrected from 1.2 to 1.3 so all downloadable benchmark artifacts validate against the current protocol release. On 2026-09-20, the asset gained a standard Citation File Format 1.2 record, a direct CFF download, and a matching Dataset distribution without changing the versioned benchmark method or publishing vendor rankings."
     },
     {
       "name": "HTML Artifact Collaboration Checklist 2026",
@@ -945,13 +947,13 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-18",
+      "checked_at": "2026-09-20",
       "follow_up_on": "2026-09-22",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
       "next_action": "Monitor the public review page and live directory for manual acceptance; if accepted, record and verify the canonical public profile without soliciting votes or opening a duplicate submission.",
-      "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-09-18 the review page still returned HTTP 200 and said needs your vote, exposing no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email address, account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
+      "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-09-20 the review page still returned HTTP 200 and said needs your vote, exposing no acceptance or rejection; no votes were solicited and no duplicate submission was made. No email address, account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
     },
     {
       "name": "ClaudSkills",
@@ -1494,8 +1496,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-19T16:04:07-07:00",
-    "summary": "Sent one personalized editorial pitch to contact@happysupport.ai as the single highest-value non-duplicate action. The email referenced Henrik Roth's 2026-09-15 Best AI Documentation Tools in 2026 update, its creation, retrieval, maintenance, and validation model, and its disclosed evidence and score weights; it positioned HTML Docs as an adjacent post-generation artifact publishing and review category, supplied the exact CLI test command, linked the vendor-neutral benchmark, verified examples pack, and canonical public implementation, and requested neither paid placement, an affiliate arrangement, nor a ranking. Gmail confirmed the message in Sent at 16:03 PDT and found no inbound campaign reply after 2026-09-18. Pull requests 384, 67, 119, and 566 remain open with no new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments, labels, assignment, or a maintainer request. The current exact-domain and skill-name mention audit found no new direct backlink beyond the already recorded SkillMD and Glama surfaces. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first; the HappySupport response check is scheduled for 2026-09-26."
+    "at": "2026-09-20T11:21:36-07:00",
+    "summary": "Improved the Open HTML Artifact Sharing Benchmark Protocol as the single highest-value non-duplicate action by adding a standard Citation File Format 1.2 record at https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.cff, a visible CFF download, and matching schema.org Dataset distribution metadata. The record cites the current CC0 version 1.3 benchmark without changing its method or publishing vendor rankings, giving editors, researchers, and curators a portable machine-readable citation path alongside the existing BibTeX record. Gmail found no inbound campaign reply after 2026-09-19. Pull requests 384, 67, 119, and 566 remain open with no new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments or a maintainer request. The exact-domain and skill-name mention audit found no new direct backlink beyond the already recorded SkillMD and Glama surfaces. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first; the HappySupport response check remains scheduled for 2026-09-26."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

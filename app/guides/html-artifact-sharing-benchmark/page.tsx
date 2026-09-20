@@ -56,7 +56,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            dateModified: '2026-09-06',
+            dateModified: '2026-09-20',
             citation,
           },
           {
@@ -79,6 +79,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-example-2026.json` },
               { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-run-template-2026.md` },
               { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.bib` },
+              { '@type': 'DataDownload', encodingFormat: 'text/yaml', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.cff` },
             ],
           },
         ]}
@@ -238,6 +239,9 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             <div className="mt-5 flex flex-wrap gap-3">
               <a href="/research/html-artifact-sharing-benchmark-2026.bib" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold">
                 <Download className="size-4" aria-hidden="true" /> Download BibTeX
+              </a>
+              <a href="/research/html-artifact-sharing-benchmark-2026.cff" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold">
+                <Download className="size-4" aria-hidden="true" /> Download CFF
               </a>
               <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold">
                 Conditional requests source <ExternalLink className="size-4" aria-hidden="true" />
