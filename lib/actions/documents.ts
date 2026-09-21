@@ -40,7 +40,11 @@ import {
   DEFAULT_BEAUTIFY_PROVIDER,
   type BeautifyProviderId,
 } from '@/lib/beautify-providers'
-import Anthropic from '@anthropic-ai/sdk'
+import {
+  OPENROUTER_CHAT_URL,
+  openrouterHeaders,
+  toOpenRouterModel,
+} from '@/lib/ai/openrouter'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
 import { redirect } from 'next/navigation'
 import { unstable_cache, revalidatePath } from 'next/cache'
@@ -954,17 +958,13 @@ async function callOpenAIBeautify(
   userContent: string,
   sourceLabel: RedesignSourceLabel,
 ): Promise<string> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is not configured.')
-  }
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5',
+    'openai',
+  )
+  const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers: openrouterHeaders(),
     signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     body: JSON.stringify({
       model,
@@ -993,48 +993,55 @@ async function callOpenAIBeautify(
 }
 
 /**
- * Anthropic Claude via the Messages API (official SDK). Streams so large HTML
- * documents don't trip the request timeout. Model overridable via ANTHROPIC_MODEL.
+ * Anthropic Claude through the OpenRouter gateway. Non-streaming here (the
+ * caller wants the whole string); the streaming twin lives in `lib/beautify-core.ts`.
+ * Model overridable via OPENROUTER_CLAUDE_MODEL, falling back to ANTHROPIC_MODEL.
+ *
+ * OpenRouter speaks Chat Completions only, so the former native `thinking:
+ * { type: 'adaptive' }` becomes `reasoning: { effort: 'high' }` — a budget of
+ * min(max_tokens * 0.8, 128000) = 51200, safely under max_tokens. A refusal no
+ * longer has a distinct stop_reason and arrives as empty content.
  */
 async function callClaudeBeautify(
   systemPrompt: string,
   userContent: string,
   sourceLabel: RedesignSourceLabel,
 ): Promise<string> {
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    throw new Error('ANTHROPIC_API_KEY is not configured.')
-  }
-  const model = process.env.ANTHROPIC_MODEL?.trim() || 'claude-opus-4-8'
-  const client = new Anthropic({ apiKey })
-
-  try {
-    const stream = client.messages.stream({
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_CLAUDE_MODEL?.trim() || process.env.ANTHROPIC_MODEL?.trim() || 'claude-opus-4-8',
+    'anthropic',
+  )
+  const response = await fetch(OPENROUTER_CHAT_URL, {
+    method: 'POST',
+    headers: openrouterHeaders(),
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    body: JSON.stringify({
       model,
-      // High ceiling so a long document's beautified output isn't truncated
-      // mid-doc. Safe because this path streams via finalMessage().
+      // High ceiling so a long document's beautified output isn't truncated mid-doc.
       max_tokens: 64000,
-      thinking: { type: 'adaptive' },
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userContent }],
-    })
-    const message = await stream.finalMessage()
+      reasoning: { effort: 'high' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent },
+      ],
+    }),
+  })
 
-    if (message.stop_reason === 'refusal') {
-      throw new Error('Claude declined to transform this document.')
-    }
-
-    return message.content
-      .filter((block): block is Anthropic.TextBlock => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
-  } catch (error) {
-    if (error instanceof Anthropic.APIError) {
-      console.error(`[v0] ${sourceLabel} Claude conversion failed:`, error.status, error.message)
-      throw new Error(`Claude conversion failed (${error.status}): ${error.message}`)
-    }
-    throw error
+  if (!response.ok) {
+    const details = await response.text().catch(() => '')
+    const err = extractOpenAIErrorMessage(details)
+    console.error(`[v0] ${sourceLabel} Claude conversion failed:`, response.status, details.slice(0, 1000))
+    throw new Error(
+      err
+        ? `Claude conversion failed (${response.status}): ${err}`
+        : `Claude conversion failed (${response.status}).`,
+    )
   }
+
+  const payload = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+  }
+  return payload.choices?.[0]?.message?.content ?? ''
 }
 
 /** Pull the assembled text out of an OpenInfer `response.completed` final object. */
@@ -2432,11 +2439,10 @@ async function generateHtmlFromPrompt(
   appendix: GenerateAppendixFile[],
   options?: GenerateAiOptions,
 ): Promise<string> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is not configured.')
-  }
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5',
+    'openai',
+  )
 
   const appendixBlock = buildUserAppendixBlock(appendix)
   const hintsBlock = buildStructuredHints(options)
@@ -2452,12 +2458,9 @@ async function generateHtmlFromPrompt(
     .filter(Boolean)
     .join('\n')
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers: openrouterHeaders(),
     signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     body: JSON.stringify({
       model,
@@ -2549,16 +2552,14 @@ const REFINE_PROMPT_SYSTEM = [
 ].join('\n')
 
 async function callOpenAIForRefine(systemPrompt: string, userMessage: string, timeout = 60_000): Promise<string> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) throw new Error('OPENAI_API_KEY is not configured.')
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5',
+    'openai',
+  )
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers: openrouterHeaders(),
     signal: AbortSignal.timeout(timeout),
     body: JSON.stringify({
       model,

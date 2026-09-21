@@ -2,6 +2,12 @@
 
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
+import {
+  OPENROUTER_CHAT_URL,
+  isOpenRouterConfigured,
+  openrouterHeaders,
+  toOpenRouterModel,
+} from '@/lib/ai/openrouter'
 
 const OPENAI_TIMEOUT_MS = 240_000 // 4 minutes
 
@@ -27,10 +33,9 @@ const OPENAI_TIMEOUT_MS = 240_000 // 4 minutes
 export async function buildHtmlForGoogleDocsPaste(
   documentId: string,
 ): Promise<{ html: string; plain: string } | { error: string } | null> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    console.error('[copy-for-gdocs] OPENAI_API_KEY not set')
-    return { error: 'OPENAI_API_KEY is not configured on the server.' }
+  if (!isOpenRouterConfigured()) {
+    console.error('[copy-for-gdocs] OPENROUTER_API_KEY not set')
+    return { error: 'OPENROUTER_API_KEY is not configured on the server.' }
   }
 
   let sourceHtml: string
@@ -84,7 +89,7 @@ export async function buildHtmlForGoogleDocsPaste(
     return { error: `Document is too large for Google Docs conversion (${Math.round(cleanedSource.length / 1024)}KB). Try a shorter document.` }
   }
 
-  const llmHtml = await callOpenAIForGoogleDocsRewrite(cleanedSource, apiKey)
+  const llmHtml = await callOpenAIForGoogleDocsRewrite(cleanedSource)
   if (!llmHtml) return { error: 'LLM rewrite failed — check server logs for details.' }
 
   // Post-sanitize: belt-and-suspenders against the LLM accidentally
@@ -255,9 +260,11 @@ function stripPageBackgrounds(html: string): string {
 
 async function callOpenAIForGoogleDocsRewrite(
   sourceHtml: string,
-  apiKey: string,
 ): Promise<string | null> {
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5',
+    'openai',
+  )
 
   const systemPrompt = [
     'You are an expert document re-author. Your job: take an HTML document and produce a NEW, clean HTML document that, when pasted into Google Docs, renders as a high-fidelity editable doc that preserves the source\'s information AND visual design principles.',
@@ -326,12 +333,9 @@ async function callOpenAIForGoogleDocsRewrite(
 
   let response: Response
   try {
-    response = await fetch('https://api.openai.com/v1/chat/completions', {
+    response = await fetch(OPENROUTER_CHAT_URL, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers: openrouterHeaders(),
       signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       body: JSON.stringify({
         model,

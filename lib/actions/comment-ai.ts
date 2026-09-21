@@ -1,7 +1,7 @@
 'use server'
 
-import { openai } from '@ai-sdk/openai'
-import { generateText, stepCountIs } from 'ai'
+import { generateText } from 'ai'
+import { openrouterChatModel } from '@/lib/ai/openrouter'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndDebitCredits } from '@/lib/billing-ops'
@@ -131,23 +131,21 @@ export async function answerCommentsWithAI(
 
   const userPrompt = `Document:\n\n${documentMarkdown}\n\n---\n\nAnswer the following ${targets.length} comment${targets.length === 1 ? '' : 's'}:\n\n${commentBlocks}`
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
 
-  // Migrated off the raw Chat Completions fetch to the AI SDK so the
-  // model can call OpenAI's provider-defined webSearch tool — the
-  // built-in search is a Responses API feature, which `openai(model)`
-  // uses by default in @ai-sdk/openai v2. `stopWhen` lets the model
-  // run a search and then come back to write the final JSON answer;
-  // without it generateText would stop on the tool call and `text`
-  // would be empty.
+  // Web search runs through OpenRouter's `:online` model suffix rather than
+  // OpenAI's provider-defined `webSearch` tool: OpenRouter implements Chat
+  // Completions only, and the Responses-API built-in tool has no equivalent
+  // there. The mechanism differs — OpenRouter searches server-side and injects
+  // the results into the prompt instead of emitting a tool call — so there is
+  // no tool step to come back from, and `stopWhen` is no longer needed to get
+  // a non-empty `text`. Search is billed per request on top of tokens.
   let content: string
   try {
     const result = await generateText({
-      model: openai(model),
+      model: openrouterChatModel(model, { webSearch: true }),
       system: systemPrompt,
       prompt: userPrompt,
-      tools: { webSearch: openai.tools.webSearch({}) },
-      stopWhen: stepCountIs(5),
       abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     })
     content = result.text
@@ -325,7 +323,9 @@ export async function refineRegionWithComment(
 
   try {
     const { text } = await generateText({
-      model: openai(process.env.OPENAI_MODEL?.trim() || 'gpt-4o'),
+      model: openrouterChatModel(
+        process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-4o',
+      ),
       system: systemPrompt,
       prompt: userMessage,
       abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
@@ -388,7 +388,9 @@ export async function answerSingleComment(
 
   try {
     const { text } = await generateText({
-      model: openai(process.env.OPENAI_MODEL?.trim() || 'gpt-4o'),
+      model: openrouterChatModel(
+        process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-4o',
+      ),
       system: systemPrompt,
       prompt: userMessage,
       abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),

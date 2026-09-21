@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { generateText } from 'ai'
-import { openai } from '@ai-sdk/openai'
+import { openrouterChatModel } from '@/lib/ai/openrouter'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await generateText({
-      model: openai(model),
+      model: openrouterChatModel(model),
       system: SYSTEM_PROMPT,
       messages,
     })

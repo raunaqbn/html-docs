@@ -19,7 +19,8 @@
  * a reload.
  */
 
-import { openai, createOpenAI } from '@ai-sdk/openai'
+import { createOpenAI } from '@ai-sdk/openai'
+import { isOpenRouterConfigured, openrouterChatModel } from '@/lib/ai/openrouter'
 import {
   convertToModelMessages,
   stepCountIs,
@@ -708,10 +709,16 @@ export async function POST(req: Request) {
     })
     languageModel = openinfer.responses(model)
   } else {
-    if (!process.env.OPENAI_API_KEY) {
-      return new Response('OPENAI_API_KEY is not configured.', { status: 500 })
+    // OpenAI models reach us through the OpenRouter gateway. Internet scope
+    // uses OpenRouter's `:online` suffix, which searches server-side and
+    // injects results into the prompt — see the tools block below for why
+    // there is no longer a callable webSearch tool.
+    if (!isOpenRouterConfigured()) {
+      return new Response('OPENROUTER_API_KEY is not configured.', { status: 500 })
     }
-    languageModel = openai(model)
+    languageModel = openrouterChatModel(model, {
+      webSearch: knowledgeScope === 'internet',
+    })
   }
 
   // proposeEdits / insertBlocks are "client tools" with no execute() —
@@ -760,16 +767,13 @@ export async function POST(req: Request) {
     stopWhen: stepCountIs(3),
     onStepFinish,
     tools: {
-      // Provider-defined tool: OpenAI runs the search server-side via
-      // the Responses API (which `openai(model)` uses by default in
-      // @ai-sdk/openai v2). Unlike proposeEdits/insertBlocks this one
-      // executes and returns a real result, so backfillToolParts
-      // never has to synthesize an output for it. This OpenAI-native tool is
-      // omitted for Meta and OpenInfer; the Docsmith proposal tools below
-      // remain available on every provider.
-      ...(knowledgeScope === 'internet' && provider === 'openai'
-        ? { webSearch: openai.tools.webSearch({}) }
-        : {}),
+      // No webSearch tool: OpenAI's provider-defined one is a Responses-API
+      // feature, and the OpenRouter gateway implements Chat Completions only.
+      // Internet scope is instead handled upstream by the `:online` model
+      // suffix (see languageModel above), which searches server-side and
+      // prepends the results to the conversation. Consequence: web search no
+      // longer appears as a tool call in the response stream, so there is no
+      // tool part for the UI to render or for backfillToolParts to reconcile.
       ...(editorEngine === 'structured'
         ? {
             proposeStructuredCommands: tool({

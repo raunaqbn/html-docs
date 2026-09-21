@@ -1,7 +1,8 @@
 import 'server-only'
 
-import { createOpenAI, openai } from '@ai-sdk/openai'
+import { createOpenAI } from '@ai-sdk/openai'
 import { generateText } from 'ai'
+import { isOpenRouterConfigured, openrouterChatModel } from '@/lib/ai/openrouter'
 import type { RetrievedChunk } from '@/lib/search/retrieve'
 import {
   buildKnowledgePrompt,
@@ -20,9 +21,15 @@ export interface KnowledgeAnswer {
 }
 
 function configuredAnswerModel() {
-  if (process.env.OPENAI_API_KEY) {
-    return openai(process.env.OPENAI_WORKSPACE_ASK_MODEL || 'gpt-4o-mini')
+  if (isOpenRouterConfigured()) {
+    return openrouterChatModel(
+      process.env.OPENROUTER_WORKSPACE_ASK_MODEL ||
+        process.env.OPENAI_WORKSPACE_ASK_MODEL ||
+        'gpt-4o-mini',
+    )
   }
+  // Meta/Muse is a distinct inference vendor, not an OpenAI or Anthropic
+  // endpoint, so it stays a direct integration.
   if (process.env.MODEL_API_KEY) {
     const meta = createOpenAI({
       baseURL: 'https://api.meta.ai/v1',

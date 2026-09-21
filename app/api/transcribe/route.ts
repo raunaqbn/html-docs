@@ -10,6 +10,10 @@ export const maxDuration = 30
  * Receives an audio blob (multipart/form-data), forwards it to the
  * OpenAI Whisper API for speech-to-text, persists the segment, and
  * returns the transcribed text.
+ *
+ * GATEWAY EXEMPTION: chat completions route through OpenRouter
+ * (`lib/ai/openrouter.ts`), but OpenRouter serves no audio-transcription
+ * endpoint, so this calls OpenAI directly and needs OPENAI_API_KEY.
  */
 export async function POST(req: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY

@@ -8,6 +8,9 @@ import { createClient } from '@/lib/supabase/server'
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
+// GATEWAY EXEMPTION: chat completions route through OpenRouter
+// (`lib/ai/openrouter.ts`), but OpenRouter does not proxy the OpenAI Realtime
+// API, so voice mode calls OpenAI directly and needs OPENAI_API_KEY.
 const REALTIME_MODEL = 'gpt-realtime-2.1'
 
 type SessionRequest = {

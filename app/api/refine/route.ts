@@ -1,5 +1,5 @@
-import { openai } from '@ai-sdk/openai'
 import { generateText } from 'ai'
+import { isOpenRouterConfigured, openrouterChatModel } from '@/lib/ai/openrouter'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -11,8 +11,8 @@ type RefineRequestBody = {
 }
 
 export async function POST(req: Request) {
-  if (!process.env.OPENAI_API_KEY) {
-    return Response.json({ error: 'OPENAI_API_KEY is not configured.' }, { status: 500 })
+  if (!isOpenRouterConfigured()) {
+    return Response.json({ error: 'OPENROUTER_API_KEY is not configured.' }, { status: 500 })
   }
 
   let body: RefineRequestBody
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Missing regionContent or instruction.' }, { status: 400 })
   }
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
+  const model = process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
 
   const systemPrompt = [
     'You are a writing assistant that refines HTML content based on user feedback.',
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await generateText({
-      model: openai(model),
+      model: openrouterChatModel(model),
       system: systemPrompt,
       prompt: userPrompt,
     })

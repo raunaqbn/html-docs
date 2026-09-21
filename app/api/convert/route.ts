@@ -5,7 +5,7 @@
  * HTML document in a single LLM pass that combines the chosen
  * transformation with the chosen output format.
  *
- * Streams the OpenAI response as SSE so the client can show
+ * Streams the model response as SSE so the client can show
  * incremental progress and render the preview as chunks arrive.
  */
 
@@ -14,6 +14,12 @@ import {
   getBeautifyTemplate,
   type BeautifyTemplateId,
 } from '@/lib/beautify-templates'
+import {
+  OPENROUTER_CHAT_URL,
+  isOpenRouterConfigured,
+  openrouterHeaders,
+  toOpenRouterModel,
+} from '@/lib/ai/openrouter'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
 
 export const runtime = 'nodejs'
@@ -169,10 +175,9 @@ function buildUserPrompt(req: ConvertRequest): string {
 }
 
 export async function POST(request: Request) {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
+  if (!isOpenRouterConfigured()) {
     return Response.json(
-      { error: 'OPENAI_API_KEY is not configured on the server.' },
+      { error: 'OPENROUTER_API_KEY is not configured on the server.' },
       { status: 500 },
     )
   }
@@ -196,18 +201,18 @@ export async function POST(request: Request) {
     )
   }
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5',
+    'openai',
+  )
   const systemPrompt = buildSystemPrompt(body)
   const userPrompt = buildUserPrompt(body)
 
   let response: Response
   try {
-    response = await fetch('https://api.openai.com/v1/chat/completions', {
+    response = await fetch(OPENROUTER_CHAT_URL, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers: openrouterHeaders(),
       signal: AbortSignal.timeout(240_000),
       body: JSON.stringify({
         model,

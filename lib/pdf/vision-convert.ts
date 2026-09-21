@@ -12,9 +12,18 @@
 
 import type { RenderedPage, ExtractedPageText, VisionPageResult } from './types'
 import { classifyPageSize } from './types'
+import {
+  OPENROUTER_CHAT_URL,
+  isOpenRouterConfigured,
+  openrouterHeaders,
+  toOpenRouterModel,
+} from '@/lib/ai/openrouter'
 
 /** Vision model — GPT-4o handles images well and is cost-effective. */
-const VISION_MODEL = 'gpt-4o'
+const VISION_MODEL = toOpenRouterModel(
+  process.env.OPENROUTER_VISION_MODEL?.trim() || 'gpt-4o',
+  'openai',
+)
 
 /** Timeout per page conversion (2 minutes should be plenty for one page). */
 const PAGE_TIMEOUT_MS = 120_000
@@ -64,9 +73,8 @@ export async function convertPagesToHtml(
   totalPages: number,
   onProgress?: (pagesProcessed: number) => void,
 ): Promise<(VisionPageResult | null)[]> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is not configured.')
+  if (!isOpenRouterConfigured()) {
+    throw new Error('OPENROUTER_API_KEY is not configured.')
   }
 
   const textByPage = new Map(extractedTexts.map(t => [t.number, t.paragraphs]))
@@ -80,7 +88,7 @@ export async function convertPagesToHtml(
 
     const batch = renderedPages.slice(i, i + PARALLEL_BATCH_SIZE)
     const batchResults = await Promise.allSettled(
-      batch.map(page => convertSinglePage(page, textByPage.get(page.number) ?? [], totalPages, apiKey, 0))
+      batch.map(page => convertSinglePage(page, textByPage.get(page.number) ?? [], totalPages, 0))
     )
 
     for (let j = 0; j < batchResults.length; j++) {
@@ -106,7 +114,6 @@ async function convertSinglePage(
   page: RenderedPage,
   textParagraphs: string[],
   totalPages: number,
-  apiKey: string,
   attempt = 0,
 ): Promise<VisionPageResult | null> {
   const pageSize = classifyPageSize(page.widthPt, page.heightPt)
@@ -121,12 +128,9 @@ async function convertSinglePage(
 
   const base64Png = page.png.toString('base64')
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers: openrouterHeaders(),
     signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
     body: JSON.stringify({
       model: VISION_MODEL,
@@ -161,7 +165,7 @@ async function convertSinglePage(
       const backoff = Math.min(5000 * Math.pow(2, attempt), 30_000)
       console.log(`[pdf-vision] Page ${page.number} retry ${attempt + 1}/${MAX_RETRIES} after ${backoff}ms`)
       await sleep(backoff)
-      return convertSinglePage(page, textParagraphs, totalPages, apiKey, attempt + 1)
+      return convertSinglePage(page, textParagraphs, totalPages, attempt + 1)
     }
     return null
   }

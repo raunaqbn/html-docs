@@ -1,9 +1,10 @@
 /**
  * Embeddings helper for Workspace semantic search.
  *
- * Uses the OpenAI embeddings endpoint directly via fetch, matching the existing
- * OpenAI call style in this repo (e.g. lib/beautify-core.ts). `OPENAI_API_KEY`
- * from env. Model: text-embedding-3-small (1536-d) — cheap and strong for RAG.
+ * GATEWAY EXEMPTION: chat completions route through OpenRouter
+ * (`lib/ai/openrouter.ts`), but OpenRouter serves no embeddings endpoint, so
+ * this calls the OpenAI embeddings endpoint directly and needs OPENAI_API_KEY.
+ * Model: text-embedding-3-small (1536-d) — cheap and strong for RAG.
  *
  * Server-only: never import into a client bundle (reads the API key).
  */

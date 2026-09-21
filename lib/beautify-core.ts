@@ -11,8 +11,12 @@
  */
 
 import * as cheerio from 'cheerio'
-import Anthropic from '@anthropic-ai/sdk'
 import type { createAdminClient } from '@/lib/supabase/admin'
+import {
+  OPENROUTER_CHAT_URL,
+  openrouterHeaders,
+  toOpenRouterModel,
+} from '@/lib/ai/openrouter'
 import { isAdmin } from '@/lib/auth/admin'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 import {
@@ -170,12 +174,13 @@ async function* streamOpenAIBeautify(
   userContent: string,
   sourceLabel: RedesignSourceLabel,
 ): AsyncGenerator<string> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) throw new Error('OPENAI_API_KEY is not configured.')
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5',
+    'openai',
+  )
+  const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    headers: openrouterHeaders(),
     signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     body: JSON.stringify({
       model,
@@ -209,35 +214,54 @@ async function* streamClaudeBeautify(
   userContent: string,
   sourceLabel: RedesignSourceLabel,
 ): AsyncGenerator<string> {
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY is not configured.')
-  const model = process.env.ANTHROPIC_MODEL?.trim() || 'claude-opus-4-8'
-  const client = new Anthropic({ apiKey })
-  try {
-    const stream = client.messages.stream({
+  // Claude reaches us through OpenRouter, which speaks Chat Completions only —
+  // there is no Anthropic-native Messages endpoint to point the SDK at. Two
+  // translations from the former native call:
+  //   - `thinking: { type: 'adaptive' }` → `reasoning: { effort: 'high' }`.
+  //     OpenRouter turns effort into a budget of min(max_tokens * 0.8, 128000),
+  //     i.e. 51200 here, which stays under max_tokens as required.
+  //   - `stop_reason: 'refusal'` has no Chat Completions equivalent, so a
+  //     refusal now surfaces as an empty body and is reported by the caller.
+  const model = toOpenRouterModel(
+    process.env.OPENROUTER_CLAUDE_MODEL?.trim() || process.env.ANTHROPIC_MODEL?.trim() || 'claude-opus-4-8',
+    'anthropic',
+  )
+  const response = await fetch(OPENROUTER_CHAT_URL, {
+    method: 'POST',
+    headers: openrouterHeaders(),
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    body: JSON.stringify({
       model,
+      stream: true,
       // High ceiling so a long document's beautified output isn't truncated
       // mid-doc. Safe because we stream the response.
       max_tokens: 64000,
-      thinking: { type: 'adaptive' },
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userContent }],
-    })
-    for await (const event of stream) {
-      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-        yield event.delta.text
-      }
+      reasoning: { effort: 'high' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent },
+      ],
+    }),
+  })
+  if (!response.ok || !response.body) {
+    const details = await response.text().catch(() => '')
+    const err = extractOpenAIErrorMessage(details)
+    console.error(`[v0] ${sourceLabel} Claude conversion failed:`, response.status, details.slice(0, 1000))
+    throw new Error(
+      err
+        ? `Claude conversion failed (${response.status}): ${err}`
+        : `Claude conversion failed (${response.status}).`,
+    )
+  }
+  for await (const payload of readDataLines(response.body)) {
+    if (payload === '[DONE]') break
+    try {
+      const j = JSON.parse(payload) as { choices?: Array<{ delta?: { content?: string } }> }
+      const piece = j.choices?.[0]?.delta?.content
+      if (typeof piece === 'string' && piece) yield piece
+    } catch {
+      // ignore keep-alive / non-JSON lines
     }
-    const final = await stream.finalMessage()
-    if (final.stop_reason === 'refusal') {
-      throw new Error('Claude declined to transform this document.')
-    }
-  } catch (error) {
-    if (error instanceof Anthropic.APIError) {
-      console.error(`[v0] ${sourceLabel} Claude conversion failed:`, error.status, error.message)
-      throw new Error(`Claude conversion failed (${error.status}): ${error.message}`)
-    }
-    throw error
   }
 }
 

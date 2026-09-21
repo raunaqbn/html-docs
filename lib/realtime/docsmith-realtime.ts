@@ -98,6 +98,8 @@ type RealtimeServerEvent = {
   }
 }
 
+// GATEWAY EXEMPTION: OpenRouter does not proxy the OpenAI Realtime API, so this
+// stays a direct OpenAI call. See lib/ai/openrouter.ts.
 const REALTIME_CALLS_URL = 'https://api.openai.com/v1/realtime/calls'
 const SESSION_ROLLOVER_MS = 54 * 60 * 1_000
 const INITIAL_CONTEXT_LIMIT = 56_000

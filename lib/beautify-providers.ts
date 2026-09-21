@@ -15,12 +15,12 @@ export const BEAUTIFY_PROVIDERS: BeautifyProvider[] = [
   {
     id: 'openai',
     label: 'OpenAI (default)',
-    description: 'GPT via the Chat Completions API.',
+    description: 'GPT via OpenRouter.',
   },
   {
     id: 'claude',
     label: 'Claude (Anthropic)',
-    description: 'Claude Opus via the Messages API.',
+    description: 'Claude Opus via OpenRouter.',
   },
   {
     id: 'openinfer',

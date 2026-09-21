@@ -11,7 +11,6 @@
  * conversation can also be migrated to that document's editor history.
  */
 
-import { openai } from '@ai-sdk/openai'
 import {
   convertToModelMessages,
   stepCountIs,
@@ -21,6 +20,7 @@ import {
 } from 'ai'
 import { z } from 'zod'
 import { backfillToolParts } from '@/lib/chat/tool-parts'
+import { openrouterChatModel } from '@/lib/ai/openrouter'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndDebitCredits } from '@/lib/billing-ops'
@@ -162,10 +162,10 @@ export async function POST(req: Request) {
     '- For document creation, ask only the clarifying questions that materially affect the result (for example audience or format). If the request is already clear or the user says to make it, create immediately.',
     '- When the user asks to create something using their existing documents, call searchMyDocuments first, then createDocument using that evidence.',
     '- If the request is truly ambiguous between answering and creating, ask one concise clarification.',
-    '- You have THREE tools:',
+    '- You have TWO tools:',
     '  • createDocument — generates a complete HTML document. Call this when you have enough info to build what the user wants.',
     '  • searchMyDocuments — searches all indexed documents owned by the signed-in user. Use it for library questions and library-grounded creation.',
-    '  • webSearch — look something up on the internet. Use when the user asks about current events, facts, or data you need for the document. Search BEFORE creating rather than guessing.',
+    '- Relevant web search results are retrieved automatically and prepended to the conversation when the request needs current outside information. There is no search tool to call: use whatever web results you are given, cite them as markdown links, and if none appear and the answer depends on current facts, say so rather than guessing.',
     '',
     'Image support:',
     '- The user can attach screenshots and images to their messages. When you receive images, analyze them and incorporate what you see into the document.',
@@ -190,18 +190,22 @@ export async function POST(req: Request) {
     '- After creating, ask briefly if they want changes. One sentence max.',
   ].join('\n')
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = process.env.OPENROUTER_MODEL?.trim() || process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
 
   // Backfill tool results for client tools (same pattern as editing route).
   const sanitizedMessages = backfillToolParts(messages)
 
   const result = streamText({
-    model: openai(model),
+    // `webSearch: true` appends OpenRouter's `:online` suffix, which runs the
+    // search server-side and injects results into the prompt. That replaces
+    // OpenAI's provider-defined `webSearch` tool, which is Responses-API-only
+    // and therefore unavailable through the gateway — so the model no longer
+    // sees a callable search tool, it just receives searched context.
+    model: openrouterChatModel(model, { webSearch: true }),
     system: systemPrompt,
     messages: convertToModelMessages(sanitizedMessages),
     stopWhen: stepCountIs(5),
     tools: {
-      webSearch: openai.tools.webSearch({}),
       searchMyDocuments: tool({
         description:
           'Search across every indexed HTML Doc owned by the signed-in user. Returns numbered passages for grounded answers or document creation.',

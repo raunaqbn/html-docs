@@ -83,6 +83,24 @@ Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEX
 
 Optional: `NEXT_PUBLIC_COLLAB_BACKEND` — `supabase` (default) or `liveblocks`. Selects the real-time region-sync backend (see Real-Time Collaboration). `LIVEBLOCKS_SECRET_KEY` is only needed when set to `liveblocks`.
 
+## LLM Traffic Routes Through OpenRouter
+
+All chat-completion requests to OpenAI- and Anthropic-hosted models go through
+OpenRouter via `lib/ai/openrouter.ts`. Requires `OPENROUTER_API_KEY`. Never add a
+call site that hits `https://api.openai.com` or `https://api.anthropic.com`
+directly, and never use the bare `openai(model)` helper from `@ai-sdk/openai` — it
+defaults to the Responses API, which OpenRouter does not implement. Use
+`openrouterChatModel()`.
+
+Three workloads are exempt because OpenRouter does not serve them, and still need
+`OPENAI_API_KEY`: embeddings (`lib/ai/embeddings.ts`), Whisper transcription
+(`app/api/transcribe/route.ts`), and the Realtime API (`app/api/realtime/*`,
+`lib/realtime/*`). Each is marked `GATEWAY EXEMPTION` in code. Meta/Muse and
+OpenInfer are separate vendors and keep direct integrations.
+
+Full details, including the Claude `reasoning` translation and the web-search
+mechanism change, are in `docs/openrouter-gateway.md`.
+
 ## Build Notes
 
 - `next.config.mjs` ignores TypeScript build errors (`ignoreBuildErrors: true`)
