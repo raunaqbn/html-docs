@@ -1189,6 +1189,23 @@
       "blocker": "none",
       "next_action": "Check once on 2026-09-26 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
       "notes": "Henrik Roth's comparison was updated on 2026-09-15, evaluates 12 tools and ranks eight, separates creation, retrieval, maintenance, and validation, and discloses a five-step methodology plus exact score weights. The live article contained no HTML Docs or html-docs.com mention and did not cover the adjacent post-generation handoff for a finished interactive HTML artifact. HappySupport's official imprint publishes contact@happysupport.ai. Campaign-ledger and Gmail checks found no prior HappySupport pitch or correspondence. One personalized plain-text email positioned HTML Docs as a separate artifact-publishing-and-review category rather than a replacement for help-center or maintenance platforms, supplied the exact npx @html-docs/cli publish page.html test command, linked the vendor-neutral benchmark, verified examples pack, and canonical public implementation, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking."
+    },
+    {
+      "name": "eesel AI — The 7 best AI documentation assistants I tested in 2026",
+      "url": "https://www.eesel.ai/blog/best-ai-documentation-assistant",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "sent",
+      "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+      "sent_at": "2026-09-20T16:38:00-07:00",
+      "checked_at": "2026-09-20",
+      "follow_up_on": "2026-09-27",
+      "contact_email": "hi@eesel.app",
+      "outreach_subject": "A reproducible post-generation artifact test for your 2026 guide",
+      "contact_source": "https://www.eesel.ai/contact",
+      "blocker": "none",
+      "next_action": "Check once on 2026-09-27 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
+      "notes": "Kurnia Kharisma Agung Samiadjie's guide, reviewed by Katelin Teen and last edited on 2026-06-24, tests seven documentation assistants on setup speed, integrations, answer quality, control, and pricing, then recommends testing with a team's own content. The live article contained no HTML Docs or html-docs.com mention and did not cover the adjacent post-generation handoff for a finished interactive HTML artifact. eesel AI's official contact page publishes hi@eesel.app for partnerships, media, and company inquiries. Campaign-ledger and Gmail checks found no prior eesel AI pitch or correspondence. One personalized plain-text email positioned HTML Docs as a post-generation artifact handoff rather than a replacement for retrieval or support platforms, supplied the exact npx @html-docs/cli publish page.html test command, linked the vendor-neutral benchmark and verified examples pack, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking."
     }
   ],
   "outreach": [
@@ -1493,11 +1510,27 @@
       "blocker": "none",
       "next_action": "Check once on 2026-09-26 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
       "notes": "Sent one personalized plain-text pitch to the contact address published on HappySupport's official imprint. The message referenced Henrik Roth's 2026-09-15 update, its creation, retrieval, maintenance, and validation categories, and its disclosed evidence and weighting methodology. It identified the missing post-generation handoff for finished interactive HTML, positioned HTML Docs as an adjacent artifact-publishing-and-review category rather than a help-center replacement, supplied the exact CLI test command, linked the vendor-neutral benchmark, verified examples pack, and canonical implementation, offered a compact fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking."
+    },
+    {
+      "recipient": "hi@eesel.app",
+      "organization": "eesel AI",
+      "channel": "email",
+      "subject": "A reproducible post-generation artifact test for your 2026 guide",
+      "status": "sent",
+      "sent_at": "2026-09-20T16:38:00-07:00",
+      "checked_at": "2026-09-20",
+      "follow_up_on": "2026-09-27",
+      "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
+      "article_url": "https://www.eesel.ai/blog/best-ai-documentation-assistant",
+      "contact_source": "https://www.eesel.ai/contact",
+      "blocker": "none",
+      "next_action": "Check once on 2026-09-27 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
+      "notes": "Sent one personalized plain-text pitch to the address published on eesel AI's official contact page for partnerships, media, and company inquiries. The message referenced Kurnia Kharisma Agung Samiadjie's seven-assistant comparison, Katelin Teen's review, its setup, integration, answer-quality, control, and pricing criteria, and its recommendation to test with a team's own content. It identified the missing post-generation handoff for finished interactive HTML, positioned HTML Docs as an adjacent artifact-publishing-and-review workflow rather than a retrieval or support replacement, supplied the exact CLI test command, linked the vendor-neutral benchmark and verified examples pack, offered a compact fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking."
     }
   ],
   "last_run": {
-    "at": "2026-09-20T11:21:36-07:00",
-    "summary": "Improved the Open HTML Artifact Sharing Benchmark Protocol as the single highest-value non-duplicate action by adding a standard Citation File Format 1.2 record at https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.cff, a visible CFF download, and matching schema.org Dataset distribution metadata. The record cites the current CC0 version 1.3 benchmark without changing its method or publishing vendor rankings, giving editors, researchers, and curators a portable machine-readable citation path alongside the existing BibTeX record. Gmail found no inbound campaign reply after 2026-09-19. Pull requests 384, 67, 119, and 566 remain open with no new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments or a maintainer request. The exact-domain and skill-name mention audit found no new direct backlink beyond the already recorded SkillMD and Glama surfaces. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first; the HappySupport response check remains scheduled for 2026-09-26."
+    "at": "2026-09-20T22:09:38-07:00",
+    "summary": "Sent one personalized editorial pitch to hi@eesel.app as the single highest-value non-duplicate action. The message referenced Kurnia Kharisma Agung Samiadjie's seven-assistant guide, Katelin Teen's review, and its setup, integration, answer-quality, control, pricing, and own-content-test criteria; positioned HTML Docs as the adjacent post-generation handoff for finished interactive HTML; supplied the exact npx @html-docs/cli publish page.html test command; linked the vendor-neutral benchmark and verified examples pack; and requested neither paid placement, an affiliate arrangement, nor a ranking. Gmail confirmed the message was sent at 2026-09-20T16:38:00-07:00 and found no inbound campaign reply after 2026-09-20. Pull requests 384, 67, 119, and 566 remain open with no new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments or a maintainer request. The exact-domain and skill-name mention audit found no new direct backlink beyond the already recorded SkillMD and Glama surfaces. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-22 quiet review of Awesome Claude Skills and pull request 566, unless an editor or maintainer replies first; the HappySupport response check remains scheduled for 2026-09-26 and the eesel AI response check for 2026-09-27."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
