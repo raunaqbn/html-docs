@@ -263,6 +263,11 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               },
               {
                 '@type': 'DataDownload',
+                encodingFormat: 'text/x-citation-file-format',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-checklist-2026.cff`,
+              },
+              {
+                '@type': 'DataDownload',
                 encodingFormat: 'text/markdown',
                 contentUrl: `${SITE_URL}/research/html-artifact-collaboration-audit-template-2026.md`,
               },
@@ -459,13 +464,22 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words text-xs leading-6 text-white/65"><code>{htmlCitation}</code></pre>
               </article>
             </div>
-            <a
-              href="/research/html-artifact-collaboration-checklist-2026.bib"
-              download
-              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"
-            >
-              <Download className="size-4" aria-hidden="true" /> Download BibTeX
-            </a>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <a
+                href="/research/html-artifact-collaboration-checklist-2026.bib"
+                download
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"
+              >
+                <Download className="size-4" aria-hidden="true" /> Download BibTeX
+              </a>
+              <a
+                href="/research/html-artifact-collaboration-checklist-2026.cff"
+                download
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"
+              >
+                <Download className="size-4" aria-hidden="true" /> Download CFF
+              </a>
+            </div>
           </div>
         </section>
 
