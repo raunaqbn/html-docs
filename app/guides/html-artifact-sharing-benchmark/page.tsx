@@ -56,7 +56,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
-            dateModified: '2026-09-20',
+            dateModified: '2026-09-24',
             citation,
           },
           {
@@ -68,6 +68,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-31',
+            dateModified: '2026-09-24',
             version: '1.3',
             license: 'https://creativecommons.org/publicdomain/zero/1.0/',
             isAccessibleForFree: true,
@@ -79,7 +80,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-example-2026.json` },
               { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-run-template-2026.md` },
               { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.bib` },
-              { '@type': 'DataDownload', encodingFormat: 'text/yaml', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.cff` },
+              { '@type': 'DataDownload', encodingFormat: 'text/x-citation-file-format', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.cff` },
             ],
           },
         ]}
