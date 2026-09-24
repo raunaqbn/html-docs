@@ -48,6 +48,12 @@ const datasetJsonLd = {
       contentUrl:
         'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib',
     },
+    {
+      '@type': 'DataDownload',
+      encodingFormat: 'text/x-citation-file-format',
+      contentUrl:
+        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.cff',
+    },
   ],
 }
 
@@ -74,7 +80,7 @@ export function CompatibilityMatrix() {
             Compare hosted MCP, plugin, and installer paths. Each protocol-compatible route is grounded in the client vendor&apos;s documentation; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated September 12, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated September 22, 2026
           </p>
         </div>
 
@@ -87,6 +93,9 @@ export function CompatibilityMatrix() {
           </a>
           <a href="/research/html-docs-agent-compatibility-matrix-2026.bib" className={downloadClass}>
             BibTeX
+          </a>
+          <a href="/research/html-docs-agent-compatibility-matrix-2026.cff" className={downloadClass}>
+            CFF
           </a>
         </div>
       </div>

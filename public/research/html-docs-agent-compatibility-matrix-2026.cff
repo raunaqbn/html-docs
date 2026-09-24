@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this compatibility matrix, please cite it using the metadata in this file.
+title: HTML Docs Agent Compatibility Matrix 2026
+type: dataset
+authors:
+  - family-names: Naidu
+    given-names: Raunaq
+version: "1.6"
+date-released: "2026-09-22"
+url: https://www.html-docs.com/plugins#compatibility-matrix
+abstract: A source-linked compatibility matrix covering the shortest verified HTML Docs setup path for major AI clients through hosted MCP, plugins, installers, and protocol-compatible configuration.
+keywords:
+  - MCP compatibility
+  - AI agents
+  - agent publishing
+  - Claude Code
+  - Codex
