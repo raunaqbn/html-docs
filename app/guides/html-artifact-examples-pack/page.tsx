@@ -11,9 +11,9 @@ const description =
   'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and a machine-readable manifest.'
 const path = '/guides/html-artifact-examples-pack'
 const markdownCitation =
-  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.3, 19 Sep. 2026.'
+  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.3, 24 Sep. 2026.'
 const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.3, 19 Sep. 2026.'
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.3, 24 Sep. 2026.'
 
 export const metadata: Metadata = createPageMetadata({
   title,
@@ -76,7 +76,7 @@ export default function HtmlArtifactExamplesPackPage() {
           creator: { '@type': 'Person', name: 'Raunaq Naidu' },
           publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
           datePublished: '2026-08-30',
-          dateModified: '2026-09-19',
+          dateModified: '2026-09-24',
           version: '1.3',
           license: 'https://creativecommons.org/publicdomain/zero/1.0/',
           isAccessibleForFree: true,
@@ -93,7 +93,7 @@ export default function HtmlArtifactExamplesPackPage() {
             },
             {
               '@type': 'DataDownload',
-              encodingFormat: 'text/yaml',
+              encodingFormat: 'text/x-citation-file-format',
               contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.cff`,
             },
             {
@@ -117,7 +117,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 19 Sep. 2026 ·{' '}
+            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 24 Sep. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
