@@ -197,11 +197,11 @@ const sourceLinks = [
 ] as const
 
 const citation =
-  'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, 4 Aug. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
+  'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, version 1.8, updated 26 Sep. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
 const markdownCitation =
-  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs.'
+  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026.'
 const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs.'
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026.'
 
 export default function HtmlArtifactCollaborationChecklistPage() {
   return (
@@ -217,7 +217,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-23',
+            dateModified: '2026-09-26',
             inLanguage: 'en-US',
             citation,
           },
@@ -244,7 +244,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-23',
+            dateModified: '2026-09-26',
             distribution: [
               {
                 '@type': 'DataDownload',
@@ -310,7 +310,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.8 · updated August 23</span>
+              <span>Version 1.8 · updated September 26</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a

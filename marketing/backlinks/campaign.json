@@ -68,7 +68,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -78,7 +78,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
       "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
@@ -147,11 +147,11 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": null,
       "blocker": "Pull request 119 is behind upstream and still exposes the unrelated Vercel preview authorization request; there is no maintainer comment or requested change to answer, and no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile.",
-      "notes": "The 2026-09-24 status refresh found pull request 119 still open and behind upstream with one old Vercel bot comment, no maintainer comments, and no reviews. Three earlier GitHub workflow notification emails for CI, Validate Community Submission, and Verify Submission Liveness said no jobs were run; the pull-request status surface still exposes only the unrelated Vercel authorization failure, so there is no factual change or maintainer request to answer."
+      "notes": "The 2026-09-26 status refresh found pull request 119 still open and behind upstream with one old Vercel bot comment, no maintainer comments, and no reviews. Three earlier GitHub workflow notification emails for CI, Validate Community Submission, and Verify Submission Liveness said no jobs were run; the pull-request status surface still exposes only the unrelated Vercel authorization failure, so there is no factual change or maintainer request to answer."
     },
     {
       "destination": "Agent Almanac",
@@ -217,11 +217,11 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
-      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. The 2026-09-24 check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted."
+      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. The 2026-09-26 check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted."
     },
     {
       "destination": "Agent Skill Exchange",
@@ -298,11 +298,11 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": "2026-09-29",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; next quiet check is 2026-09-29 unless the maintainer responds first. After merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
-      "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. The 2026-09-24 check found pull request 566 still open and clean with no maintainer comments, reviews, or requested changes. No reminder was posted because there is no maintainer request and a duplicate follow-up would add no editorial value; the next quiet check is 2026-09-29."
+      "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. The 2026-09-26 check found pull request 566 still open and clean with no maintainer comments, reviews, or requested changes. No reminder was posted because there is no maintainer request and a duplicate follow-up would add no editorial value; the next quiet check is 2026-09-29."
     },
     {
       "destination": "MCP.Directory",
@@ -371,13 +371,13 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": "2026-09-29",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
       "next_action": "Monitor the public review page and directory for a moderation decision without soliciting votes; next quiet check is 2026-09-29. If accepted, replace the review URL with the canonical skill profile and verify whether it links only to the repository or also to an HTML Docs page.",
-      "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. On 2026-09-23 the public review page still returned HTTP 200, names raunaqbn/html-docs-skill, links the canonical GitHub repository, labels the entry as a website submission in Skills, and shows zero votes without an acceptance or rejection. No votes were solicited and no duplicate submission was made. Gmail found no approval email. No account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was involved. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
+      "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. On 2026-09-26 the public review page still returned HTTP 200, names raunaqbn/html-docs-skill, links the canonical GitHub repository, labels the entry as a website submission in Skills, and shows zero votes without an acceptance or rejection. No votes were solicited and no duplicate submission was made. Gmail found no approval email. No account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was involved. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
       "submission_url": "https://awesomeclaudeskills.com/vote/html-docs-skill-vau7"
     },
     {
@@ -435,10 +435,10 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "submitted",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "blocker": "Pull request 119 is behind upstream and still exposes the unrelated Vercel preview authorization request; there is no maintainer comment or requested change to answer, and no new OAuth permission will be granted.",
-      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. The 2026-09-24 refresh found pull request 119 still open and behind upstream with no maintainer comments or reviews while still exposing only the unrelated Vercel authorization gate, so no repair, permission grant, or duplicate response was warranted."
+      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. The 2026-09-26 refresh found pull request 119 still open and behind upstream with no maintainer comments or reviews while still exposing only the unrelated Vercel authorization gate, so no repair, permission grant, or duplicate response was warranted."
     },
     {
       "name": "Ezeafk Awesome Agent Skills",
@@ -448,11 +448,11 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
-      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. The 2026-09-24 check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted."
+      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. The 2026-09-26 check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted."
     },
     {
       "name": "Smithery",
@@ -557,7 +557,8 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-09-21",
+      "updated_at": "2026-09-26",
+      "checked_at": "2026-09-26",
       "version": "1.8",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
@@ -569,7 +570,7 @@
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the checklist, audit template, JSON Schema, valid example, CSV, JSON, BibTeX, CFF, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 15-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, CFF, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.8 adds concurrent update safety as a scored criterion grounded in IETF RFC 9110 conditional requests: parallel edits must merge safely or a stale write must be rejected before it overwrites newer work. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states. On 2026-09-21, a CFF 1.2 citation record for the unchanged version 1.8 checklist was added as a visible download and Dataset distribution, improving citation portability without publishing vendor rankings or changing the scoring method."
+      "notes": "A standards-linked, reproducible 15-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, CFF, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.8 adds concurrent update safety as a scored criterion grounded in IETF RFC 9110 conditional requests: parallel edits must merge safely or a stale write must be rejected before it overwrites newer work. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states. On 2026-09-21, a CFF 1.2 citation record for the unchanged version 1.8 checklist was added as a visible download and Dataset distribution. On 2026-09-26, the unchanged version 1.8 citation surface was synchronized with its update date, the JSON metadata gained direct BibTeX and CFF URLs plus copy-ready Markdown and HTML attribution, and the CFF date scalar was quoted for portable parsing; the scoring method and absence of vendor rankings are unchanged."
     },
     {
       "name": "HTML Docs Agent Compatibility Matrix 2026",
@@ -966,13 +967,13 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": "2026-09-29",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
       "next_action": "Monitor the public review page and live directory for manual acceptance without soliciting votes; next quiet check is 2026-09-29. If accepted, record and verify the canonical public profile without opening a duplicate submission.",
-      "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-09-23 the review page still returned HTTP 200, labeled the entry as a website submission in Skills, and showed zero votes without an acceptance or rejection. No votes were solicited and no duplicate submission was made. Gmail found no approval email. No account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
+      "notes": "Qualified as a free, manually reviewed, current directory with 17 accepted entries and an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-09-26 the review page still returned HTTP 200, labeled the entry as a website submission in Skills, and showed zero votes without an acceptance or rejection. No votes were solicited and no duplicate submission was made. Gmail found no approval email. No account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
     },
     {
       "name": "ClaudSkills",
@@ -998,11 +999,11 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-09-24",
+      "checked_at": "2026-09-26",
       "follow_up_on": "2026-09-29",
       "blocker": "none",
       "next_action": "Monitor maintainer review; next quiet check is 2026-09-29 unless the maintainer responds first. If merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
-      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. The 2026-09-24 check found pull request 566 still open and clean with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted and the next quiet check is 2026-09-29."
+      "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. The 2026-09-26 check found pull request 566 still open and clean with no maintainer comments, reviews, or requested changes, so no duplicate reminder was posted and the next quiet check is 2026-09-29."
     },
     {
       "name": "MCP.Directory",
@@ -1200,14 +1201,14 @@
       "status": "sent",
       "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
       "sent_at": "2026-09-19T16:03:00-07:00",
-      "checked_at": "2026-09-19",
-      "follow_up_on": "2026-09-26",
+      "checked_at": "2026-09-26",
+      "follow_up_on": null,
       "contact_email": "contact@happysupport.ai",
       "outreach_subject": "A reproducible artifact-review category for your 2026 ranking",
       "contact_source": "https://happysupport.ai/legal/imprint",
       "blocker": "none",
-      "next_action": "Check once on 2026-09-26 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
-      "notes": "Henrik Roth's comparison was updated on 2026-09-15, evaluates 12 tools and ranks eight, separates creation, retrieval, maintenance, and validation, and discloses a five-step methodology plus exact score weights. The live article contained no HTML Docs or html-docs.com mention and did not cover the adjacent post-generation handoff for a finished interactive HTML artifact. HappySupport's official imprint publishes contact@happysupport.ai. Campaign-ledger and Gmail checks found no prior HappySupport pitch or correspondence. One personalized plain-text email positioned HTML Docs as a separate artifact-publishing-and-review category rather than a replacement for help-center or maintenance platforms, supplied the exact npx @html-docs/cli publish page.html test command, linked the vendor-neutral benchmark, verified examples pack, and canonical public implementation, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking."
+      "next_action": "Await a reply or sourced HTML Docs mention; do not send another proactive follow-up unless HappySupport responds or a genuinely new evidence point creates editorial value.",
+      "notes": "Henrik Roth's comparison was updated on 2026-09-15, evaluates 12 tools and ranks eight, separates creation, retrieval, maintenance, and validation, and discloses a five-step methodology plus exact score weights. The live article contained no HTML Docs or html-docs.com mention and did not cover the adjacent post-generation handoff for a finished interactive HTML artifact. HappySupport's official imprint publishes contact@happysupport.ai. Campaign-ledger and Gmail checks found no prior HappySupport pitch or correspondence. One personalized plain-text email positioned HTML Docs as a separate artifact-publishing-and-review category rather than a replacement for help-center or maintenance platforms, supplied the exact npx @html-docs/cli publish page.html test command, linked the vendor-neutral benchmark, verified examples pack, and canonical public implementation, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking. The scheduled 2026-09-26 check found no inbound message from contact@happysupport.ai and no HTML Docs or html-docs.com mention in the current article. Because the original pitch already included the reproducible command and strongest current evidence, proactive follow-up was closed without another email."
     },
     {
       "name": "eesel AI — The 7 best AI documentation assistants I tested in 2026",
@@ -1521,14 +1522,14 @@
       "subject": "A reproducible artifact-review category for your 2026 ranking",
       "status": "sent",
       "sent_at": "2026-09-19T16:03:00-07:00",
-      "checked_at": "2026-09-19",
-      "follow_up_on": "2026-09-26",
+      "checked_at": "2026-09-26",
+      "follow_up_on": null,
       "target": "https://www.html-docs.com/guides/html-artifact-sharing-benchmark",
       "article_url": "https://www.happysupport.ai/en/blog/best-ai-documentation-tools",
       "contact_source": "https://happysupport.ai/legal/imprint",
       "blocker": "none",
-      "next_action": "Check once on 2026-09-26 for a reply or sourced HTML Docs mention. Send a follow-up only if fresh evidence adds editorial value; otherwise close proactive follow-up without another email.",
-      "notes": "Sent one personalized plain-text pitch to the contact address published on HappySupport's official imprint. The message referenced Henrik Roth's 2026-09-15 update, its creation, retrieval, maintenance, and validation categories, and its disclosed evidence and weighting methodology. It identified the missing post-generation handoff for finished interactive HTML, positioned HTML Docs as an adjacent artifact-publishing-and-review category rather than a help-center replacement, supplied the exact CLI test command, linked the vendor-neutral benchmark, verified examples pack, and canonical implementation, offered a compact fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking."
+      "next_action": "Await a reply or sourced HTML Docs mention; do not send another proactive follow-up unless HappySupport responds or a genuinely new evidence point creates editorial value.",
+      "notes": "Sent one personalized plain-text pitch to the contact address published on HappySupport's official imprint. The message referenced Henrik Roth's 2026-09-15 update, its creation, retrieval, maintenance, and validation categories, and its disclosed evidence and weighting methodology. It identified the missing post-generation handoff for finished interactive HTML, positioned HTML Docs as an adjacent artifact-publishing-and-review category rather than a help-center replacement, supplied the exact CLI test command, linked the vendor-neutral benchmark, verified examples pack, and canonical implementation, offered a compact fact-checked entry or matched evidence run, and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking. The scheduled 2026-09-26 check found no inbound message from contact@happysupport.ai and no HTML Docs or html-docs.com mention in the current article. Because the original pitch already included the reproducible command and strongest current evidence, proactive follow-up was closed without another email."
     },
     {
       "recipient": "hi@eesel.app",
@@ -1548,8 +1549,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-24T17:40:05-07:00",
-    "summary": "Improved the Open HTML Artifact Examples Pack 2026 as the single highest-value non-duplicate action by synchronizing its visible update date and copy-ready citations, downloadable JSON manifest date and citations, Dataset modification date, BibTeX access date, quoted CFF release-date scalar, and the specific text/x-citation-file-format Dataset media type. The pack remains version 1.3; its five reproducible source-and-revised pairs, review prompts, SHA-256 digests, checksum manifest, CC0 license, and anti-fabrication boundary are unchanged. Gmail found no inbound campaign, approval, or editor email after 2026-09-23; the only matches were Vercel deployment notifications. The Awesome Claude Skills review page remains public with zero votes and no acceptance or rejection; no votes were solicited. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states are unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. Exact-domain, repository, and skill-name searches found no new placement beyond the previously recorded refreshed SkillMD profile. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-26 HappySupport response and live-mention check, followed by the 2026-09-27 eesel AI check; Awesome Claude Skills and pull request 566 are scheduled for a quiet check on 2026-09-29."
+    "at": "2026-09-26T18:28:08-07:00",
+    "summary": "Improved the HTML Artifact Collaboration Checklist 2026 as the single highest-value non-duplicate action by synchronizing its unchanged version 1.8 update date across the guide, Article and Dataset metadata, downloadable JSON, BibTeX, and CFF; adding direct BibTeX and CFF URLs plus copy-ready Markdown and HTML citations to the JSON metadata; and quoting the CFF date scalar for portable parsing. The scoring method, 15 criteria, validation schema, valid audit example, and absence of vendor rankings are unchanged. Gmail found no inbound message from contact@happysupport.ai, and the live HappySupport article contains no HTML Docs or html-docs.com mention, so the scheduled proactive follow-up was closed without another email because no new editorial evidence would improve the original pitch. The Awesome Claude Skills review page remains public with zero votes and no acceptance or rejection; no votes were solicited. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states are unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. Exact-domain, repository, and skill-name searches found no new placement beyond the previously recorded refreshed SkillMD profile. Newly live links: none. Newly verified direct referring-domain backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. The next best action is the 2026-09-27 eesel AI response and live-mention check; Awesome Claude Skills and pull request 566 are scheduled for a quiet check on 2026-09-29."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

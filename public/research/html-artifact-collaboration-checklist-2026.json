@@ -5,7 +5,13 @@
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-04",
-  "date_modified": "2026-08-23",
+  "date_modified": "2026-09-26",
+  "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
+  "citation_file_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.cff",
+  "citation": {
+    "markdown": "[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026.",
+    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-collaboration-checklist\">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026."
+  },
   "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
   "audit_schema_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
   "audit_example_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json",
