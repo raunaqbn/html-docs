@@ -5,15 +5,13 @@ import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
+import manifest from '@/public/research/html-artifact-examples-pack-2026.json'
 
 const title = 'Open HTML Artifact Examples Pack 2026 | HTML Docs'
 const description =
   'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and a machine-readable manifest.'
 const path = '/guides/html-artifact-examples-pack'
-const markdownCitation =
-  '[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 1.3, 24 Sep. 2026.'
-const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-examples-pack">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.3, 24 Sep. 2026.'
+const { markdown: markdownCitation, html: htmlCitation } = manifest.citation
 
 export const metadata: Metadata = createPageMetadata({
   title,
@@ -73,33 +71,34 @@ export default function HtmlArtifactExamplesPackPage() {
           name: title,
           description,
           url: `${SITE_URL}${path}`,
-          creator: { '@type': 'Person', name: 'Raunaq Naidu' },
-          publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
-          datePublished: '2026-08-30',
-          dateModified: '2026-09-24',
-          version: '1.3',
+          creator: { '@type': 'Person', name: manifest.author },
+          publisher: { '@type': 'Organization', name: manifest.publisher, url: SITE_URL },
+          datePublished: manifest.published_at,
+          dateModified: manifest.updated_at,
+          version: manifest.version,
+          citation: manifest.citation.plain,
           license: 'https://creativecommons.org/publicdomain/zero/1.0/',
           isAccessibleForFree: true,
           distribution: [
             {
               '@type': 'DataDownload',
               encodingFormat: 'application/json',
-              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.json`,
+              contentUrl: manifest.json_url,
             },
             {
               '@type': 'DataDownload',
               encodingFormat: 'application/x-bibtex',
-              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.bib`,
+              contentUrl: manifest.bibtex_url,
             },
             {
               '@type': 'DataDownload',
               encodingFormat: 'text/x-citation-file-format',
-              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.cff`,
+              contentUrl: manifest.citation_file_url,
             },
             {
               '@type': 'DataDownload',
               encodingFormat: 'text/plain',
-              contentUrl: `${SITE_URL}/research/html-artifact-examples-pack-2026.sha256`,
+              contentUrl: manifest.checksum_manifest_url,
             },
           ],
         }}
@@ -108,7 +107,7 @@ export default function HtmlArtifactExamplesPackPage() {
       <section className="border-b border-border bg-[#11130f] text-white">
         <div className="mx-auto max-w-6xl px-6 py-16 sm:px-8 md:py-24">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
-            Open examples pack · version 1.3
+            Open examples pack · version {manifest.version}
           </p>
           <h1 className="mt-5 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
             Five HTML artifacts. Every revision is inspectable.
@@ -117,7 +116,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By Raunaq Naidu · Published 30 Aug. 2026 · Updated 24 Sep. 2026 ·{' '}
+            By {manifest.author} · Published 30 Aug. 2026 · Updated 28 Sep. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
