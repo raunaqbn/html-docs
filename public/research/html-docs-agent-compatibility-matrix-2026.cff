@@ -6,7 +6,7 @@ authors:
   - family-names: Naidu
     given-names: Raunaq
 version: "1.6"
-date-released: "2026-09-22"
+date-released: "2026-09-27"
 url: https://www.html-docs.com/plugins#compatibility-matrix
 abstract: A source-linked compatibility matrix covering the shortest verified HTML Docs setup path for major AI clients through hosted MCP, plugins, installers, and protocol-compatible configuration.
 keywords:

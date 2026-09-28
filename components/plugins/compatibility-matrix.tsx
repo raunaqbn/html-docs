@@ -20,6 +20,7 @@ const datasetJsonLd = {
   datePublished: matrix.date_published,
   dateModified: matrix.date_modified,
   version: matrix.version,
+  citation: matrix.citation,
   isAccessibleForFree: true,
   keywords: [
     'MCP compatibility',
@@ -33,26 +34,22 @@ const datasetJsonLd = {
     {
       '@type': 'DataDownload',
       encodingFormat: 'application/json',
-      contentUrl:
-        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json',
+      contentUrl: matrix.json_url,
     },
     {
       '@type': 'DataDownload',
       encodingFormat: 'text/csv',
-      contentUrl:
-        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv',
+      contentUrl: matrix.csv_url,
     },
     {
       '@type': 'DataDownload',
       encodingFormat: 'application/x-bibtex',
-      contentUrl:
-        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib',
+      contentUrl: matrix.bibtex_url,
     },
     {
       '@type': 'DataDownload',
       encodingFormat: 'text/x-citation-file-format',
-      contentUrl:
-        'https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.cff',
+      contentUrl: matrix.citation_file_url,
     },
   ],
 }
@@ -80,7 +77,7 @@ export function CompatibilityMatrix() {
             Compare hosted MCP, plugin, and installer paths. Each protocol-compatible route is grounded in the client vendor&apos;s documentation; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated September 22, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated September 27, 2026
           </p>
         </div>
 
