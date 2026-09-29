@@ -5,13 +5,13 @@ import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
+import protocol from '@/public/research/html-artifact-sharing-benchmark-2026.json'
 
 const title = 'Open HTML Artifact Sharing Benchmark Protocol 2026 | HTML Docs'
 const description =
   'A vendor-neutral, reproducible protocol for testing ten parts of an HTML artifact sharing workflow, with a frozen HTML fixture and downloadable evidence scorecard.'
 const path = '/guides/html-artifact-sharing-benchmark'
-const citation =
-  'Naidu, Raunaq. “Open HTML Artifact Sharing Benchmark Protocol 2026.” HTML Docs, 31 Aug. 2026, https://www.html-docs.com/guides/html-artifact-sharing-benchmark.'
+const citation = protocol.citation
 
 export const metadata: Metadata = createPageMetadata({
   title,
@@ -53,10 +53,10 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             headline: 'Open HTML Artifact Sharing Benchmark Protocol 2026',
             description,
             mainEntityOfPage: `${SITE_URL}${path}`,
-            author: { '@type': 'Person', name: 'Raunaq Naidu' },
-            publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
-            datePublished: '2026-08-31',
-            dateModified: '2026-09-24',
+            author: { '@type': 'Person', name: protocol.author },
+            publisher: { '@type': 'Organization', name: protocol.publisher, url: SITE_URL },
+            datePublished: protocol.published_at,
+            dateModified: protocol.updated_at,
             citation,
           },
           {
@@ -65,22 +65,23 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             name: 'Open HTML Artifact Sharing Benchmark Protocol 2026',
             description,
             url: `${SITE_URL}${path}`,
-            creator: { '@type': 'Person', name: 'Raunaq Naidu' },
-            publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
-            datePublished: '2026-08-31',
-            dateModified: '2026-09-24',
-            version: '1.3',
+            creator: { '@type': 'Person', name: protocol.author },
+            publisher: { '@type': 'Organization', name: protocol.publisher, url: SITE_URL },
+            datePublished: protocol.published_at,
+            dateModified: protocol.updated_at,
+            version: protocol.version,
+            citation,
             license: 'https://creativecommons.org/publicdomain/zero/1.0/',
             isAccessibleForFree: true,
             distribution: [
-              { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.json` },
-              { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-scorecard-2026.csv` },
-              { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-fixture-2026.html` },
-              { '@type': 'DataDownload', encodingFormat: 'application/schema+json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-schema-2026.json` },
-              { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-result-example-2026.json` },
-              { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-run-template-2026.md` },
-              { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.bib` },
-              { '@type': 'DataDownload', encodingFormat: 'text/x-citation-file-format', contentUrl: `${SITE_URL}/research/html-artifact-sharing-benchmark-2026.cff` },
+              { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: protocol.json_url },
+              { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: protocol.scorecard_url },
+              { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: protocol.fixture_url },
+              { '@type': 'DataDownload', encodingFormat: 'application/schema+json', contentUrl: protocol.result_schema_url },
+              { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: protocol.result_example_url },
+              { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: protocol.run_template_url },
+              { '@type': 'DataDownload', encodingFormat: 'application/x-bibtex', contentUrl: protocol.bibtex_url },
+              { '@type': 'DataDownload', encodingFormat: 'text/x-citation-file-format', contentUrl: protocol.citation_file_url },
             ],
           },
         ]}
@@ -94,7 +95,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <span aria-hidden="true"> / </span>
               <span>Open benchmark protocol</span>
             </nav>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version 1.3</p>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">Vendor-neutral protocol · version {protocol.version}</p>
             <h1 className="mt-4 max-w-4xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
               Test an HTML artifact handoff with evidence—not feature claims.
             </h1>
@@ -102,8 +103,9 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               Ten repeatable tests cover publishing, review, recovery, automation, access, portability, setup time, and price transparency. This release publishes the protocol, frozen fixture, blank scorecard, and machine-validatable result format; it does not claim vendor results.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-white/55">
-              <span>By Raunaq Naidu</span><span aria-hidden="true">·</span>
-              <time dateTime="2026-08-31">August 31, 2026</time><span aria-hidden="true">·</span>
+              <span>By {protocol.author}</span><span aria-hidden="true">·</span>
+              <time dateTime={protocol.published_at}>August 31, 2026</time><span aria-hidden="true">·</span>
+              <span>Updated September 28, 2026</span><span aria-hidden="true">·</span>
               <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="underline underline-offset-4">CC0 1.0</a>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
