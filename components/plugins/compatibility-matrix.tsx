@@ -77,7 +77,7 @@ export function CompatibilityMatrix() {
             Compare hosted MCP, plugin, and installer paths. Each protocol-compatible route is grounded in the client vendor&apos;s documentation; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated September 27, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated September 29, 2026
           </p>
         </div>
 
@@ -128,6 +128,55 @@ export function CompatibilityMatrix() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div id="skill-mcp-pattern" className="mt-10 scroll-mt-6 rounded-xl border border-foreground/10 bg-muted/30 p-5 sm:p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Reference pattern</p>
+        <h3 className="mt-2 text-balance font-sans text-2xl font-semibold tracking-[-0.025em]">
+          {matrix.composition_pattern.name}
+        </h3>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+          {matrix.composition_pattern.summary}
+        </p>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <article className="rounded-lg border border-foreground/10 bg-background p-4">
+            <p className="text-sm font-semibold">Skill: production judgment</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{matrix.composition_pattern.skill.role}</p>
+            <code className="mt-4 block overflow-x-auto rounded-md bg-muted/60 px-3 py-2.5 text-xs text-foreground">
+              {matrix.composition_pattern.skill.install}
+            </code>
+            <a
+              href={matrix.composition_pattern.skill.source}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex text-xs font-medium underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+            >
+              Inspect the MIT-licensed skill source
+            </a>
+          </article>
+
+          <article className="rounded-lg border border-foreground/10 bg-background p-4">
+            <p className="text-sm font-semibold">MCP: typed document operations</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{matrix.composition_pattern.mcp.role}</p>
+            <code className="mt-4 block overflow-x-auto rounded-md bg-muted/60 px-3 py-2.5 text-xs text-foreground">
+              {matrix.composition_pattern.mcp.endpoint}
+            </code>
+            <a
+              href={matrix.composition_pattern.mcp.reference}
+              className="mt-3 inline-flex text-xs font-medium underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+            >
+              Read the MCP tool reference
+            </a>
+          </article>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-foreground/10 bg-background p-4">
+          <p className="text-sm font-semibold">One prompt that uses both layers</p>
+          <blockquote className="mt-2 border-l-2 border-citron-mark pl-4 text-sm leading-6 text-muted-foreground">
+            {matrix.composition_pattern.example_prompt}
+          </blockquote>
+        </div>
       </div>
 
       <div className="mt-6 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-[1fr_auto]">
