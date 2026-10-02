@@ -247,18 +247,19 @@
     },
     {
       "destination": "SkillMD",
-      "url": "https://skillmd.com/skills/agentskillexchange/html-docs",
+      "url": "https://skillmd.com/skills/agentskillexchange/html-docs-2",
+      "previous_url": "https://skillmd.com/skills/agentskillexchange/html-docs",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "status": "live",
       "type": "earned-agent-skill-registry-listing",
       "discovered_at": "2026-09-12",
-      "checked_at": "2026-09-23",
-      "verified_at": "2026-09-12",
+      "checked_at": "2026-09-30",
+      "verified_at": "2026-09-30",
       "follow_up_on": null,
       "source_url": "https://github.com/agentskillexchange/skills/tree/main/skills/html-docs",
       "blocker": "none",
-      "next_action": "Monitor the canonical SkillMD profile and source attribution; revisit only if the listing disappears, becomes materially inaccurate, or SkillMD adds a correction workflow.",
-      "notes": "Discovered as an earned downstream registry placement sourced from the already-approved Agent Skill Exchange entry; no outreach, submission, account, payment, reciprocal link, or permission grant produced it. The canonical public page returned HTTP 200, is indexable with a self-referencing canonical URL, names HTML Docs, reproduces the current 27-line catalog summary, exposes the install command and supported-agent labels, and links the exact canonical HTML Docs skill source repository. The outbound source link is marked nofollow and ugc, and the page contains no direct html-docs.com link, so count it as a relevant ecosystem source-discovery and indirect referral placement rather than a direct HTML Docs referring-domain backlink."
+      "next_action": "Monitor the refreshed canonical SkillMD profile, audit status, and source attribution; revisit only if the listing disappears, becomes materially inaccurate, or SkillMD adds a correction workflow.",
+      "notes": "Discovered as an earned downstream registry placement sourced from the already-approved Agent Skill Exchange entry; no outreach, submission, account, payment, reciprocal link, or permission grant produced it. On 2026-09-30 the refreshed public profile at https://skillmd.com/skills/agentskillexchange/html-docs-2 and the previous profile both returned HTTP 200 with separate self-referencing canonical URLs. The refreshed page names HTML Docs, reports the current source commit, exposes the agentskillexchange/html-docs-2 install command and supported-agent labels, reproduces the source-grounded product description, and links the exact canonical source repository. The placement URL now records the refreshed public profile while preserving the earlier profile as previous_url. Both outbound source links are marked nofollow and ugc, and neither profile contains a direct html-docs.com link, so treat them as two discovery surfaces on one existing referring domain rather than a new direct HTML Docs referring-domain backlink."
     },
     {
       "destination": "SkillMD refreshed HTML Docs profile",
@@ -968,8 +969,8 @@
       "status": "live",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "discovered_at": "2026-09-12",
-      "checked_at": "2026-09-23",
-      "verified_at": "2026-09-23",
+      "checked_at": "2026-09-30",
+      "verified_at": "2026-09-30",
       "follow_up_on": null,
       "source_url": "https://github.com/agentskillexchange/skills/tree/main/skills/html-docs",
       "blocker": "none",
@@ -1582,8 +1583,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-30T11:59:23-07:00",
-    "summary": "Verified and recorded one untracked, indexable earned brand mention as the single highest-value non-duplicate action: Claude news report 113 states that Agent Skill Exchange hardened the HTML Docs skill's provenance checks and links the public Agent Skill Exchange commit history. The report returns HTTP 200, declares index,follow, uses a self-referencing canonical URL, and says it is compiled by a cronjob with no human editors. Because it does not link html-docs.com or the canonical skill repository, it is correctly classified as an indirect ecosystem mention rather than a new direct referring-domain backlink. The current exact-domain, repository, and skill-name audit found no other unrecorded placement. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page and ClaudSkills profile both return HTTP 200. The Gmail browser was offline and showed no cached matching approval or editorial message, so no reply or moderation decision was inferred from that limited inbox state. Newly live links: the Claude news report is newly recorded as an earned brand mention; direct html-docs.com backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action is one concise, personalized pitch to the address published by ClaudSkills for its skills-versus-MCP guide once the inbox is online, unless a higher-value maintainer or editor reply arrives first."
+    "at": "2026-09-30T22:37:31-07:00",
+    "summary": "Reconciled the earned SkillMD placement with its refreshed canonical public profile as the single highest-value non-duplicate action. The current https://skillmd.com/skills/agentskillexchange/html-docs-2 profile and the previous https://skillmd.com/skills/agentskillexchange/html-docs profile both return HTTP 200 and use separate self-referencing canonical URLs. The ledger now uses the refreshed profile as the placement URL and preserves the earlier page as previous_url instead of inflating the campaign with a duplicate placement. Both pages attribute the canonical HTML Docs skill source through nofollow and ugc links and contain no direct html-docs.com link, so this remains one indirect ecosystem referring domain rather than a new direct backlink. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page and ClaudSkills profile both return HTTP 200. Current exact-domain, repository, and skill-name searches found no additional unrecorded placement. Gmail was offline and showed no cached message from any recorded outreach recipient since the prior run, so no reply or moderation decision was inferred from that limited inbox state. Newly live direct html-docs.com backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action remains one concise, personalized pitch to the address published by ClaudSkills for its skills-versus-MCP guide once the inbox is online, unless a higher-value maintainer or editor reply arrives first."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
