@@ -425,6 +425,28 @@
       "blocker": "The article links the Agent Skill Exchange commit history rather than html-docs.com or the canonical HTML Docs skill repository, so record it as an indexable earned brand mention and indirect ecosystem path, not a direct referring-domain backlink.",
       "next_action": "Monitor the canonical report for persistence and referral discovery; do not contact the publication because the page states that it is compiled automatically and contains no human editorial request.",
       "notes": "Found during the 2026-09-30 current brand-mention audit after duplicate checks against the campaign ledger. The English report returns HTTP 200, declares index,follow with a self-referencing canonical URL, and states that Agent Skill Exchange hardened the HTML Docs skill's provenance checks on August 16–17. Its section heading links to the public Agent Skill Exchange commit history without nofollow. The page says it is compiled by a cronjob and has no human editors. No outreach, submission, payment, link exchange, or new permission produced this mention."
+    },
+    {
+      "destination": "M8ven MCP Trust Index",
+      "url": "https://m8ven.ai/mcp/raunaqbn/html-docs-skill",
+      "search_url": "https://m8ven.ai/verified?search=raunaqbn%2Fhtml-docs-skill",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "live",
+      "type": "earned-indexable-mcp-trust-listing",
+      "discovered_at": "2026-10-01",
+      "checked_at": "2026-10-01",
+      "verified_at": "2026-10-01",
+      "follow_up_on": null,
+      "grade": "C",
+      "verdict": "Emerging",
+      "score": 74,
+      "declared_tool_count": 11,
+      "audit_snapshot_at": "2026-09-15T21:09:16.687Z",
+      "audit_commit": "f403932d87fcc79680e3eb9bf383fc8a19cd6dc8",
+      "direct_html_docs_backlink": false,
+      "blocker": "The public trust profile links the canonical GitHub repository and identifies www.html-docs.com as an observed network host, but it does not expose a direct html-docs.com hyperlink. Claiming the listing requires a GitHub App installation or account flow and therefore a new permission that this campaign will not grant.",
+      "next_action": "Monitor the canonical profile, score, source commit, and repository attribution; do not claim the listing or install the GitHub App under this campaign.",
+      "notes": "Discovered during the 2026-10-01 current brand-mention audit after exact URL and repository duplicate checks against the campaign ledger. M8ven's search returns exactly one HTML Docs result, and the canonical profile returns HTTP 200 with a self-referencing canonical URL. The profile independently identifies HTML Docs MCP Server, links the public repository, records a C · Emerging verdict with a 74/100 score, reports 11 declared tools, and exposes an audit snapshot verified on 2026-09-15 against commit f403932d87fcc79680e3eb9bf383fc8a19cd6dc8. The page is indexable and its source audit reports www.html-docs.com as an observed network host, but no direct html-docs.com hyperlink was found. No outreach, submission, account, payment, reciprocal link, or new permission produced this earned listing."
     }
   ],
   "prospects": [
@@ -1583,8 +1605,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-09-30T22:37:31-07:00",
-    "summary": "Reconciled the earned SkillMD placement with its refreshed canonical public profile as the single highest-value non-duplicate action. The current https://skillmd.com/skills/agentskillexchange/html-docs-2 profile and the previous https://skillmd.com/skills/agentskillexchange/html-docs profile both return HTTP 200 and use separate self-referencing canonical URLs. The ledger now uses the refreshed profile as the placement URL and preserves the earlier page as previous_url instead of inflating the campaign with a duplicate placement. Both pages attribute the canonical HTML Docs skill source through nofollow and ugc links and contain no direct html-docs.com link, so this remains one indirect ecosystem referring domain rather than a new direct backlink. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page and ClaudSkills profile both return HTTP 200. Current exact-domain, repository, and skill-name searches found no additional unrecorded placement. Gmail was offline and showed no cached message from any recorded outreach recipient since the prior run, so no reply or moderation decision was inferred from that limited inbox state. Newly live direct html-docs.com backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action remains one concise, personalized pitch to the address published by ClaudSkills for its skills-versus-MCP guide once the inbox is online, unless a higher-value maintainer or editor reply arrives first."
+    "at": "2026-10-01T19:21:33-07:00",
+    "summary": "Verified and recorded the earned M8ven MCP Trust Index profile as the single highest-value non-duplicate action. The canonical https://m8ven.ai/mcp/raunaqbn/html-docs-skill profile and exact search result both return HTTP 200; the profile is indexable, self-canonical, links the public raunaqbn/html-docs-skill repository, assigns a C · Emerging verdict and 74/100 score, reports 11 declared tools, and identifies audit snapshot 2026-09-15T21:09:16.687Z at commit f403932d87fcc79680e3eb9bf383fc8a19cd6dc8. Its source audit identifies www.html-docs.com as an observed network host, but the profile has no direct html-docs.com hyperlink, so this is a new earned ecosystem referring domain to the repository rather than a direct backlink. The listing's claim flow requires a GitHub App installation or account permission and was intentionally skipped. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page and ClaudSkills profile both return HTTP 200. Gmail was offline and showed no cached matching message from any recorded outreach recipient since the prior run, so no reply or moderation decision was inferred from that limited inbox state. Newly live direct html-docs.com backlinks: none. Newly live indirect earned listing: M8ven MCP Trust Index. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action remains one concise, personalized pitch to the address published by ClaudSkills for its skills-versus-MCP guide once the inbox is online, unless a higher-value maintainer or editor reply arrives first."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
