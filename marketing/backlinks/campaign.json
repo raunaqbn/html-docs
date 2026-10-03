@@ -447,6 +447,36 @@
       "blocker": "The public trust profile links the canonical GitHub repository and identifies www.html-docs.com as an observed network host, but it does not expose a direct html-docs.com hyperlink. Claiming the listing requires a GitHub App installation or account flow and therefore a new permission that this campaign will not grant.",
       "next_action": "Monitor the canonical profile, score, source commit, and repository attribution; do not claim the listing or install the GitHub App under this campaign.",
       "notes": "Discovered during the 2026-10-01 current brand-mention audit after exact URL and repository duplicate checks against the campaign ledger. M8ven's search returns exactly one HTML Docs result, and the canonical profile returns HTTP 200 with a self-referencing canonical URL. The profile independently identifies HTML Docs MCP Server, links the public repository, records a C · Emerging verdict with a 74/100 score, reports 11 declared tools, and exposes an audit snapshot verified on 2026-09-15 against commit f403932d87fcc79680e3eb9bf383fc8a19cd6dc8. The page is indexable and its source audit reports www.html-docs.com as an observed network host, but no direct html-docs.com hyperlink was found. No outreach, submission, account, payment, reciprocal link, or new permission produced this earned listing."
+    },
+    {
+      "destination": "SaaSHub",
+      "url": "https://www.saashub.com/html-docs/added",
+      "public_profile_url": "https://www.saashub.com/html-docs",
+      "target": "https://www.html-docs.com/",
+      "status": "submitted",
+      "type": "software-directory-submission",
+      "submitted_at": "2026-10-02",
+      "checked_at": "2026-10-02",
+      "follow_up_on": "2026-10-09",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "categories": [
+        "Document Management System",
+        "Team Collaboration",
+        "Document Management",
+        "Knowledge Management",
+        "Productivity",
+        "Developer Tools"
+      ],
+      "competitors": [
+        "Notion",
+        "Google Docs",
+        "Dropbox Paper",
+        "Outline Wiki",
+        "Slite"
+      ],
+      "blocker": "none",
+      "next_action": "Monitor the authorized campaign inbox and https://www.saashub.com/html-docs for manual approval. If the public profile becomes live, replace the submission-success URL with the canonical public profile and verify its direct HTML Docs link. Do not register, log in, pay for Priority+, or use the separate account-gated verification flow.",
+      "notes": "Submitted once through SaaSHub's published free, manually reviewed product-submission workflow after campaign-ledger, current site, and indexed exact-name/domain searches found no existing HTML Docs profile. The accepted submission used the public homepage, the product name HTML Docs, the factual tagline 'Publish AI-generated HTML as collaborative, versioned documents people and agents can edit, review, and share.', the authorized contact email, two initial product categories, and relevant existing products for comparison. SaaSHub then accepted HTML Docs as a competitor to Dropbox Paper, Outline Wiki, and Slite, accepted four additional relevant category placements, and displayed the success page stating that HTML Docs was submitted successfully and will appear online after approval. The free queue states up to 32 days. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used; the optional Priority+ purchase and account-gated claim/verification paths were not used."
     }
   ],
   "prospects": [
@@ -925,11 +955,19 @@
     },
     {
       "name": "SaaSHub",
-      "url": "https://www.saashub.com/",
+      "url": "https://www.saashub.com/html-docs/added",
+      "public_profile_url": "https://www.saashub.com/html-docs",
       "channel": "product-directory",
       "priority": 3,
-      "status": "research",
-      "target": "https://www.html-docs.com/"
+      "status": "submitted",
+      "target": "https://www.html-docs.com/",
+      "submitted_at": "2026-10-02",
+      "checked_at": "2026-10-02",
+      "follow_up_on": "2026-10-09",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "blocker": "none",
+      "next_action": "Monitor the authorized campaign inbox and expected public profile for manual approval; do not create an account, pay for Priority+, or enter the separate verification flow.",
+      "notes": "A duplicate check found no existing HTML Docs profile. One free submission was completed through the published manual-review workflow with the public homepage, factual product metadata, authorized campaign email, relevant categories, and comparison products. SaaSHub confirmed successful submission at https://www.saashub.com/html-docs/added and states that the listing will appear online after approval; the free queue can take up to 32 days."
     },
     {
       "name": "AlternativeTo",
@@ -1622,8 +1660,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-02T09:01:51-07:00",
-    "summary": "Sent one personalized editorial pitch to acreatorstore@translatea.com, the partnership address published on ClaudSkills' official press page, as the single highest-value non-duplicate action. Subject: A second ‘Both’ example for your Skills vs MCP guide. The message referenced the live guide's exact MCP-versus-skill framing, offered HTML Docs as a reproducible second Both example, supplied the public install command, linked https://www.html-docs.com/plugins#skill-mcp-pattern and the canonical public repository, offered a compact fact-checked paragraph or matched scenario, and requested no paid placement, affiliate arrangement, or ranking. Gmail confirmed Message sent. A pre-send campaign inbox search found no matching reply from any recorded outreach recipient since the prior run. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page, ClaudSkills profile, ClaudSkills guide and press page, and M8ven profile all return HTTP 200. Current exact-domain, repository, and product-name searches found no additional independent unrecorded placement; one zero-star GitHub fork inherits the already-recorded TensorBlock list content and is not counted as a new referring domain or duplicate placement. Newly live direct html-docs.com backlinks: none. Pending submissions remain Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action is to monitor the new ClaudSkills thread and all existing submissions for a substantive reply; the next scheduled quiet moderation checks for Awesome Claude Skills and pull request 566 are 2026-10-06, and the ClaudSkills follow-up gate is 2026-10-09."
+    "at": "2026-10-02T16:15:08-07:00",
+    "summary": "Completed one free, moderated SaaSHub product-directory submission as the highest-value non-duplicate action. Current campaign-ledger and indexed exact-name/domain checks found no existing HTML Docs SaaSHub profile before submission. SaaSHub accepted the public homepage, factual HTML Docs name and tagline, authorized campaign email, Document Management System and Team Collaboration categories, Notion and Google Docs comparisons, and then accepted HTML Docs as a competitor to Dropbox Paper, Outline Wiki, and Slite plus Document Management, Knowledge Management, Productivity, and Developer Tools category placements. The exact success URL is https://www.saashub.com/html-docs/added; it states that HTML Docs was submitted successfully and will appear online after manual approval. The expected canonical public profile is https://www.saashub.com/html-docs. The free queue states up to 32 days. The optional $75 Priority+ path and the account-gated claim/verification flow were not used, and no account, password, OTP, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved. A focused Gmail search found no reply from ClaudSkills' published partnership address to the morning pitch; a broader same-day campaign search exposed only the expected Vercel deployment notification, and the later SaaSHub receipt search became offline and returned no cached match, so no email decision was inferred. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page, ClaudSkills profile and guide, and M8ven profile return HTTP 200. Current exact-domain, repository, and product-name searches found no additional independent unrecorded placement. Newly live direct html-docs.com backlinks: none. Pending submissions now include SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action is to monitor the SaaSHub approval inbox/profile and the ClaudSkills thread; the next scheduled quiet check for SaaSHub and the ClaudSkills follow-up gate is 2026-10-09, while Awesome Claude Skills and pull request 566 are due 2026-10-06."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
