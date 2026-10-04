@@ -78,4 +78,4 @@ Record the exact steps another evaluator should follow, including any account st
 
 ## Attribution
 
-Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.8, updated 2026-08-23.
+Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.8, updated 2026-09-26.

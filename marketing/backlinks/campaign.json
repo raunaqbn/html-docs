@@ -68,7 +68,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
     },
     {
@@ -78,7 +78,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
       "next_action": "Monitor maintainer review; refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
@@ -147,7 +147,7 @@
       "status": "open",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "follow_up_on": null,
       "blocker": "Pull request 119 is behind upstream and still exposes the unrelated Vercel preview authorization request; there is no maintainer comment or requested change to answer, and no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile.",
@@ -217,7 +217,7 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
@@ -299,7 +299,7 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "follow_up_on": "2026-10-06",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual questions; next quiet check is 2026-10-06 unless the maintainer responds first. After merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
@@ -434,7 +434,7 @@
       "status": "live",
       "type": "earned-indexable-mcp-trust-listing",
       "discovered_at": "2026-10-01",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "verified_at": "2026-10-01",
       "follow_up_on": null,
       "grade": "C",
@@ -456,7 +456,7 @@
       "status": "submitted",
       "type": "software-directory-submission",
       "submitted_at": "2026-10-02",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "follow_up_on": "2026-10-09",
       "contact_email": "raunaq.naidu@gmail.com",
       "categories": [
@@ -474,9 +474,9 @@
         "Outline Wiki",
         "Slite"
       ],
-      "blocker": "none",
+      "blocker": "The canonical profile is publicly reachable but still displays Pending approval and does not yet expose a direct link to https://www.html-docs.com, so it is not counted as a live approved backlink.",
       "next_action": "Monitor the authorized campaign inbox and https://www.saashub.com/html-docs for manual approval. If the public profile becomes live, replace the submission-success URL with the canonical public profile and verify its direct HTML Docs link. Do not register, log in, pay for Priority+, or use the separate account-gated verification flow.",
-      "notes": "Submitted once through SaaSHub's published free, manually reviewed product-submission workflow after campaign-ledger, current site, and indexed exact-name/domain searches found no existing HTML Docs profile. The accepted submission used the public homepage, the product name HTML Docs, the factual tagline 'Publish AI-generated HTML as collaborative, versioned documents people and agents can edit, review, and share.', the authorized contact email, two initial product categories, and relevant existing products for comparison. SaaSHub then accepted HTML Docs as a competitor to Dropbox Paper, Outline Wiki, and Slite, accepted four additional relevant category placements, and displayed the success page stating that HTML Docs was submitted successfully and will appear online after approval. The free queue states up to 32 days. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used; the optional Priority+ purchase and account-gated claim/verification paths were not used."
+      "notes": "Submitted once through SaaSHub's published free, manually reviewed product-submission workflow after campaign-ledger, current site, and indexed exact-name/domain searches found no existing HTML Docs profile. The accepted submission used the public homepage, the product name HTML Docs, the factual tagline 'Publish AI-generated HTML as collaborative, versioned documents people and agents can edit, review, and share.', the authorized contact email, two initial product categories, and relevant existing products for comparison. SaaSHub then accepted HTML Docs as a competitor to Dropbox Paper, Outline Wiki, and Slite, accepted four additional relevant category placements, and displayed the success page stating that HTML Docs was submitted successfully and will appear online after approval. The free queue states up to 32 days. On 2026-10-03 the expected profile returned HTTP 200 with the submitted product metadata but still showed Pending approval and no direct HTML Docs homepage link, so the submission URL remains canonical in this ledger and the entry is not counted as a live backlink. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used; the optional Priority+ purchase and account-gated claim/verification paths were not used."
     }
   ],
   "prospects": [
@@ -627,7 +627,7 @@
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
       "updated_at": "2026-09-26",
-      "checked_at": "2026-09-26",
+      "checked_at": "2026-10-03",
       "version": "1.8",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
@@ -639,7 +639,7 @@
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the checklist, audit template, JSON Schema, valid example, CSV, JSON, BibTeX, CFF, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 15-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, CFF, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.8 adds concurrent update safety as a scored criterion grounded in IETF RFC 9110 conditional requests: parallel edits must merge safely or a stale write must be rejected before it overwrites newer work. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states. On 2026-09-21, a CFF 1.2 citation record for the unchanged version 1.8 checklist was added as a visible download and Dataset distribution. On 2026-09-26, the unchanged version 1.8 citation surface was synchronized with its update date, the JSON metadata gained direct BibTeX and CFF URLs plus copy-ready Markdown and HTML attribution, and the CFF date scalar was quoted for portable parsing; the scoring method and absence of vendor rankings are unchanged."
+      "notes": "A standards-linked, reproducible 15-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, CFF, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.8 adds concurrent update safety as a scored criterion grounded in IETF RFC 9110 conditional requests: parallel edits must merge safely or a stale write must be rejected before it overwrites newer work. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states. On 2026-09-21, a CFF 1.2 citation record for the unchanged version 1.8 checklist was added as a visible download and Dataset distribution. On 2026-09-26, the unchanged version 1.8 citation surface was synchronized with its update date, the JSON metadata gained direct BibTeX and CFF URLs plus copy-ready Markdown and HTML attribution, and the CFF date scalar was quoted for portable parsing; the scoring method and absence of vendor rankings are unchanged. On 2026-10-03, the downloadable audit worksheet's attribution date was corrected from the superseded 2026-08-23 date to the canonical 2026-09-26 version 1.8 update date; the scoring method, version, and citation target are unchanged."
     },
     {
       "name": "HTML Docs Agent Compatibility Matrix 2026",
@@ -962,12 +962,12 @@
       "status": "submitted",
       "target": "https://www.html-docs.com/",
       "submitted_at": "2026-10-02",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "follow_up_on": "2026-10-09",
       "contact_email": "raunaq.naidu@gmail.com",
-      "blocker": "none",
+      "blocker": "The canonical profile is publicly reachable but still displays Pending approval and does not yet expose a direct link to https://www.html-docs.com, so it is not counted as a live approved backlink.",
       "next_action": "Monitor the authorized campaign inbox and expected public profile for manual approval; do not create an account, pay for Priority+, or enter the separate verification flow.",
-      "notes": "A duplicate check found no existing HTML Docs profile. One free submission was completed through the published manual-review workflow with the public homepage, factual product metadata, authorized campaign email, relevant categories, and comparison products. SaaSHub confirmed successful submission at https://www.saashub.com/html-docs/added and states that the listing will appear online after approval; the free queue can take up to 32 days."
+      "notes": "A duplicate check found no existing HTML Docs profile. One free submission was completed through the published manual-review workflow with the public homepage, factual product metadata, authorized campaign email, relevant categories, and comparison products. SaaSHub confirmed successful submission at https://www.saashub.com/html-docs/added and states that the listing will appear online after approval; the free queue can take up to 32 days. On 2026-10-03 the expected profile returned HTTP 200 with the submitted product metadata but still showed Pending approval and no direct HTML Docs homepage link, so the submission URL remains canonical in this ledger and the entry is not counted as a live backlink."
     },
     {
       "name": "AlternativeTo",
@@ -1045,7 +1045,7 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "follow_up_on": "2026-10-06",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
@@ -1061,7 +1061,7 @@
       "status": "live",
       "target": "https://www.html-docs.com/agents",
       "discovered_at": "2026-09-04",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "verified_at": "2026-09-04",
       "follow_up_on": null,
       "source_url": "https://github.com/raunaqbn/html-docs-skill/blob/HEAD/html-docs/SKILL.md",
@@ -1076,7 +1076,7 @@
       "priority": 1,
       "status": "sent",
       "target": "https://www.html-docs.com/plugins#skill-mcp-pattern",
-      "checked_at": "2026-10-02",
+      "checked_at": "2026-10-03",
       "sent_at": "2026-10-02T09:05:54-07:00",
       "follow_up_on": "2026-10-09",
       "contact_email": "acreatorstore@translatea.com",
@@ -1660,8 +1660,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-02T16:15:08-07:00",
-    "summary": "Completed one free, moderated SaaSHub product-directory submission as the highest-value non-duplicate action. Current campaign-ledger and indexed exact-name/domain checks found no existing HTML Docs SaaSHub profile before submission. SaaSHub accepted the public homepage, factual HTML Docs name and tagline, authorized campaign email, Document Management System and Team Collaboration categories, Notion and Google Docs comparisons, and then accepted HTML Docs as a competitor to Dropbox Paper, Outline Wiki, and Slite plus Document Management, Knowledge Management, Productivity, and Developer Tools category placements. The exact success URL is https://www.saashub.com/html-docs/added; it states that HTML Docs was submitted successfully and will appear online after manual approval. The expected canonical public profile is https://www.saashub.com/html-docs. The free queue states up to 32 days. The optional $75 Priority+ path and the account-gated claim/verification flow were not used, and no account, password, OTP, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved. A focused Gmail search found no reply from ClaudSkills' published partnership address to the morning pitch; a broader same-day campaign search exposed only the expected Vercel deployment notification, and the later SaaSHub receipt search became offline and returned no cached match, so no email decision was inferred. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page, ClaudSkills profile and guide, and M8ven profile return HTTP 200. Current exact-domain, repository, and product-name searches found no additional independent unrecorded placement. Newly live direct html-docs.com backlinks: none. Pending submissions now include SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed. The next best action is to monitor the SaaSHub approval inbox/profile and the ClaudSkills thread; the next scheduled quiet check for SaaSHub and the ClaudSkills follow-up gate is 2026-10-09, while Awesome Claude Skills and pull request 566 are due 2026-10-06."
+    "at": "2026-10-03T15:39:08-07:00",
+    "summary": "Improved one linkable asset as the highest-value non-duplicate action by correcting the downloadable HTML Artifact Collaboration Checklist 2026 audit worksheet's attribution date from the superseded 2026-08-23 date to the canonical version 1.8 update date, 2026-09-26. The scoring method, version, and citation target are unchanged. The SaaSHub profile https://www.saashub.com/html-docs returns HTTP 200 with the submitted product metadata but still displays Pending approval and does not expose a direct https://www.html-docs.com link, so the submission remains pending at https://www.saashub.com/html-docs/added and is not counted as a live backlink. Gmail remained offline; a focused cached search showed only expected Vercel deployment notifications and no cached ClaudSkills or SaaSHub decision, so no exhaustive inbox claim or email decision was inferred. Pull requests 384, 67, 119, and 566 remain open without new maintainer feedback; their merge states remain unstable, dirty, behind, and clean respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page, ClaudSkills profile, M8ven profile, and SaaSHub profile return HTTP 200. Current exact-domain, repository, agent-guide, benchmark, and MCP-server searches found no additional independent unrecorded direct placement. Newly live direct html-docs.com backlinks: none. Pending submissions remain SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed in the available cached Gmail results. No outreach was sent during this run. The next best action is to monitor Awesome Claude Skills and pull request 566 on 2026-10-06, then the SaaSHub profile and ClaudSkills thread on 2026-10-09; do not send duplicate submissions or follow-ups without new editorially useful evidence."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
