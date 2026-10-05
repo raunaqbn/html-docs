@@ -105,7 +105,7 @@ export default function GuidesPage() {
               </Link>
             </h2>
             <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
-              Thirteen reproducible checks for artifact access, review, versions,
+              Fifteen reproducible checks for artifact access, review, versions,
               agent continuity, discovery, accessibility, and security—with a
               downloadable CSV and citation text.
             </p>
