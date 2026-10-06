@@ -246,8 +246,8 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <a href="/research/html-artifact-sharing-benchmark-2026.cff" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold">
                 <Download className="size-4" aria-hidden="true" /> Download CFF
               </a>
-              <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold">
-                Conditional requests source <ExternalLink className="size-4" aria-hidden="true" />
+              <a href="https://json-schema.org/draft/2020-12/json-schema-core.html" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold">
+                JSON Schema 2020-12 source <ExternalLink className="size-4" aria-hidden="true" />
               </a>
             </div>
           </div>
