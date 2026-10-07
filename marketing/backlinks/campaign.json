@@ -493,6 +493,21 @@
       "blocker": "The canonical profile is publicly reachable but still displays Pending approval and does not yet expose a direct link to https://www.html-docs.com, so it is not counted as a live approved backlink.",
       "next_action": "Monitor the authorized campaign inbox and https://www.saashub.com/html-docs for manual approval. If the public profile becomes live, replace the submission-success URL with the canonical public profile and verify its direct HTML Docs link. Do not register, log in, pay for Priority+, or use the separate account-gated verification flow.",
       "notes": "Submitted once through SaaSHub's published free, manually reviewed product-submission workflow after campaign-ledger, current site, and indexed exact-name/domain searches found no existing HTML Docs profile. The accepted submission used the public homepage, the product name HTML Docs, the factual tagline 'Publish AI-generated HTML as collaborative, versioned documents people and agents can edit, review, and share.', the authorized contact email, two initial product categories, and relevant existing products for comparison. SaaSHub then accepted HTML Docs as a competitor to Dropbox Paper, Outline Wiki, and Slite, accepted four additional relevant category placements, and displayed the success page stating that HTML Docs was submitted successfully and will appear online after approval. The free queue states up to 32 days. On 2026-10-03 the expected profile returned HTTP 200 with the submitted product metadata but still showed Pending approval and no direct HTML Docs homepage link, so the submission URL remains canonical in this ledger and the entry is not counted as a live backlink. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used; the optional Priority+ purchase and account-gated claim/verification paths were not used."
+    },
+    {
+      "destination": "Skillboard",
+      "url": "https://www.skillboard.lol/submit",
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "status": "submitted",
+      "type": "agent-skill-directory-submission",
+      "submitted_at": "2026-10-06T16:17:04-07:00",
+      "checked_at": "2026-10-06",
+      "follow_up_on": "2026-10-09",
+      "submission_id": "4f581ad3-ad73-4336-9c16-e50f876663d2",
+      "submission_response": "accepted",
+      "blocker": "The submission was accepted into Skillboard's moderated ingestion queue but no canonical public skill profile is available yet, so this is not counted as a live backlink.",
+      "next_action": "Check the Skillboard catalog after its published six-hour refresh cycle. If a canonical public profile appears, replace the submission URL with that profile and verify its source link and any direct html-docs.com link. Do not resubmit while this accepted review is pending.",
+      "notes": "Submitted once through Skillboard's published free public-GitHub submission endpoint after campaign-ledger, live-catalog, exact-name, repository, and indexed-site searches found no existing HTML Docs entry or prior submission. The exact source path exposes a valid SKILL.md with name and description frontmatter, is publicly reachable, and is covered by the repository's MIT license. Skillboard states that submissions are normalized through its GitHub adapter, checked without executing repository code, reviewed against static quality criteria, deduplicated to canonical sources, and refreshed every six hours. The endpoint returned HTTP 201 with status accepted and submission ID 4f581ad3-ad73-4336-9c16-e50f876663d2. No email, account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used. This remains a pending ecosystem-discovery placement rather than a direct html-docs.com backlink."
     }
   ],
   "prospects": [
@@ -1354,6 +1369,21 @@
       "blocker": "none",
       "next_action": "Await a reply or sourced HTML Docs mention; do not send another proactive follow-up unless eesel AI responds or a genuinely new evidence point creates editorial value.",
       "notes": "Kurnia Kharisma Agung Samiadjie's guide, reviewed by Katelin Teen and last edited on 2026-06-24, tests seven documentation assistants on setup speed, integrations, answer quality, control, and pricing, then recommends testing with a team's own content. The live article contained no HTML Docs or html-docs.com mention and did not cover the adjacent post-generation handoff for a finished interactive HTML artifact. eesel AI's official contact page publishes hi@eesel.app for partnerships, media, and company inquiries. Campaign-ledger and Gmail checks found no prior eesel AI pitch or correspondence. One personalized plain-text email positioned HTML Docs as a post-generation artifact handoff rather than a replacement for retrieval or support platforms, supplied the exact npx @html-docs/cli publish page.html test command, linked the vendor-neutral benchmark and verified examples pack, offered a compact fact-checked entry or matched evidence run, and requested neither paid placement, an affiliate arrangement, nor a ranking. The scheduled 2026-09-27 check found no inbound message from hi@eesel.app and no HTML Docs or html-docs.com mention in the current article. Because the original pitch already included the reproducible command and strongest current evidence, proactive follow-up was closed without another email. A 2026-09-28 campaign inbox search found no reply, and the current article still contains no HTML Docs or html-docs.com mention."
+    },
+    {
+      "name": "Skillboard",
+      "url": "https://www.skillboard.lol/submit",
+      "channel": "agent-skill-directory",
+      "priority": 1,
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "submitted_at": "2026-10-06T16:17:04-07:00",
+      "checked_at": "2026-10-06",
+      "follow_up_on": "2026-10-09",
+      "submission_id": "4f581ad3-ad73-4336-9c16-e50f876663d2",
+      "blocker": "none",
+      "next_action": "Check the moderated catalog after the published refresh cycle and verify the canonical profile before treating the submission as live; do not submit a duplicate.",
+      "notes": "Skillboard is a public agent-skill catalog with a free moderated GitHub submission path, static safety and metadata checks, canonical-source deduplication, and a published six-hour refresh cycle. No existing HTML Docs entry or prior campaign submission was found. The exact public source path passed the documented SKILL.md name, description, reachability, and permissive-license prerequisites. The submission API returned HTTP 201, status accepted, and ID 4f581ad3-ad73-4336-9c16-e50f876663d2."
     }
   ],
   "outreach": [
@@ -1693,8 +1723,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-06T10:06:56-07:00",
-    "summary": "Improved one linkable asset as the highest-value non-duplicate action: the citation panel on https://www.html-docs.com/guides/html-artifact-sharing-benchmark now points to the official JSON Schema 2020-12 core specification actually used by the downloadable result schema, replacing an unrelated RFC 9110 conditional-requests link copied from the collaboration checklist. The benchmark method, version 1.3, frozen fixture checksum, result schema, and no-vendor-results boundary are unchanged. A connected Gmail search for inbound campaign mail since 2026-10-04 returned three expected Vercel deployment notices and no approval, rejection, bounce, or editorial reply. Pull request 380 remains open, mergeable, and unstable with no comments, reviews, or checks; pull request 566 remains open, clean, and mergeable with no comments, reviews, or checks. Pull requests 384, 67, and 119 remain open without new maintainer feedback; their current states are unstable, conflicting, and behind respectively. Issue 17 remains open without comments. The Awesome Claude Skills review page returns HTTP 200 with no acceptance or rejection. Current exact-domain, repository, agent-skill, and artifact searches surfaced only already-recorded SkillMD and source references, not a new independent direct placement. Newly live direct html-docs.com backlinks: none. Pending submissions remain pull request 380, SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, or new OAuth permission was used. The next best action is to check SaaSHub and the ClaudSkills thread on 2026-10-09, pull request 380 on 2026-10-12, and Awesome Claude Skills plus pull request 566 on 2026-10-13; respond sooner only if a maintainer or editor acts."
+    "at": "2026-10-06T16:17:04-07:00",
+    "summary": "Completed one free moderated listing as the highest-value non-duplicate action: Skillboard accepted the exact public HTML Docs skill path https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs with HTTP 201, status accepted, and submission ID 4f581ad3-ad73-4336-9c16-e50f876663d2. Before submitting, campaign-ledger, live-catalog, exact-name, repository, and indexed-site checks found no existing HTML Docs entry or prior submission; the public source exposes valid SKILL.md name and description metadata and an MIT license. Skillboard documents static non-executing checks, review, canonical-source deduplication, and a six-hour catalog refresh. No canonical public profile is available yet, so the submission remains pending and is not counted as a live direct html-docs.com backlink. A connected Gmail search for campaign mail since 2026-10-04 returned only four expected Vercel deployment notices and no approval, rejection, bounce, or editorial reply. Pull request 380 remains open, mergeable, and unstable with no comments, reviews, or checks; pull request 566 remains open, clean, and mergeable with no comments, reviews, or checks. Pull requests 384, 67, and 119 remain open without new maintainer feedback; their current states are unstable, conflicting, and behind respectively. Issue 17 remains open without comments. Newly live direct html-docs.com backlinks: none. Pending submissions are now Skillboard, pull request 380, SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, or new OAuth permission was used. The next best action is to check Skillboard, SaaSHub, and the ClaudSkills thread on 2026-10-09, pull request 380 on 2026-10-12, and Awesome Claude Skills plus pull request 566 on 2026-10-13; respond sooner only if a maintainer or editor acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
