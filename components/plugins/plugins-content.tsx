@@ -136,6 +136,18 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
             </div>
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Add the MCP endpoint</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Full MCP access, including HTML Docs write actions, is currently documented for ChatGPT Business and Enterprise/Edu on the web. Pro accounts can use custom apps for read and fetch in developer mode.
+                {' '}
+                <a
+                  href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`text-foreground underline underline-offset-4 ${focus}`}
+                >
+                  Check OpenAI&apos;s current plan requirements.
+                </a>
+              </p>
               <ol className="mt-4 space-y-3">
                 <Step number={1}>Open ChatGPT settings and enable developer mode for apps.</Step>
                 <Step number={2}>Create a custom app and use <code className="text-foreground">{MCP_URL}</code> as its MCP server.</Step>

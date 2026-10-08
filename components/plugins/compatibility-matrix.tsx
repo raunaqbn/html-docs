@@ -77,7 +77,7 @@ export function CompatibilityMatrix() {
             Compare hosted MCP, plugin, and installer paths. Each protocol-compatible route is grounded in the client vendor&apos;s documentation; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated September 29, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated October 7, 2026
           </p>
         </div>
 
@@ -189,6 +189,22 @@ export function CompatibilityMatrix() {
         <div className="flex flex-col items-start gap-2 font-medium">
           <a href="/developers#mcp-server" className="underline decoration-foreground/20 underline-offset-4 hover:text-foreground">
             HTML Docs MCP reference
+          </a>
+          <a
+            href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+          >
+            Claude custom connector docs
+          </a>
+          <a
+            href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+          >
+            ChatGPT MCP app docs
           </a>
           <a
             href="https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"

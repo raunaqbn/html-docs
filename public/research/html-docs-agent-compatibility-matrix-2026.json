@@ -1,18 +1,18 @@
 {
   "name": "HTML Docs Agent Compatibility Matrix 2026",
-  "version": "1.7",
+  "version": "1.8",
   "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-24",
-  "date_modified": "2026-09-29",
+  "date_modified": "2026-10-07",
   "json_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json",
   "csv_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv",
   "bibtex_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib",
   "citation_file_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.cff",
-  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.7, HTML Docs, September 29, 2026.",
-  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.7, September 29, 2026.",
-  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.7, September 29, 2026.",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.8, HTML Docs, October 7, 2026.",
+  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.8, October 7, 2026.",
+  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.8, October 7, 2026.",
   "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
   "composition_pattern": {
     "name": "A skill defines the workflow; MCP exposes the operations.",
@@ -34,6 +34,7 @@
     "https://www.html-docs.com/create",
     "https://github.com/raunaqbn/html-docs-skill",
     "https://www.npmjs.com/package/@html-docs/cli",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
     "https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt",
     "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode",
@@ -47,7 +48,7 @@
       "transport": "Streamable HTTP",
       "authentication": "Browser OAuth",
       "support_level": "direct-setup",
-      "note": "The connector dialog opens with the name and endpoint prefilled."
+      "note": "Anthropic documents remote custom connectors for Free, Pro, Max, Team, and Enterprise plans; Free accounts are limited to one custom connector, while organization policy controls Team and Enterprise setup. The HTML Docs link opens the connector dialog with the name and endpoint prefilled."
     },
     {
       "client": "Claude Code",
@@ -60,12 +61,12 @@
     },
     {
       "client": "ChatGPT",
-      "recommended_path": "Custom MCP app",
+      "recommended_path": "Custom MCP app on web",
       "connection": "https://www.html-docs.com/mcp",
       "transport": "Streamable HTTP",
       "authentication": "Browser OAuth",
       "support_level": "plan-dependent",
-      "note": "Developer mode and workspace policy determine whether a custom app can be created and published."
+      "note": "OpenAI documents full MCP, including write actions, for Business and Enterprise/Edu on ChatGPT web. Pro can use custom apps for read and fetch in developer mode; workspace role and policy control creation and publication."
     },
     {
       "client": "Codex",
