@@ -1,18 +1,18 @@
 {
   "name": "HTML Docs Agent Compatibility Matrix 2026",
-  "version": "1.8",
+  "version": "1.9",
   "canonical_url": "https://www.html-docs.com/plugins#compatibility-matrix",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-24",
-  "date_modified": "2026-10-07",
+  "date_modified": "2026-10-08",
   "json_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json",
   "csv_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv",
   "bibtex_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib",
   "citation_file_url": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.cff",
-  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.8, HTML Docs, October 7, 2026.",
-  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.8, October 7, 2026.",
-  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.8, October 7, 2026.",
+  "citation": "Raunaq Naidu, ‘HTML Docs Agent Compatibility Matrix 2026,’ version 1.9, HTML Docs, October 8, 2026.",
+  "markdown_citation": "[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 1.9, October 8, 2026.",
+  "html_citation": "<a href=\"https://www.html-docs.com/plugins#compatibility-matrix\">HTML Docs Agent Compatibility Matrix 2026</a> — Raunaq Naidu, HTML Docs, version 1.9, October 8, 2026.",
   "methodology": "Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client's official MCP documentation. Client plan availability, workspace policy, and confirmation behavior remain controlled by the client vendor.",
   "composition_pattern": {
     "name": "A skill defines the workflow; MCP exposes the operations.",
@@ -37,6 +37,8 @@
     "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
     "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
     "https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt",
+    "https://muse.ai/platform/docs",
+    "https://about.fb.com/news/2026/09/introducing-muse-small-business/",
     "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode",
     "https://docs.devin.ai/desktop/cascade/mcp"
   ],
@@ -76,6 +78,15 @@
       "authentication": "HTML Docs account",
       "support_level": "installer-supported",
       "note": "The installer detects Codex and adds the HTML Docs MCP configuration."
+    },
+    {
+      "client": "Meta Muse",
+      "recommended_path": "Custom API connector",
+      "connection": "https://www.html-docs.com/connectors/muse/connector.md",
+      "transport": "Muse custom connector",
+      "authentication": "Dedicated HTML Docs API key in Muse secure credentials",
+      "support_level": "custom-connector",
+      "note": "Meta documents custom connectors and secure credential requirements. The HTML Docs connector brief supplies a no-dependency Python adapter, exact API contracts, least-privilege handling, and a private verification workflow; it is not a built-in Muse directory listing."
     },
     {
       "client": "Cursor",

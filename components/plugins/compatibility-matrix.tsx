@@ -29,6 +29,7 @@ const datasetJsonLd = {
     'ChatGPT MCP',
     'Codex MCP',
     'Cursor MCP',
+    'Meta Muse connectors',
   ],
   distribution: [
     {
@@ -77,7 +78,7 @@ export function CompatibilityMatrix() {
             Compare hosted MCP, plugin, and installer paths. Each protocol-compatible route is grounded in the client vendor&apos;s documentation; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated October 7, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated October 8, 2026
           </p>
         </div>
 
@@ -213,6 +214,14 @@ export function CompatibilityMatrix() {
             className="underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
           >
             Gemini CLI MCP docs
+          </a>
+          <a
+            href="https://muse.ai/platform/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+          >
+            Meta Muse connector docs
           </a>
           <a
             href="https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp-in-your-ide/extend-copilot-chat-with-mcp?tool=vscode"
