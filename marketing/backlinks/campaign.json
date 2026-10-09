@@ -527,6 +527,20 @@
       "blocker": "The submission was accepted into Skillboard's moderated ingestion queue but no canonical public skill profile is available yet, so this is not counted as a live backlink.",
       "next_action": "Check the Skillboard catalog after its published six-hour refresh cycle. If a canonical public profile appears, replace the submission URL with that profile and verify its source link and any direct html-docs.com link. Do not resubmit while this accepted review is pending.",
       "notes": "Submitted once through Skillboard's published free public-GitHub submission endpoint after campaign-ledger, live-catalog, exact-name, repository, and indexed-site searches found no existing HTML Docs entry or prior submission. The exact source path exposes a valid SKILL.md with name and description frontmatter, is publicly reachable, and is covered by the repository's MIT license. Skillboard states that submissions are normalized through its GitHub adapter, checked without executing repository code, reviewed against static quality criteria, deduplicated to canonical sources, and refreshed every six hours. The endpoint returned HTTP 201 with status accepted and submission ID 4f581ad3-ad73-4336-9c16-e50f876663d2. No email, account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used. This remains a pending ecosystem-discovery placement rather than a direct html-docs.com backlink."
+    },
+    {
+      "destination": "Anil-matcha/awesome-muse-connectors",
+      "url": "https://github.com/Anil-matcha/awesome-muse-connectors/pull/231",
+      "target": "https://www.html-docs.com/api/v1/help",
+      "status": "open",
+      "type": "muse-connector-curated-list-pull-request",
+      "submitted_at": "2026-10-08T19:06:18-07:00",
+      "checked_at": "2026-10-08",
+      "follow_up_on": "2026-10-10",
+      "submission_commit_url": "https://github.com/raunaqbn/awesome-muse-connectors/commit/321c2d75a56e0a9caa7e51e2382eea09891523fb",
+      "blocker": "none",
+      "next_action": "Monitor pull request 231 for maintainer review and answer factual or security questions. If merged, verify the catalog row and canonical connector files, then replace this pull request URL with the exact public catalog or connector anchor.",
+      "notes": "Submitted one policy-compliant connector contribution to the active 1,345-star Muse connector catalog after campaign-ledger, catalog, repository-code, pull-request, and issue checks found no existing HTML Docs entry or duplicate submission. The repository's published contribution policy requires a source-backed capability description, secure credential boundary, exact commands, explicit write approvals, an exact file manifest, and an honest maturity label. The contribution adds an alphabetized catalog row plus a self-contained SKILL.md and dependency-free Python CLI for account authentication, document listing, search, reading, block inspection, private HTML or Markdown creation, block updates, and comments. It restricts credential egress to www.html-docs.com, uses Muse's credential surrogate, requires --confirm for every write, refuses redirects and anonymous creation, validates identifiers and payload size, redacts share tokens and credential-bearing edit URLs, and avoids ambiguous write retries. The public API reference and invalid-credential rejection were checked on 2026-10-08; Python compilation, git diff, manifest, catalog-order, host, credential-name, and basic secret-pattern validations passed. The contribution remains Draft because the Muse credential flow has not been live-tested end to end. The pull request discloses that Raunaq maintains HTML Docs and that Codex assisted. Pull request 231 is open and clean with no comments, reviews, or checks. No email, account creation, CAPTCHA, payment, reciprocal link, mass outreach, package release, or new OAuth permission was used."
     }
   ],
   "prospects": [
@@ -554,7 +568,7 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "submitted",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "blocker": "Pull request 119 is currently mergeable but behind upstream and still exposes the unrelated Vercel preview authorization failure; there is no maintainer comment or requested change to answer, and no new OAuth permission will be granted.",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. The 2026-09-30 refresh found pull request 119 still open and behind upstream with no maintainer comments or reviews while still exposing only the unrelated Vercel authorization gate, so no repair, permission grant, or duplicate response was warranted."
@@ -567,7 +581,7 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
@@ -1014,7 +1028,7 @@
       "status": "submitted",
       "target": "https://www.html-docs.com/",
       "submitted_at": "2026-10-02",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "follow_up_on": "2026-10-09",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "The canonical profile is publicly reachable but still displays Pending approval and does not yet expose a direct link to https://www.html-docs.com, so it is not counted as a live approved backlink.",
@@ -1097,7 +1111,7 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "follow_up_on": "2026-10-13",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
@@ -1146,7 +1160,7 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "follow_up_on": "2026-10-13",
       "blocker": "none",
       "next_action": "Monitor maintainer review; next quiet check is 2026-10-13 unless the maintainer responds first. If merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
@@ -1160,7 +1174,7 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-05T09:13:12-07:00",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "follow_up_on": "2026-10-12",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "none",
@@ -1397,12 +1411,27 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-06T16:17:04-07:00",
-      "checked_at": "2026-10-07",
+      "checked_at": "2026-10-08",
       "follow_up_on": "2026-10-09",
       "submission_id": "4f581ad3-ad73-4336-9c16-e50f876663d2",
       "blocker": "none",
       "next_action": "Check the moderated catalog after the published refresh cycle and verify the canonical profile before treating the submission as live; do not submit a duplicate.",
       "notes": "Skillboard is a public agent-skill catalog with a free moderated GitHub submission path, static safety and metadata checks, canonical-source deduplication, and a published six-hour refresh cycle. No existing HTML Docs entry or prior campaign submission was found. The exact public source path passed the documented SKILL.md name, description, reachability, and permissive-license prerequisites. The submission API returned HTTP 201, status accepted, and ID 4f581ad3-ad73-4336-9c16-e50f876663d2."
+    },
+    {
+      "name": "Anil-matcha/awesome-muse-connectors",
+      "url": "https://github.com/Anil-matcha/awesome-muse-connectors/pull/231",
+      "channel": "muse-connector-curated-list",
+      "priority": 1,
+      "status": "open",
+      "target": "https://www.html-docs.com/api/v1/help",
+      "submitted_at": "2026-10-08T19:06:18-07:00",
+      "checked_at": "2026-10-08",
+      "follow_up_on": "2026-10-10",
+      "submission_commit_url": "https://github.com/raunaqbn/awesome-muse-connectors/commit/321c2d75a56e0a9caa7e51e2382eea09891523fb",
+      "blocker": "none",
+      "next_action": "Monitor pull request 231 for maintainer review and answer factual or security questions. If merged, verify the catalog row and canonical connector files, then replace this pull request URL with the exact public catalog or connector anchor.",
+      "notes": "Qualified as an active, MIT-licensed, 1,345-star community Muse connector catalog with 308 forks, current October 2026 merges, a published connector template, and explicit source, authentication, host, write-approval, manifest, and maturity requirements. Exact campaign-ledger, catalog, repository-code, open and closed pull-request, and issue checks found no HTML Docs entry or submission. One self-contained connector and alphabetized catalog row were submitted through the documented fork-and-pull-request workflow. The contribution contains only SKILL.md and a standard-library Python CLI, follows Muse's dynamic-credential helper pattern, links the public HTML Docs API reference and API-key settings page, confirmation-gates writes, and is labeled Draft pending end-to-end Muse credential testing. Validation passed and product ownership plus Codex assistance were disclosed."
     }
   ],
   "outreach": [
@@ -1742,8 +1771,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-08T09:05:31-07:00",
-    "summary": "Improved one linkable asset as the highest-value non-duplicate action: HTML Docs Agent Compatibility Matrix 2026 is now version 1.9 with a source-verified Meta Muse custom-connector row. The new row is grounded in Meta's official Connector Platform guidelines and the public HTML Docs connector brief, distinguishes a user-built custom API connector from a built-in Muse directory listing, and documents the no-dependency adapter, dedicated-key secure credential path, exact API contracts, and private verification workflow. The visible /plugins page now links the official Meta documentation; JSON, CSV, BibTeX, CFF, citation text, Dataset metadata, version, and October 8 date are synchronized. Skillboard still returns zero HTML Docs results, so accepted submission 4f581ad3-ad73-4336-9c16-e50f876663d2 remains pending without a duplicate. SaaSHub still shows Pending approval without a direct homepage link. The Awesome Claude Skills review page remains reachable without an acceptance or rejection, and the ClaudSkills guide remains unchanged without an HTML Docs mention. The connected Gmail tab could not be refreshed because browser control timed out twice, so no inbox approval or reply state was inferred from that unavailable surface; public submission and article checks were used instead. Pull request 380 remains open and unstable with no comments, reviews, or checks; pull request 566 remains open and clean with no comments, reviews, or checks. Pull requests 384, 67, and 119 remain open without new maintainer feedback; their states are unstable, conflicting, and behind respectively. Issue 17 remains open without comments. Current exact domain, product, skill, and MCP searches surfaced already-recorded HTML Docs ecosystem pages plus adjacent products, not a new independent direct placement. Newly live direct html-docs.com backlinks: none. Pending submissions remain Skillboard, pull request 380, SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, social outreach, or new OAuth permission was used. The next best action is to check Skillboard, SaaSHub, and the ClaudSkills thread on 2026-10-09, pull request 380 on 2026-10-12, and Awesome Claude Skills plus pull request 566 on 2026-10-13; respond sooner only if a maintainer or editor acts."
+    "at": "2026-10-08T19:06:46-07:00",
+    "summary": "Submitted one policy-compliant curated-list contribution as the highest-value non-duplicate action: pull request 231 adds HTML Docs to Anil-matcha/awesome-muse-connectors, an active MIT-licensed catalog with 1,345 stars, 308 forks, current October merges, and a published security and quality checklist. Exact campaign-ledger, catalog, code, open and closed pull-request, and issue checks found no existing HTML Docs entry or submission. The three-file contribution adds an alphabetized catalog row plus a self-contained source-backed Muse connector with a SKILL.md and dependency-free Python CLI for account authentication, document listing, search, reading, block inspection, private HTML or Markdown creation, block updates, and review comments. It uses Muse's dynamic-credential surrogate, limits egress to www.html-docs.com, documents the account-level key boundary, requires --confirm for every write, refuses redirects and anonymous creation, validates identifiers and payload size, redacts share tokens and edit URLs, and avoids automatic write retries after ambiguous failures. The public API reference and invalid-credential rejection were checked; Python compilation, diff, manifest, catalog-order, host, credential-name, and basic secret-pattern validation passed. The contribution is labeled Draft because the Muse credential flow has not been live-tested end to end, and the pull request discloses product ownership and Codex assistance. Pull request 231 is open and clean with no comments, reviews, or checks. Skillboard still exposes no canonical HTML Docs profile, so accepted submission 4f581ad3-ad73-4336-9c16-e50f876663d2 remains pending without a duplicate. SaaSHub still shows Pending approval without a direct homepage link. The Awesome Claude Skills review page remains reachable without an acceptance or rejection, and the ClaudSkills profile remains live while its Skills vs MCP guide still has no HTML Docs example. The connected Gmail tab could not be refreshed because browser control timed out, so no inbox approval or reply state was inferred from that unavailable surface; public submission and article checks were used instead. Pull request 380 remains open and unstable with no comments, reviews, or checks; pull request 566 remains open and clean with no comments, reviews, or checks. Pull requests 384, 67, and 119 remain open without new maintainer feedback; their states are unstable, conflicting, and behind respectively. Issue 17 remains open without comments. Newly live direct html-docs.com backlinks: none. Pending submissions now include pull request 231, Skillboard, pull request 380, SaaSHub, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, package release, social outreach, or new OAuth permission was used. The next best action is to check Skillboard, SaaSHub, and the ClaudSkills thread on 2026-10-09, pull request 231 on 2026-10-10, pull request 380 on 2026-10-12, and Awesome Claude Skills plus pull request 566 on 2026-10-13; respond sooner only if a maintainer or editor acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
