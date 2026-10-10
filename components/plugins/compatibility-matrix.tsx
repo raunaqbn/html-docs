@@ -75,10 +75,10 @@ export function CompatibilityMatrix() {
             The shortest verified route for each AI client.
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Compare hosted MCP, plugin, and installer paths. Each protocol-compatible route is grounded in the client vendor&apos;s documentation; plan availability and workspace policy can still change.
+            Compare hosted MCP, plugin, and installer paths. Every row links the exact product or vendor source used for verification; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated October 8, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated October 9, 2026
           </p>
         </div>
 
@@ -99,7 +99,7 @@ export function CompatibilityMatrix() {
       </div>
 
       <div className="mt-8 overflow-x-auto rounded-lg border border-foreground/10">
-        <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
           <caption className="sr-only">HTML Docs setup and compatibility paths by AI client</caption>
           <thead className="border-b border-foreground/10 bg-muted/60 text-xs uppercase tracking-[0.08em] text-muted-foreground">
             <tr>
@@ -108,6 +108,7 @@ export function CompatibilityMatrix() {
               <th className="px-4 py-3 font-semibold">Connection</th>
               <th className="px-4 py-3 font-semibold">Authentication</th>
               <th className="px-4 py-3 font-semibold">Support</th>
+              <th className="px-4 py-3 font-semibold">Evidence</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-foreground/10">
@@ -124,6 +125,19 @@ export function CompatibilityMatrix() {
                     {row.support_level}
                   </span>
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">{row.note}</p>
+                </td>
+                <td className="px-4 py-4">
+                  <a
+                    href={row.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+                  >
+                    Primary source
+                  </a>
+                  <p className="mt-2 whitespace-nowrap text-xs text-muted-foreground">
+                    Verified {row.verified_at}
+                  </p>
                 </td>
               </tr>
             ))}

@@ -5,10 +5,10 @@ type: dataset
 authors:
   - family-names: Naidu
     given-names: Raunaq
-version: "1.9"
-date-released: "2026-10-08"
+version: "2.0"
+date-released: "2026-10-09"
 url: https://www.html-docs.com/plugins#compatibility-matrix
-abstract: A source-linked compatibility matrix covering the shortest verified HTML Docs setup path for major AI clients through hosted MCP, plugins, installers, and protocol-compatible configuration.
+abstract: A row-level source-linked compatibility matrix covering the shortest verified HTML Docs setup path for major AI clients through hosted MCP, plugins, installers, and protocol-compatible configuration.
 keywords:
   - MCP compatibility
   - AI agents
