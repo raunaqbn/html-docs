@@ -543,6 +543,21 @@
       "blocker": "none",
       "next_action": "Monitor pull request 231 for maintainer review and answer factual or security questions. If merged, verify the catalog row and canonical connector files, then replace this pull request URL with the exact public catalog or connector anchor.",
       "notes": "Submitted one policy-compliant connector contribution to the active 1,345-star Muse connector catalog after campaign-ledger, catalog, repository-code, pull-request, and issue checks found no existing HTML Docs entry or duplicate submission. The repository's published contribution policy requires a source-backed capability description, secure credential boundary, exact commands, explicit write approvals, an exact file manifest, and an honest maturity label. The contribution adds an alphabetized catalog row plus a self-contained SKILL.md and dependency-free Python CLI for account authentication, document listing, search, reading, block inspection, private HTML or Markdown creation, block updates, and comments. It restricts credential egress to www.html-docs.com, uses Muse's credential surrogate, requires --confirm for every write, refuses redirects and anonymous creation, validates identifiers and payload size, redacts share tokens and credential-bearing edit URLs, and avoids ambiguous write retries. The public API reference and invalid-credential rejection were checked on 2026-10-08; Python compilation, git diff, manifest, catalog-order, host, credential-name, and basic secret-pattern validations passed. The contribution remains Draft because the Muse credential flow has not been live-tested end to end. The pull request discloses that Raunaq maintains HTML Docs and that Codex assisted. On 2026-10-10 pull request 231 remained open, clean, and mergeable with no comments, reviews, review comments, or requested changes, so no reminder or duplicate comment was posted. No email, account creation, CAPTCHA, payment, reciprocal link, mass outreach, package release, or new OAuth permission was used."
+    },
+    {
+      "destination": "BotMarket",
+      "url": "https://botmarket.bot/mcp/glama-raunaqbn-html-docs-skill",
+      "source_url": "https://glama.ai/mcp/servers/oe77izryoe",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "live",
+      "type": "earned-mcp-directory-profile",
+      "discovered_at": "2026-10-11",
+      "checked_at": "2026-10-11",
+      "verified_at": "2026-10-11",
+      "follow_up_on": null,
+      "blocker": "The public profile links the canonical GitHub repository and its attributed Glama source, but it does not expose a direct html-docs.com hyperlink. Treat it as an ecosystem-discovery backlink rather than a direct domain backlink.",
+      "next_action": "Monitor the canonical profile and referral traffic; do not submit a duplicate while the live active record exists.",
+      "notes": "Discovered during the 2026-10-11 duplicate and current-brand-mention audit. BotMarket's public MCP search API returned one active record for HTML Docs MCP Server with slug glama-raunaqbn-html-docs-skill, author raunaqbn, canonical repository https://github.com/raunaqbn/html-docs-skill, and attributed Glama source https://glama.ai/mcp/servers/oe77izryoe. The indexable profile returned the exact product name and description and exposed public Website and GitHub links to those canonical sources. BotMarket is a free non-profit directory and states that it gathers records from public catalogs. No submission, email, account, login, password, OTP, API key, CAPTCHA, payment, reciprocal link, claim flow, or OAuth permission produced this earned listing."
     }
   ],
   "prospects": [
@@ -1449,6 +1464,32 @@
       "blocker": "OpenAgentSkill's public validation endpoint returned VALIDATION_FAILED for the repository URL, skill-directory URL, and exact SKILL.md URL even though the public GitHub repository and nested SKILL.md are reachable. No submission was sent, because bypassing the published validation gate could create an invalid or unreviewable queue item.",
       "next_action": "Retry the published validator once on or after 2026-10-17. Submit at most once only if the exact nested skill validates and no canonical HTML Docs listing exists; otherwise leave blocked and do not bypass the gate.",
       "notes": "Qualified as a free, open agent-skill registry with a published community review queue, asynchronous moderation, zero-star eligibility, source deduplication, static review, and no required account, payment, reciprocal badge, CAPTCHA, password, OTP, or OAuth grant. Exact-name, repository, domain, and indexed-site searches found no canonical HTML Docs listing. The public repository has three stars, an MIT license, and a reachable nested html-docs/SKILL.md, but all three documented source URL forms failed the registry's own validation endpoint, so no representational submission was attempted."
+    },
+    {
+      "name": "BotMarket",
+      "url": "https://botmarket.bot/mcp/glama-raunaqbn-html-docs-skill",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "live",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "checked_at": "2026-10-11",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Monitor the live profile and its repository and Glama source links; do not submit a duplicate.",
+      "notes": "A current duplicate search found an already-active BotMarket profile, so no submission was made. The live profile identifies HTML Docs MCP Server and links the canonical GitHub repository plus its attributed Glama source. It is an earned ecosystem-discovery backlink, not a direct html-docs.com backlink."
+    },
+    {
+      "name": "Agent-Tools",
+      "url": "https://agent-tools.org/submit",
+      "channel": "agent-tool-directory",
+      "priority": 2,
+      "status": "blocked-authorization",
+      "target": "https://www.html-docs.com/developers",
+      "checked_at": "2026-10-11",
+      "follow_up_on": null,
+      "blocker": "Agent-Tools' documented free moderated submission API requires registering a submitter identity through an emailed magic link and then creating and retaining a persistent API key. This campaign does not create new accounts, keys, or login credentials.",
+      "next_action": "Reopen only if Agent-Tools adds an anonymous or indexer-driven submission path, or if the user separately authorizes creation and secure storage of a persistent submitter account and API key.",
+      "notes": "Qualified as a relevant agent-native tools directory with AFS-1 moderation, a JSON submission API, no CAPTCHA, and no existing HTML Docs result in exact indexed searches. No registration, magic-link request, API-key creation, submission, payment, reciprocal link, or new permission was attempted because the published workflow requires a new persistent identity and credential."
     }
   ],
   "outreach": [
@@ -1788,8 +1829,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-10T19:31:02-07:00",
-    "summary": "Improved the Open HTML Artifact Examples Pack as the highest-value non-duplicate action after no actionable approval or maintainer response surfaced. Version 2.0 now provides one direct ZIP download containing all ten dependency-free source and revised HTML files, a plain-language README, and an internal SHA-256 checksum manifest; the public JSON manifest records the archive URL and exact digest da6b181cd634a59f9e608c3f25dafeabd1762b1205a0b053a278a2183503ba3a, the external checksum manifest covers the ZIP, the page exposes archive verification steps, and the JSON-LD, BibTeX, CFF, visible version, citation, description, and update date are synchronized. Pull request 231 was checked on schedule and remains open, clean, and mergeable with no comments, reviews, review comments, or requested changes, so no reminder was posted. Pull request 380 remains open and unstable; pull request 566 remains open and clean; pull request 384 remains open and unstable; pull request 67 remains open and conflicting; pull request 119 remains open and behind; issue 17 remains open without comments. SaaSHub remains live at https://www.saashub.com/html-docs with a primary followed homepage link. Skillboard remains an accepted pending submission without a canonical HTML Docs result, and the Awesome Claude Skills review page remains reachable without an acceptance or rejection. Current exact-domain, repository, and agent-skill searches found no new independent HTML Docs mention beyond known placements. OpenAgentSkill was qualified as a free moderated directory with no existing HTML Docs result, but its published validator returned VALIDATION_FAILED for the repository, nested directory, and exact SKILL.md URLs, so no submission was sent or gate bypass attempted. The connected Gmail surface could not be read because browser control timed out while the Mac remained locked, so no inbox approval or reply state was inferred. Newly live direct html-docs.com backlinks: none. Pending submissions include pull request 231, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, badge placement, CAPTCHA, account creation, claim flow, package release, social outreach, or new OAuth permission was used. The next best action is to check pull request 380 on 2026-10-12 and Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-13; check pull request 231 again on 2026-10-14 and retry OpenAgentSkill validation no earlier than 2026-10-17, responding sooner only if a maintainer or editor acts."
+    "at": "2026-10-11T03:33:35-07:00",
+    "summary": "Verified an already-live earned BotMarket profile as the highest-value non-duplicate action. The canonical profile at https://botmarket.bot/mcp/glama-raunaqbn-html-docs-skill identifies HTML Docs MCP Server and exposes public links to the canonical GitHub repository and its attributed Glama source; because it has no direct html-docs.com link, it is recorded as an ecosystem-discovery backlink rather than a direct domain backlink, and no duplicate submission was made. Agent-Tools was qualified as a relevant free moderated directory with no existing HTML Docs result, but its documented submission API requires a new submitter identity created through an email magic link plus a persistent API key, so it was recorded as blocked and no account, key, or submission was created. Pull request 231 remains open, clean, and mergeable with no comments, reviews, review comments, or requested changes. Pull request 380 remains open and unstable; pull request 566 remains open and clean; pull request 384 remains open and unstable; pull request 67 remains open and conflicting; pull request 119 remains open and behind; issue 17 remains open without comments. Skillboard remains an accepted pending submission without a canonical HTML Docs result, and the Awesome Claude Skills review page still has no public acceptance or rejection. Current exact-domain, repository, product-name, and agent-skill searches found the new BotMarket profile but no other independent direct-domain placement. The connected Gmail surface could not be read because browser control timed out while the Mac remained locked, so no inbox approval or reply state was inferred. Newly live links: BotMarket's earned profile linking the canonical GitHub repository and Glama source; newly live direct html-docs.com backlinks: none. Pending submissions include pull request 231, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, badge placement, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or new OAuth permission was used. The next best action is to check pull request 380 on 2026-10-12 and Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-13; check pull request 231 again on 2026-10-14 and retry OpenAgentSkill validation no earlier than 2026-10-17, responding sooner only if a maintainer or editor acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
