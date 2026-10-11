@@ -9,7 +9,7 @@ import manifest from '@/public/research/html-artifact-examples-pack-2026.json'
 
 const title = 'Open HTML Artifact Examples Pack 2026 | HTML Docs'
 const description =
-  'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and a machine-readable manifest.'
+  'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and one verifiable download bundle.'
 const path = '/guides/html-artifact-examples-pack'
 const { markdown: markdownCitation, html: htmlCitation } = manifest.citation
 
@@ -82,6 +82,11 @@ export default function HtmlArtifactExamplesPackPage() {
           distribution: [
             {
               '@type': 'DataDownload',
+              encodingFormat: 'application/zip',
+              contentUrl: manifest.bundle_url,
+            },
+            {
+              '@type': 'DataDownload',
               encodingFormat: 'application/json',
               contentUrl: manifest.json_url,
             },
@@ -116,7 +121,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By {manifest.author} · Published 30 Aug. 2026 · Updated 28 Sep. 2026 ·{' '}
+            By {manifest.author} · Published 30 Aug. 2026 · Updated 10 Oct. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
@@ -128,9 +133,17 @@ export default function HtmlArtifactExamplesPackPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a
-              href="/research/html-artifact-examples-pack-2026.json"
+              href="/research/html-artifact-examples-pack-2026.zip"
               download
               className="inline-flex items-center gap-2 rounded-lg bg-[#d8ff45] px-4 py-2.5 text-sm font-semibold text-[#11130f]"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download complete pack
+            </a>
+            <a
+              href="/research/html-artifact-examples-pack-2026.json"
+              download
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white"
             >
               <Download className="size-4" aria-hidden="true" />
               Download manifest
@@ -220,7 +233,7 @@ export default function HtmlArtifactExamplesPackPage() {
             <li className="rounded-xl border border-border bg-background p-4">A portable, dependency-free source HTML file.</li>
             <li className="rounded-xl border border-border bg-background p-4">A revised HTML result at a stable public URL.</li>
             <li className="rounded-xl border border-border bg-background p-4">A clearly labeled demonstration review prompt.</li>
-            <li className="rounded-xl border border-border bg-background p-4">A machine-readable manifest with SHA-256 checksums.</li>
+            <li className="rounded-xl border border-border bg-background p-4">One ZIP bundle plus a machine-readable manifest and SHA-256 checksums.</li>
           </ul>
         </div>
       </section>
@@ -234,14 +247,17 @@ export default function HtmlArtifactExamplesPackPage() {
               Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome.
             </p>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              The manifest and standard checksum file record a SHA-256 digest for every source and revised file, making it possible to confirm that downloaded artifacts match this published version.
+              The complete ZIP keeps the ten examples, a plain-language README, and an internal checksum manifest together. The public manifest also records the bundle digest, so readers can verify the archive before extracting it.
             </p>
             <div className="mt-5 rounded-xl border border-border bg-card p-5">
-              <p className="text-xs font-bold uppercase tracking-[.12em] text-foreground">Verify all ten files</p>
+              <p className="text-xs font-bold uppercase tracking-[.12em] text-foreground">Verify the complete pack</p>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                From the folder containing the downloaded <code>html-artifact-examples</code> directory, run:
+                Verify the downloaded archive, extract it, then verify every included source, revision, and README:
               </p>
-              <pre className="mt-3 overflow-x-auto rounded-lg bg-muted/50 p-4 text-xs leading-5 text-muted-foreground"><code>shasum -a 256 -c html-artifact-examples-pack-2026.sha256</code></pre>
+              <pre className="mt-3 overflow-x-auto rounded-lg bg-muted/50 p-4 text-xs leading-5 text-muted-foreground"><code>{`shasum -a 256 html-artifact-examples-pack-2026.zip
+unzip html-artifact-examples-pack-2026.zip
+cd html-artifact-examples-pack-2026
+shasum -a 256 -c CHECKSUMS.sha256`}</code></pre>
             </div>
           </div>
           <div className="space-y-4">
