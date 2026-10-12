@@ -558,6 +558,22 @@
       "blocker": "The public profile links the canonical GitHub repository and its attributed Glama source, but it does not expose a direct html-docs.com hyperlink. Treat it as an ecosystem-discovery backlink rather than a direct domain backlink.",
       "next_action": "Monitor the canonical profile and referral traffic; do not submit a duplicate while the live active record exists.",
       "notes": "Discovered during the 2026-10-11 duplicate and current-brand-mention audit. BotMarket's public MCP search API returned one active record for HTML Docs MCP Server with slug glama-raunaqbn-html-docs-skill, author raunaqbn, canonical repository https://github.com/raunaqbn/html-docs-skill, and attributed Glama source https://glama.ai/mcp/servers/oe77izryoe. The indexable profile returned the exact product name and description and exposed public Website and GitHub links to those canonical sources. BotMarket is a free non-profit directory and states that it gathers records from public catalogs. No submission, email, account, login, password, OTP, API key, CAPTCHA, payment, reciprocal link, claim flow, or OAuth permission produced this earned listing."
+    },
+    {
+      "destination": "ProMCP",
+      "url": "https://www.promcpservers.com/submit",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "submitted",
+      "type": "moderated-mcp-directory-submission",
+      "submitted_at": "2026-10-11T19:24:38-07:00",
+      "checked_at": "2026-10-11",
+      "follow_up_on": "2026-10-15",
+      "contact_name": "Raunaq Naidu",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "submission_response": "HTTP 201 {\"ok\":true}",
+      "blocker": "The free submission was accepted for human installation and accuracy review, but no public HTML Docs profile exists yet, so this is not counted as a live backlink.",
+      "next_action": "Check the ProMCP directory and authorized contact inbox on 2026-10-15. If a canonical profile appears, replace the submission URL with that profile and verify its repository and any direct html-docs.com links; do not resubmit while review is pending.",
+      "notes": "Submitted once through ProMCP's published free, human-reviewed MCP listing workflow after campaign-ledger, live-directory API, exact-name, repository, domain, and indexed-site searches found no existing HTML Docs entry or prior submission. The submission used the public repository, Productivity category, the exact install commands npx @html-docs/cli install and npx -y @html-docs/cli --mcp, and accurately disclosed that authenticated account operations use HTMLDOCS_API_KEY or the CLI credential store. ProMCP states that reviewers install each submitted server in at least one client and publish only after the command works; submissions are emailed to the reviewer rather than stored in the directory database. The API returned HTTP 201 with {\"ok\":true}. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, archive upload, claim flow, package release, or OAuth permission was used."
     }
   ],
   "prospects": [
@@ -1490,6 +1506,23 @@
       "blocker": "Agent-Tools' documented free moderated submission API requires registering a submitter identity through an emailed magic link and then creating and retaining a persistent API key. This campaign does not create new accounts, keys, or login credentials.",
       "next_action": "Reopen only if Agent-Tools adds an anonymous or indexer-driven submission path, or if the user separately authorizes creation and secure storage of a persistent submitter account and API key.",
       "notes": "Qualified as a relevant agent-native tools directory with AFS-1 moderation, a JSON submission API, no CAPTCHA, and no existing HTML Docs result in exact indexed searches. No registration, magic-link request, API-key creation, submission, payment, reciprocal link, or new permission was attempted because the published workflow requires a new persistent identity and credential."
+    },
+    {
+      "name": "ProMCP",
+      "url": "https://www.promcpservers.com/submit",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "submitted_at": "2026-10-11T19:24:38-07:00",
+      "checked_at": "2026-10-11",
+      "follow_up_on": "2026-10-15",
+      "contact_name": "Raunaq Naidu",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "submission_response": "HTTP 201 {\"ok\":true}",
+      "blocker": "none",
+      "next_action": "Check for a reviewed public profile or reviewer question on 2026-10-15; do not submit a duplicate while review is pending.",
+      "notes": "Qualified as a relevant free directory with a published human installation review, public source and reproducible-install requirements, no sponsored placements, and no existing HTML Docs result in its live server API or indexed exact-name, repository, and domain searches. One factual submission was accepted with HTTP 201."
     }
   ],
   "outreach": [
@@ -1829,8 +1862,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-11T16:03:04-07:00",
-    "summary": "Verified an already-live earned BotMarket profile as the highest-value non-duplicate action. The canonical profile at https://botmarket.bot/mcp/glama-raunaqbn-html-docs-skill identifies HTML Docs MCP Server and exposes public links to the canonical GitHub repository and its attributed Glama source; because it has no direct html-docs.com link, it is recorded as an ecosystem-discovery backlink rather than a direct domain backlink, and no duplicate submission was made. Agent-Tools was qualified as a relevant free moderated directory with no existing HTML Docs result, but its documented submission API requires a new submitter identity created through an email magic link plus a persistent API key, so it was recorded as blocked and no account, key, or submission was created. Pull request 231 remains open, clean, and mergeable with no comments, reviews, review comments, or requested changes. Pull request 380 remains open and unstable; pull request 566 remains open and clean; pull request 384 remains open and unstable; pull request 67 remains open and conflicting; pull request 119 remains open and behind; issue 17 remains open without comments. Skillboard remains an accepted pending submission without a canonical HTML Docs result, and the Awesome Claude Skills review page still has no public acceptance or rejection. Current exact-domain, repository, product-name, and agent-skill searches found the new BotMarket profile but no other independent direct-domain placement. The connected Gmail surface could not be read because browser control timed out while the Mac remained locked, so no inbox approval or reply state was inferred. Newly live links: BotMarket's earned profile linking the canonical GitHub repository and Glama source; newly live direct html-docs.com backlinks: none. Pending submissions include pull request 231, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, badge placement, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or new OAuth permission was used. The next best action is to check pull request 380 on 2026-10-12 and Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-13; check pull request 231 again on 2026-10-14 and retry OpenAgentSkill validation no earlier than 2026-10-17, responding sooner only if a maintainer or editor acts."
+    "at": "2026-10-11T19:24:38-07:00",
+    "summary": "Completed one free moderated ProMCP submission as the highest-value non-duplicate action. ProMCP's live server API plus campaign-ledger, exact-name, repository, domain, and indexed-site searches found no existing HTML Docs entry. The factual submission used https://github.com/raunaqbn/html-docs-skill, the Productivity category, Raunaq Naidu and raunaq.naidu@gmail.com, the exact install commands npx @html-docs/cli install and npx -y @html-docs/cli --mcp, and the documented HTMLDOCS_API_KEY or CLI credential-store boundary. The endpoint returned HTTP 201 with {\"ok\":true}; the submission remains pending human installation and accuracy review at https://www.promcpservers.com/submit and is not counted as live. Pull request 231 remains open, clean, and mergeable without feedback; pull request 380 remains open and unstable; pull request 566 remains open and clean; pull request 384 remains open and unstable; pull request 67 remains open and conflicting; pull request 119 remains open with no actionable feedback; issue 17 remains open without comments. Skillboard remains an accepted pending submission without a canonical profile, and Awesome Claude Skills has no public acceptance or rejection. Current exact-domain, product-name, repository, and agent-skill searches found no new independent direct-domain placement. The connected Gmail surface could not be read because browser control timed out while the Mac remained locked, so no inbox approval or reply state was inferred. Newly live links: none. Pending submissions now include ProMCP, pull request 231, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, archive upload, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check pull request 380 on 2026-10-12 and Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-13; check pull request 231 on 2026-10-14, ProMCP on 2026-10-15, and retry OpenAgentSkill validation no earlier than 2026-10-17, responding sooner only if a maintainer or editor acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
