@@ -541,17 +541,22 @@
     },
     {
       "destination": "Anil-matcha/awesome-muse-connectors",
-      "url": "https://github.com/Anil-matcha/awesome-muse-connectors/pull/231",
+      "url": "https://github.com/Anil-matcha/awesome-muse-connectors/tree/main/connectors/html-docs",
+      "catalog_url": "https://github.com/Anil-matcha/awesome-muse-connectors/blob/main/connectors/README.md#community-connector-skills",
+      "source_pr_url": "https://github.com/Anil-matcha/awesome-muse-connectors/pull/231",
       "target": "https://www.html-docs.com/api/v1/help",
-      "status": "open",
-      "type": "muse-connector-curated-list-pull-request",
+      "status": "live",
+      "type": "muse-connector-curated-list-placement",
       "submitted_at": "2026-10-08T19:06:18-07:00",
-      "checked_at": "2026-10-10",
-      "follow_up_on": "2026-10-14",
+      "merged_at": "2026-10-13T11:20:28-07:00",
+      "verified_at": "2026-10-14",
+      "checked_at": "2026-10-14",
+      "follow_up_on": null,
       "submission_commit_url": "https://github.com/raunaqbn/awesome-muse-connectors/commit/321c2d75a56e0a9caa7e51e2382eea09891523fb",
+      "merge_commit_url": "https://github.com/Anil-matcha/awesome-muse-connectors/commit/cf5a2b126cfb541b89bad90f2727d3d184778543",
       "blocker": "none",
-      "next_action": "Monitor pull request 231 for maintainer review and answer factual or security questions. If merged, verify the catalog row and canonical connector files, then replace this pull request URL with the exact public catalog or connector anchor.",
-      "notes": "Submitted one policy-compliant connector contribution to the active 1,345-star Muse connector catalog after campaign-ledger, catalog, repository-code, pull-request, and issue checks found no existing HTML Docs entry or duplicate submission. The repository's published contribution policy requires a source-backed capability description, secure credential boundary, exact commands, explicit write approvals, an exact file manifest, and an honest maturity label. The contribution adds an alphabetized catalog row plus a self-contained SKILL.md and dependency-free Python CLI for account authentication, document listing, search, reading, block inspection, private HTML or Markdown creation, block updates, and comments. It restricts credential egress to www.html-docs.com, uses Muse's credential surrogate, requires --confirm for every write, refuses redirects and anonymous creation, validates identifiers and payload size, redacts share tokens and credential-bearing edit URLs, and avoids ambiguous write retries. The public API reference and invalid-credential rejection were checked on 2026-10-08; Python compilation, git diff, manifest, catalog-order, host, credential-name, and basic secret-pattern validations passed. The contribution remains Draft because the Muse credential flow has not been live-tested end to end. The pull request discloses that Raunaq maintains HTML Docs and that Codex assisted. On 2026-10-10 pull request 231 remained open, clean, and mergeable with no comments, reviews, review comments, or requested changes, so no reminder or duplicate comment was posted. No email, account creation, CAPTCHA, payment, reciprocal link, mass outreach, package release, or new OAuth permission was used."
+      "next_action": "Monitor the canonical connector folder, catalog row, direct HTML Docs documentation link, and referral traffic; do not submit a duplicate while the live placement remains available.",
+      "notes": "Submitted one policy-compliant connector contribution to the active Muse connector catalog after campaign-ledger, catalog, repository-code, pull-request, and issue checks found no existing HTML Docs entry or duplicate submission. The contribution adds an alphabetized catalog row plus a self-contained SKILL.md and dependency-free Python CLI for account authentication, document listing, search, reading, block inspection, private HTML or Markdown creation, block updates, and comments. It restricts credential egress to www.html-docs.com, uses Muse's credential surrogate, confirmation-gates writes, refuses redirects and anonymous creation, validates identifiers and payload size, redacts share tokens and credential-bearing edit URLs, and avoids ambiguous write retries. Pull request 231 merged as cf5a2b126cfb541b89bad90f2727d3d184778543 on 2026-10-13. On 2026-10-14 the canonical connector folder and catalog row both returned HTTP 200; the catalog names html-docs and describes collaborative document search, reading, creation, editing, and review, while the rendered SKILL.md exposes a direct https://www.html-docs.com/api/v1/help backlink plus the API-key settings URL. The repository had 1,359 stars and 310 forks at verification. No email, account creation, CAPTCHA, payment, reciprocal link, mass outreach, package release, or new OAuth permission was used."
     },
     {
       "destination": "BotMarket",
@@ -1489,18 +1494,23 @@
     },
     {
       "name": "Anil-matcha/awesome-muse-connectors",
-      "url": "https://github.com/Anil-matcha/awesome-muse-connectors/pull/231",
+      "url": "https://github.com/Anil-matcha/awesome-muse-connectors/tree/main/connectors/html-docs",
+      "catalog_url": "https://github.com/Anil-matcha/awesome-muse-connectors/blob/main/connectors/README.md#community-connector-skills",
+      "source_pr_url": "https://github.com/Anil-matcha/awesome-muse-connectors/pull/231",
       "channel": "muse-connector-curated-list",
       "priority": 1,
-      "status": "open",
+      "status": "live",
       "target": "https://www.html-docs.com/api/v1/help",
       "submitted_at": "2026-10-08T19:06:18-07:00",
-      "checked_at": "2026-10-10",
-      "follow_up_on": "2026-10-14",
+      "merged_at": "2026-10-13T11:20:28-07:00",
+      "verified_at": "2026-10-14",
+      "checked_at": "2026-10-14",
+      "follow_up_on": null,
       "submission_commit_url": "https://github.com/raunaqbn/awesome-muse-connectors/commit/321c2d75a56e0a9caa7e51e2382eea09891523fb",
+      "merge_commit_url": "https://github.com/Anil-matcha/awesome-muse-connectors/commit/cf5a2b126cfb541b89bad90f2727d3d184778543",
       "blocker": "none",
-      "next_action": "Monitor pull request 231 for maintainer review and answer factual or security questions. If merged, verify the catalog row and canonical connector files, then replace this pull request URL with the exact public catalog or connector anchor.",
-      "notes": "Qualified as an active, MIT-licensed, 1,345-star community Muse connector catalog with 308 forks, current October 2026 merges, a published connector template, and explicit source, authentication, host, write-approval, manifest, and maturity requirements. Exact campaign-ledger, catalog, repository-code, open and closed pull-request, and issue checks found no HTML Docs entry or submission. One self-contained connector and alphabetized catalog row were submitted through the documented fork-and-pull-request workflow. The contribution contains only SKILL.md and a standard-library Python CLI, follows Muse's dynamic-credential helper pattern, links the public HTML Docs API reference and API-key settings page, confirmation-gates writes, and is labeled Draft pending end-to-end Muse credential testing. Validation passed and product ownership plus Codex assistance were disclosed. The 2026-10-10 due check found the pull request still open, clean, and mergeable with no maintainer feedback or requested changes; no reminder was posted."
+      "next_action": "Monitor the live connector folder, catalog row, direct HTML Docs links, and referral traffic; do not submit a duplicate.",
+      "notes": "Qualified as an active, MIT-licensed community Muse connector catalog with current October 2026 merges, a published connector template, and explicit source, authentication, host, write-approval, manifest, and maturity requirements. Exact campaign-ledger, catalog, repository-code, pull-request, and issue checks found no HTML Docs entry or submission before one self-contained connector and alphabetized catalog row were submitted. Pull request 231 merged on 2026-10-13. The 2026-10-14 verification found the canonical connector folder and catalog row live, the direct HTML Docs API reference and settings links present, and the upstream repository at 1,359 stars and 310 forks."
     },
     {
       "name": "OpenAgentSkill",
@@ -1912,8 +1922,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-13T20:30:55-07:00",
-    "summary": "Opened pull request 2216 to ComposioHQ/awesome-claude-skills as the highest-value non-duplicate action. The active curated list had 77,012 stars and a directly relevant Document Processing category; repository code, issue, pull-request, campaign-ledger, and current brand-mention searches found no existing HTML Docs entry. The final contribution changes only README.md, links the canonical public HTML Docs skill directory, uses a factual source-to-document/video/course and collaborative-review description, and discloses Codex assistance. After the repository validator revealed its current README-only external-link rule, the branch was corrected immediately; all repository and Socket security checks now pass, the pull request is open and mergeable, and it has the ready-to-merge label with no comments or reviews. Scheduled checks found pull request 566 still open, clean, and mergeable without feedback; the Awesome Claude Skills review page still available with zero votes and no acceptance or rejection; and Skillboard still returning zero html-docs results without a canonical profile. No reminder, duplicate, or vote solicitation was posted. Current exact-domain and product-name searches found no new independent referring-domain placement. The connected Gmail surface could not be read because the Mac remained locked and browser control timed out, so no inbox approval or reply state was inferred. Newly live links: none. New pending submission: ComposioHQ pull request 2216. Other pending submissions remain ProMCP, pull request 231, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check pull request 231 on 2026-10-14, ProMCP on 2026-10-15, pull request 380 on 2026-10-16, and the newly ready-to-merge pull request 2216 plus Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-20, responding sooner if a maintainer or editor acts."
+    "at": "2026-10-14T06:14:19-07:00",
+    "summary": "Verified the merged Anil-matcha/awesome-muse-connectors contribution as the highest-value non-duplicate action and replaced pull request 231 with the canonical live connector URL. Pull request 231 merged on 2026-10-13 as commit cf5a2b126cfb541b89bad90f2727d3d184778543. On 2026-10-14 the canonical connector folder and community catalog row both returned HTTP 200; the catalog names html-docs and describes collaborative document search, reading, creation, editing, and review, while the rendered SKILL.md exposes a direct https://www.html-docs.com/api/v1/help backlink plus the API-key settings URL. The upstream repository had 1,359 stars and 310 forks at verification. ComposioHQ pull request 2216 remains open, mergeable, fully passing, and labeled ready-to-merge without comments or reviews. Current duplicate and brand-mention checks found no conflicting HTML Docs entry. The connected Gmail surface could not be read because the Mac remained locked, so no inbox approval or reply state was inferred. Newly live links: the HTML Docs connector and catalog entry in Anil-matcha/awesome-muse-connectors; newly live referring domains: none because GitHub was already represented, but this is a new contextual curated-list placement. Pending submissions remain ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check ProMCP on 2026-10-15, pull request 380 on 2026-10-16, and ComposioHQ pull request 2216 plus Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-20, responding sooner if a maintainer or editor acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
