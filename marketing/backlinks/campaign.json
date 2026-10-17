@@ -315,8 +315,8 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-10-05T09:13:12-07:00",
-      "checked_at": "2026-10-15",
-      "follow_up_on": "2026-10-16",
+      "checked_at": "2026-10-16",
+      "follow_up_on": "2026-10-23",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual or safety questions. After merge, replace this pull request URL with the exact public README anchor for html-docs; do not post a reminder unless the maintainer requests information.",
@@ -1285,7 +1285,7 @@
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "none",
       "next_action": "Monitor pull request 380 for maintainer review. If merged, verify the exact html-docs README anchor and replace the pull request URL; do not post a duplicate submission or unsolicited reminder.",
-      "notes": "Qualified as an active 534-star Claude-skill directory with multiple recent October 2026 merges, an explicit Documentation & Automation category, and published quality and submission rules. Exact checks across the campaign ledger, README, repository code, open and closed pull requests, issues, and current brand searches found no HTML Docs entry or submission. One alphabetized 111-character row was submitted through the documented fork-and-pull-request workflow, linking the canonical MIT-licensed skill folder. The source returned HTTP 200, git diff validation passed, and agent assistance was disclosed. On the scheduled 2026-10-12 check, pull request 380 remained open and mergeable but unstable, with no maintainer comments, reviews, or status checks; no reminder was posted because no editor requested information."
+      "notes": "Qualified as an active 534-star Claude-skill directory with multiple recent October 2026 merges, an explicit Documentation & Automation category, and published quality and submission rules. Exact checks across the campaign ledger, README, repository code, open and closed pull requests, issues, and current brand searches found no HTML Docs entry or submission. One alphabetized 111-character row was submitted through the documented fork-and-pull-request workflow, linking the canonical MIT-licensed skill folder. The source returned HTTP 200, git diff validation passed, and agent assistance was disclosed. On the scheduled 2026-10-16 check, pull request 380 remained open and mergeable with no maintainer comments, reviews, labels, or status checks. No reminder or duplicate submission was posted because no editor requested information."
     },
     {
       "name": "MCP.Directory",
@@ -1675,6 +1675,50 @@
       "notes": "Qualified as a relevant, active bilingual Agent Skills list with a Writing category and no HTML Docs duplicate, but excluded under its objective published quality threshold. No fork, branch, issue, pull request, comment, or other submission was created."
     },
     {
+      "name": "junminhong/awesome-agent-skills",
+      "url": "https://github.com/junminhong/awesome-agent-skills/pull/80",
+      "channel": "agent-skill-curated-list",
+      "priority": 1,
+      "status": "open",
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "submitted_at": "2026-10-16T17:28:27-07:00",
+      "checked_at": "2026-10-16",
+      "follow_up_on": "2026-10-23",
+      "submission_title": "docs: add HTML Docs",
+      "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-junminhong/commit/86c2aaca38206aae779bdd1db2694ae42a11b822",
+      "blocker": "none",
+      "next_action": "Monitor pull request 80 for maintainer feedback; after merge, verify the exact English and Traditional Chinese README anchors and retain only the live canonical placement URL.",
+      "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. Pull request 80 is open and mergeable without comments, reviews, or checks and discloses ownership plus Codex assistance."
+    },
+    {
+      "name": "ngm9/utkrusht-task HTML Docs share mention",
+      "url": "https://github.com/ngm9/utkrusht-task/blob/main/.claude/skills/task-readme-rewrite/SKILL.md#L52-L53",
+      "channel": "brand-mention",
+      "priority": 3,
+      "status": "unlinked-mention",
+      "target": "https://www.html-docs.com/s/57add549ec",
+      "discovered_at": "2026-10-16",
+      "checked_at": "2026-10-16",
+      "follow_up_on": null,
+      "blocker": "The public skill names html-docs and exposes a working HTML Docs share URL inside inline code, so GitHub does not render it as a clickable backlink. The repository has no license, stars, forks, or published contribution request that would justify unsolicited repair outreach.",
+      "next_action": "Monitor only; do not contact the maintainer or request a link unless they publish a relevant correction or contribution channel.",
+      "notes": "Discovered during the current GitHub brand-mention audit. The skill uses HTML Docs as the known review destination for two benchmark task documents and documents the exact update command and document identifier. The public share URL returned HTTP 200, but its inline-code formatting means this is not counted as a live backlink. No issue, pull request, comment, or email was created."
+    },
+    {
+      "name": "rohansx/confer comparison mention",
+      "url": "https://github.com/rohansx/confer/blob/main/docs/README.md#the-one-mental-model-that-matters",
+      "channel": "brand-mention",
+      "priority": 3,
+      "status": "unlinked-mention",
+      "target": "https://www.html-docs.com/",
+      "discovered_at": "2026-10-16",
+      "checked_at": "2026-10-16",
+      "follow_up_on": null,
+      "blocker": "The public pre-build documentation compares Confer with html-docs.com but uses bold plain text rather than a clickable link. The two-star repository exposes no request for corrections or external product submissions that would justify unsolicited outreach.",
+      "next_action": "Monitor only; reopen if the maintainer requests factual corrections or publishes a relevant contribution path.",
+      "notes": "Discovered during the current GitHub brand-mention audit. The README calls HTML Docs a shared canvas for agents with live editing and presence, and the overview separately compares the products' workflow scope. Neither occurrence is a direct backlink, so the mention is not counted as live. No issue, pull request, comment, or email was created."
+    },
+    {
       "name": "forcewake/forge broken HTML Docs citation",
       "url": "https://github.com/forcewake/forge/blob/main/docs/research/2026-09-23-e2e-qualification/04-design-partner-pilot-methodology.md#L46",
       "channel": "earned-research-citation",
@@ -2025,8 +2069,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-15T14:11:07-07:00",
-    "summary": "Opened libukai/awesome-agent-skills pull request 196 as the highest-value non-duplicate action. The high-visibility Agent Skills guide had 5,171 stars and 459 forks, advertises issue and pull-request contributions, maintains Chinese, English, and Japanese editions, and has an exact Content Creation category. Repository content, issues, all 123 open pull requests, campaign-ledger records, and current brand-mention searches found no HTML Docs duplicate. The contribution adds one concise localized entry to each language edition, links the canonical public skill directory, and accurately describes cited HTML documents, narrated videos, and collaborative courses. The exact skill URL returned HTTP 200 and git diff --check passed. Pull request 196 is open and mergeable without checks, comments, reviews, or labels, and discloses Raunaq ownership and Codex assistance. JackyST0/awesome-agent-skills was qualified but marked blocked-quality-bar because its published policy requires at least 64 repository stars and the canonical HTML Docs skill repository currently has 3; no submission was made. The due ProMCP check found no HTML Docs entry across all 25 published API records, exact-name, repository, domain, indexed-site, or likely-profile checks; review remains pending and no duplicate was submitted. Public thread checks found pull requests 1206, 2216, 380, 566, 384, and 119 open and mergeable, pull request 67 open but conflicting, and issue 17 open without comments; pull request 2216 still has all three checks passing and its ready-to-merge label. Current brand-mention checks also found a forcewake/forge research citation whose non-www HTML Docs deep link redirects to the canonical host and then returns HTTP 404; it was recorded as a broken mention and not counted as live because no exact source-equivalent replacement was verified. A RuleSkill search result exposed the canonical repository but the live profile returned HTTP 500 during verification and contains no direct html-docs.com target, so it was not recorded as a live placement. The connected Gmail surface timed out and became unavailable, so no inbox approval or reply state was inferred. Newly live links: none. Pending submissions now include libukai pull request 196, VoltAgent pull request 1206, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check pull request 380 on 2026-10-16, ProMCP plus ComposioHQ pull request 2216, Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-20, VoltAgent pull request 1206 on 2026-10-21, and libukai pull request 196 on 2026-10-22, responding sooner if a maintainer or editor acts."
+    "at": "2026-10-16T17:28:57-07:00",
+    "summary": "Opened junminhong/awesome-agent-skills pull request 80 as the highest-value non-duplicate action. The active bilingual directory has 18 stars and 73 forks, recent October 2026 merges, a directly relevant Communication & Writing category, a published two-README workflow, no minimum star requirement, and explicit rules for disclosed self-nominations. Campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. The contribution adds one concise factual entry to the English and Traditional Chinese editions, links the canonical public skill folder, and limits platform claims to documented Codex and Claude Code support. Both public URLs returned HTTP 200, the bilingual metadata matches exactly, git diff --check passed, and the single GitHub-created commit is verified. Pull request 80 is open and mergeable without comments, reviews, or checks and discloses Raunaq ownership plus Codex assistance. The due check on karanb192 pull request 380 found it still open and mergeable without comments, reviews, labels, or checks, so its next quiet check moved to 2026-10-23 and no reminder was posted. Public thread checks found pull requests 196, 1206, 2216, 380, 566, 384, and 119 open and mergeable, pull request 67 open but conflicting, and issue 17 open without comments; pull request 2216 retains three successful checks and its ready-to-merge label. The current brand-mention audit found two new non-link mentions: ngm9/utkrusht-task exposes a working HTML Docs share URL inside inline code, and rohansx/confer compares its workflow with html-docs.com in bold plain text. Both were recorded as unlinked mentions and are not counted as backlinks. Existing HTML Capsule and TensorBlock direct placements remain live; no new direct backlink was verified. The connected Gmail surface timed out because the Mac remained locked, so no inbox approval or reply state was inferred. Newly live links: none. Pending submissions now include junminhong pull request 80, libukai pull request 196, VoltAgent pull request 1206, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none observed on public threads; inbox state was unavailable. No email outreach, duplicate submission, reminder, payment, reciprocal link, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check ProMCP, ComposioHQ pull request 2216, Skillboard, Awesome Claude Skills, and pull request 566 on 2026-10-20, VoltAgent pull request 1206 on 2026-10-21, libukai pull request 196 on 2026-10-22, and pull requests 80 and 380 on 2026-10-23, responding sooner if a maintainer or editor acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
