@@ -75,6 +75,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             isAccessibleForFree: true,
             distribution: [
               { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: protocol.json_url },
+              { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: protocol.markdown_url },
               { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: protocol.scorecard_url },
               { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: protocol.fixture_url },
               { '@type': 'DataDownload', encodingFormat: 'application/schema+json', contentUrl: protocol.result_schema_url },
@@ -105,7 +106,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
             <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-white/55">
               <span>By {protocol.author}</span><span aria-hidden="true">·</span>
               <time dateTime={protocol.published_at}>August 31, 2026</time><span aria-hidden="true">·</span>
-              <span>Updated September 28, 2026</span><span aria-hidden="true">·</span>
+              <span>Updated October 19, 2026</span><span aria-hidden="true">·</span>
               <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="underline underline-offset-4">CC0 1.0</a>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -114,6 +115,9 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               </a>
               <a href="/research/html-artifact-sharing-benchmark-2026.json" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
                 <Download className="size-4" aria-hidden="true" /> Download protocol JSON
+              </a>
+              <a href="/research/html-artifact-sharing-benchmark-2026.md" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
+                <Download className="size-4" aria-hidden="true" /> Download protocol Markdown
               </a>
               <a href="/research/html-artifact-sharing-benchmark-fixture-2026.html" download className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold">
                 <Download className="size-4" aria-hidden="true" /> Download frozen fixture

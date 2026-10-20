@@ -1,6 +1,6 @@
 # HTML Artifact Sharing Benchmark — Run Worksheet
 
-Protocol version: 1.3
+Protocol version: 1.4
 
 Protocol: https://www.html-docs.com/guides/html-artifact-sharing-benchmark
 
