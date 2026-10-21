@@ -197,11 +197,11 @@ const sourceLinks = [
 ] as const
 
 const citation =
-  'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, version 1.8, updated 26 Sep. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
+  'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, version 1.9, updated 20 Oct. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
 const markdownCitation =
-  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026.'
+  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026.'
 const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026.'
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026.'
 
 export default function HtmlArtifactCollaborationChecklistPage() {
   return (
@@ -217,7 +217,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-09-26',
+            dateModified: '2026-10-20',
             inLanguage: 'en-US',
             citation,
           },
@@ -244,8 +244,13 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-09-26',
+            dateModified: '2026-10-20',
             distribution: [
+              {
+                '@type': 'DataDownload',
+                encodingFormat: 'text/markdown',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-checklist-2026.md`,
+              },
               {
                 '@type': 'DataDownload',
                 encodingFormat: 'text/csv',
@@ -310,13 +315,20 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.8 · updated September 26</span>
+              <span>Version 1.9 · updated October 20</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
-                href="/research/html-artifact-collaboration-checklist-2026.csv"
+                href="/research/html-artifact-collaboration-checklist-2026.md"
                 download
                 className="inline-flex items-center gap-2 rounded-lg bg-[#d8ff45] px-5 py-3 text-sm font-bold text-[#11130f] hover:bg-[#e5ff7c]"
+              >
+                <Download className="size-4" aria-hidden="true" /> Download Markdown
+              </a>
+              <a
+                href="/research/html-artifact-collaboration-checklist-2026.csv"
+                download
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold hover:bg-white/10"
               >
                 <Download className="size-4" aria-hidden="true" /> Download the CSV
               </a>

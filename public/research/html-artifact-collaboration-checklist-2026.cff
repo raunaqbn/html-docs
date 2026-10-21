@@ -5,8 +5,8 @@ type: dataset
 authors:
   - family-names: Naidu
     given-names: Raunaq
-version: "1.8"
-date-released: "2026-09-26"
+version: "1.9"
+date-released: "2026-10-20"
 url: https://www.html-docs.com/guides/html-artifact-collaboration-checklist
 abstract: A reproducible 15-point checklist, scoring guide, audit worksheet, and validation schema for evaluating the access, review, agent continuity, provenance, discovery, accessibility, and security of shared HTML artifacts.
 keywords:

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
   "title": "HTML Artifact Collaboration Audit",
-  "description": "A machine-validatable result record for version 1.8 of the HTML Artifact Collaboration Checklist 2026.",
+  "description": "A machine-validatable result record for version 1.9 of the HTML Artifact Collaboration Checklist 2026.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,7 @@
   ],
   "properties": {
     "checklist_version": {
-      "const": "1.8"
+      "const": "1.9"
     },
     "canonical_checklist_url": {
       "const": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist"

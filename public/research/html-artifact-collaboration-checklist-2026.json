@@ -1,16 +1,17 @@
 {
   "name": "HTML Artifact Collaboration Checklist 2026",
-  "version": "1.8",
+  "version": "1.9",
   "canonical_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-04",
-  "date_modified": "2026-09-26",
+  "date_modified": "2026-10-20",
+  "markdown_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.md",
   "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
   "citation_file_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.cff",
   "citation": {
-    "markdown": "[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026.",
-    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-collaboration-checklist\">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.8, updated 26 Sep. 2026."
+    "markdown": "[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026.",
+    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-collaboration-checklist\">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026."
   },
   "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
   "audit_schema_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
