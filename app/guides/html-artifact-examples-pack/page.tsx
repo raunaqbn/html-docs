@@ -92,6 +92,11 @@ export default function HtmlArtifactExamplesPackPage() {
             },
             {
               '@type': 'DataDownload',
+              encodingFormat: 'text/markdown',
+              contentUrl: manifest.markdown_url,
+            },
+            {
+              '@type': 'DataDownload',
               encodingFormat: 'application/x-bibtex',
               contentUrl: manifest.bibtex_url,
             },
@@ -121,7 +126,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By {manifest.author} · Published 30 Aug. 2026 · Updated 10 Oct. 2026 ·{' '}
+            By {manifest.author} · Published 30 Aug. 2026 · Updated 21 Oct. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
@@ -147,6 +152,14 @@ export default function HtmlArtifactExamplesPackPage() {
             >
               <Download className="size-4" aria-hidden="true" />
               Download manifest
+            </a>
+            <a
+              href="/research/html-artifact-examples-pack-2026.md"
+              download
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download Markdown
             </a>
             <a
               href="/research/html-artifact-examples-pack-2026.bib"
