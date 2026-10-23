@@ -315,12 +315,12 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-10-05T09:13:12-07:00",
-      "checked_at": "2026-10-16",
-      "follow_up_on": "2026-10-23",
+      "checked_at": "2026-10-23",
+      "follow_up_on": "2026-10-30",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "none",
       "next_action": "Monitor maintainer review and answer factual or safety questions. After merge, replace this pull request URL with the exact public README anchor for html-docs; do not post a reminder unless the maintainer requests information.",
-      "notes": "Submitted one policy-compliant row to the active Documentation & Automation table after the campaign ledger, upstream README and code, open and closed pull requests, issues, and exact current brand searches showed no existing HTML Docs entry or duplicate submission. The 534-star directory has current October 2026 merges and publishes a fork-and-pull-request workflow requiring a working SKILL.md, clear documentation, active maintenance, open source, Claude relevance, and a concise task-focused description under 150 characters. The contribution links the canonical MIT-licensed skill folder and describes the source-to-cited-document, narrated-explainer, course, publishing, and review workflow in 111 characters. The source URL returned HTTP 200, git diff validation passed, and the pull request disclosed Codex assistance. On the scheduled 2026-10-12 check, pull request 380 remained open and mergeable but unstable, with no maintainer comments, reviews, or status checks; no reminder was posted because no editor requested information. No account creation, CAPTCHA, payment, paid placement, reciprocal link, mass outreach, or new OAuth permission was used."
+      "notes": "Submitted one policy-compliant row to the active Documentation & Automation table after the campaign ledger, upstream README and code, open and closed pull requests, issues, and exact current brand searches showed no existing HTML Docs entry or duplicate submission. The 534-star directory has current October 2026 merges and publishes a fork-and-pull-request workflow requiring a working SKILL.md, clear documentation, active maintenance, open source, Claude relevance, and a concise task-focused description under 150 characters. The contribution links the canonical MIT-licensed skill folder and describes the source-to-cited-document, narrated-explainer, course, publishing, and review workflow in 111 characters. The source URL returned HTTP 200, git diff validation passed, and the pull request disclosed Codex assistance. On the scheduled 2026-10-12 check, pull request 380 remained open and mergeable but unstable, with no maintainer comments, reviews, or status checks; no reminder was posted because no editor requested information. On 2026-10-23 it remained open and mergeable at the same head commit with no comments, reviews, labels, or checks; no reminder was posted because no editor requested information. No account creation, CAPTCHA, payment, paid placement, reciprocal link, mass outreach, or new OAuth permission was used."
     },
     {
       "destination": "MCP.Directory",
@@ -609,17 +609,18 @@
       "destination": "VoltAgent/awesome-agent-skills",
       "url": "https://github.com/VoltAgent/awesome-agent-skills/pull/1206",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
-      "status": "open",
+      "status": "closed",
       "type": "agent-skill-curated-list-pull-request",
       "submitted_at": "2026-10-14T14:10:58-07:00",
-      "checked_at": "2026-10-22",
-      "follow_up_on": "2026-10-29",
+      "checked_at": "2026-10-23",
+      "closed_at": "2026-10-23",
+      "follow_up_on": null,
       "submission_title": "Add skill: raunaqbn/html-docs",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-voltagent/commit/4de7ee0eae751ba2ce9d2af99b21d249ca476e59",
       "submitted_by": "raunaqbn",
-      "blocker": "Awaiting maintainer review; the rebase conflict is resolved, but this pull request is not a live backlink until merged.",
-      "next_action": "Monitor pull request 1206 and answer factual, maturity, or quality questions; next quiet check is 2026-10-29 unless a maintainer responds first. If merged, replace the pull request URL with the exact public README anchor and verify the canonical skill link.",
-      "notes": "Submitted one policy-compliant Productivity and Collaboration contribution to the active MIT-licensed VoltAgent awesome-agent-skills repository, which had 35,713 stars and 3,864 forks when qualified on 2026-10-14. Repository code plus issue and pull-request searches for HTML Docs and html-docs returned no duplicate. The one-line contribution was added to the end of the appropriate community category, links the canonical public skill directory, and uses the factual nine-word description: Create cited documents, narrated videos, courses, and collaborative reviews. The exact skill URL returned HTTP 200 and git diff --check passed. Pull request 1206 was open and mergeable with no checks, comments, reviews, or labels at submission. On 2026-10-21 pull request 1206 remained open and mergeable with the submitted head commit unchanged and no checks, comments, reviews, or labels; no reminder was posted because no maintainer requested information. On 2026-10-22 the pull request had become conflicting after upstream README additions. The branch was rebased onto current upstream main, both upstream entries were preserved, the single HTML Docs line remained at the end of Productivity and Collaboration, the canonical skill URL returned HTTP 200, duplicate count was exactly one, and git diff --check passed. The rebased branch was safely updated at commit 4de7ee0eae751ba2ce9d2af99b21d249ca476e59; GitHub then reported pull request 1206 open and mergeable again with one README addition and no comments, reviews, or checks. The pull request discloses Raunaq ownership and Codex assistance. No email, account creation, password, OTP, API key, CAPTCHA, payment, reciprocal link, mass outreach, or OAuth permission was used."
+      "blocker": "The maintainer closed pull request 1206 without merging or leaving a comment after the branch conflict was repaired. The same pull request remains technically mergeable, but only a maintainer can reopen it.",
+      "next_action": "Keep closed and do not open a duplicate pull request or post an unsolicited appeal. Reopen this prospect only if a VoltAgent maintainer responds or explicitly invites a new submission.",
+      "notes": "Submitted one policy-compliant Productivity and Collaboration contribution to the active MIT-licensed VoltAgent awesome-agent-skills repository, which had 35,713 stars and 3,864 forks when qualified on 2026-10-14. Repository code plus issue and pull-request searches for HTML Docs and html-docs returned no duplicate. The one-line contribution was added to the end of the appropriate community category, links the canonical public skill directory, and uses the factual nine-word description: Create cited documents, narrated videos, courses, and collaborative reviews. The exact skill URL returned HTTP 200 and git diff --check passed. Pull request 1206 was open and mergeable with no checks, comments, reviews, or labels at submission. On 2026-10-21 pull request 1206 remained open and mergeable with the submitted head commit unchanged and no checks, comments, reviews, or labels; no reminder was posted because no maintainer requested information. On 2026-10-22 the pull request had become conflicting after upstream README additions. The branch was rebased onto current upstream main, both upstream entries were preserved, the single HTML Docs line remained at the end of Productivity and Collaboration, the canonical skill URL returned HTTP 200, duplicate count was exactly one, and git diff --check passed. The rebased branch was safely updated at commit 4de7ee0eae751ba2ce9d2af99b21d249ca476e59; GitHub then reported pull request 1206 open and mergeable again with one README addition and no comments, reviews, or checks. At 2026-10-23T01:13:00-07:00 the maintainer closed the pull request unmerged without a comment, review, or label; no duplicate submission or unsolicited appeal was created. The pull request discloses Raunaq ownership and Codex assistance. No payment, reciprocal link, CAPTCHA, account creation, password, OTP, API key, claim flow, package release, social outreach, or OAuth permission was used."
     },
     {
       "destination": "libukai/awesome-agent-skills",
@@ -1284,12 +1285,12 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-05T09:13:12-07:00",
-      "checked_at": "2026-10-16",
-      "follow_up_on": "2026-10-23",
+      "checked_at": "2026-10-23",
+      "follow_up_on": "2026-10-30",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "none",
       "next_action": "Monitor pull request 380 for maintainer review. If merged, verify the exact html-docs README anchor and replace the pull request URL; do not post a duplicate submission or unsolicited reminder.",
-      "notes": "Qualified as an active 534-star Claude-skill directory with multiple recent October 2026 merges, an explicit Documentation & Automation category, and published quality and submission rules. Exact checks across the campaign ledger, README, repository code, open and closed pull requests, issues, and current brand searches found no HTML Docs entry or submission. One alphabetized 111-character row was submitted through the documented fork-and-pull-request workflow, linking the canonical MIT-licensed skill folder. The source returned HTTP 200, git diff validation passed, and agent assistance was disclosed. On the scheduled 2026-10-16 check, pull request 380 remained open and mergeable with no maintainer comments, reviews, labels, or status checks. No reminder or duplicate submission was posted because no editor requested information."
+      "notes": "Qualified as an active 534-star Claude-skill directory with multiple recent October 2026 merges, an explicit Documentation & Automation category, and published quality and submission rules. Exact checks across the campaign ledger, README, repository code, open and closed pull requests, issues, and current brand searches found no HTML Docs entry or submission. One alphabetized 111-character row was submitted through the documented fork-and-pull-request workflow, linking the canonical MIT-licensed skill folder. The source returned HTTP 200, git diff validation passed, and agent assistance was disclosed. On the scheduled 2026-10-16 check, pull request 380 remained open and mergeable with no maintainer comments, reviews, labels, or status checks. On 2026-10-23 it remained open and mergeable at the same head commit with no comments, reviews, labels, or checks. No reminder or duplicate submission was posted because no editor requested information."
     },
     {
       "name": "MCP.Directory",
@@ -1628,16 +1629,17 @@
       "url": "https://github.com/VoltAgent/awesome-agent-skills/pull/1206",
       "channel": "agent-skill-curated-list",
       "priority": 1,
-      "status": "open",
+      "status": "closed",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-14T14:10:58-07:00",
-      "checked_at": "2026-10-21",
-      "follow_up_on": "2026-10-28",
+      "checked_at": "2026-10-23",
+      "closed_at": "2026-10-23",
+      "follow_up_on": null,
       "submission_title": "Add skill: raunaqbn/html-docs",
-      "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-voltagent/commit/f8c6a1bbfb9dc32f6f6d7a76c4a4a66b983c207b",
-      "blocker": "none",
-      "next_action": "Monitor pull request 1206 for maintainer feedback; next quiet check is 2026-10-28 unless a maintainer responds first. After merge, verify the exact public list anchor and canonical skill link and retain only the live placement URL.",
-      "notes": "High-value active MIT-licensed agent-skills catalog with 35,713 stars and 3,864 forks, a published pull-request workflow, and a directly relevant Productivity and Collaboration category. Exact repository, issue, pull-request, campaign-ledger, and current brand-mention searches found no existing HTML Docs entry. One tailored nine-word community-list entry links the canonical public skill directory, passed the public URL and diff checks, and discloses ownership and Codex assistance. On 2026-10-21 pull request 1206 remained open and mergeable with the submitted head commit unchanged and no checks, comments, reviews, or labels; no reminder was posted because no maintainer requested information."
+      "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-voltagent/commit/4de7ee0eae751ba2ce9d2af99b21d249ca476e59",
+      "blocker": "The maintainer closed pull request 1206 without merging or leaving a comment after the branch conflict was repaired. The same pull request remains technically mergeable, but only a maintainer can reopen it.",
+      "next_action": "Keep closed and do not open a duplicate pull request or post an unsolicited appeal. Reopen this prospect only if a VoltAgent maintainer responds or explicitly invites a new submission.",
+      "notes": "High-value active MIT-licensed agent-skills catalog with 35,713 stars and 3,864 forks, a published pull-request workflow, and a directly relevant Productivity and Collaboration category. Exact repository, issue, pull-request, campaign-ledger, and current brand-mention searches found no existing HTML Docs entry. One tailored nine-word community-list entry links the canonical public skill directory, passed the public URL and diff checks, and discloses ownership and Codex assistance. On 2026-10-21 pull request 1206 remained open and mergeable with the submitted head commit unchanged and no checks, comments, reviews, or labels; no reminder was posted because no maintainer requested information. On 2026-10-22 the branch was rebased onto current upstream main at commit 4de7ee0eae751ba2ce9d2af99b21d249ca476e59 after README changes caused a conflict; the repair preserved upstream additions, left only the exact HTML Docs line, and restored mergeability. At 2026-10-23T01:13:00-07:00 the maintainer closed the pull request unmerged without a comment, review, or label. No duplicate submission or unsolicited appeal was created."
     },
     {
       "name": "hesreallyhim/awesome-claude-code",
@@ -1689,13 +1691,13 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-16T17:28:27-07:00",
-      "checked_at": "2026-10-16",
-      "follow_up_on": "2026-10-23",
+      "checked_at": "2026-10-23",
+      "follow_up_on": "2026-10-30",
       "submission_title": "docs: add HTML Docs",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-junminhong/commit/86c2aaca38206aae779bdd1db2694ae42a11b822",
       "blocker": "none",
       "next_action": "Monitor pull request 80 for maintainer feedback; after merge, verify the exact English and Traditional Chinese README anchors and retain only the live canonical placement URL.",
-      "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. Pull request 80 is open and mergeable without comments, reviews, or checks and discloses ownership plus Codex assistance."
+      "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. On 2026-10-23 pull request 80 remained open and mergeable at the same verified head commit with the same two README additions and no comments, reviews, labels, or checks. No reminder or duplicate submission was posted because no maintainer requested information. The pull request discloses ownership plus Codex assistance."
     },
     {
       "name": "ngm9/utkrusht-task HTML Docs share mention",
@@ -1737,6 +1739,25 @@
       "blocker": "The third-party research file contains a direct HTML Docs citation, but the non-www target redirects to the canonical www host and then returns HTTP 404. No source-equivalent stable replacement for the cited lesson has been verified.",
       "next_action": "Verify an exact live canonical lesson URL before contacting the maintainer or proposing a link repair; do not replace the scholarly citation with a merely related page.",
       "notes": "Discovered during the current GitHub brand-mention audit in forcewake/forge commit a5521fb604f96a653c03170158b86ae668e54beb. The citation supports a quotation about repeatable design-partner pilots and points to the HTML Docs Inference Company Founder Field Course. The repository is public, non-archived, BSD-3-Clause licensed, and currently has 3 stars. Because the cited deep link is broken, it is not counted as a live backlink. No issue, pull request, comment, email, or replacement claim was created."
+    },
+    {
+      "name": "Agensi open-source skill listing",
+      "url": "https://www.agensi.io/sell",
+      "channel": "agent-skill-marketplace-reply",
+      "priority": 2,
+      "status": "awaiting-reply",
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "contact_name": "Joeri Brons",
+      "contact_email": "joeri@agensi.io",
+      "inbound_at": "2026-10-23T03:59:00-07:00",
+      "replied_at": "2026-10-23T09:50:22-07:00",
+      "checked_at": "2026-10-23",
+      "follow_up_on": null,
+      "outreach_subject": "Re: Agensi x Raunaq",
+      "gmail_thread_ref": "FMfcgzQhWfWhtqGwnknDcVbBWQJLRBzp",
+      "blocker": "Agensi's published seller path requires a creator account and skill ZIP upload; paid listings additionally require a payout path and KYC. The campaign will not create a seller account, upload a gated copy, enable payouts, or grant new permissions.",
+      "next_action": "Await Joeri's answer about a free editorial or open-source listing that links directly to the public skill without an account or file upload. Do not follow up again unless he replies with a policy-compliant path.",
+      "notes": "Joeri Brons sent an inbound follow-up offering the Agensi seller path for html-docs-skill. The current official seller page says listings can be free but routes creators through sign-in, ZIP upload, automated security review, AI review, and human review; paid listings use a 70/30 revenue split and require KYC before payouts. One plain-text reply kept HTML Docs free and openly available at the canonical GitHub skill folder, declined a seller account, gated upload, and payouts, and asked whether Agensi has a free editorial or open-source direct-link path. Gmail confirmed Message sent. No account, password, OTP, file upload, payment, KYC, CAPTCHA, OAuth grant, or new permission was used."
     }
   ],
   "outreach": [
@@ -2073,11 +2094,29 @@
       "blocker": "none",
       "next_action": "Await Adam Lankamer's reply or a sourced HTML Docs example; do not send another proactive follow-up unless ClaudSkills responds or a genuinely new evidence point creates editorial value.",
       "notes": "Sent one personalized plain-text pitch to the partnership address published on ClaudSkills' official press page after current duplicate, inbox, guide, and registry-profile checks. The email referenced the guide's exact framing that MCP handles integrations and state while skills handle workflow and judgment; offered HTML Docs as a reproducible second Both example alongside the guide's cold-outreach example; explained the skill's source-grounded production, citation, design, accessibility, review, and explicit-publication judgment versus the MCP server's typed private publishing, region update, comment, version, and revision operations; supplied the public install command; linked the exact Skill plus MCP composition-pattern anchor and canonical source repository; offered a compact fact-checked paragraph or matched scenario; and explicitly requested neither paid placement, an affiliate arrangement, nor a ranking. Gmail confirmed Message sent. The 2026-10-09 public guide check still found no HTML Docs or html-docs.com example. The Gmail surface was unavailable, so no reply state was inferred. No follow-up was sent because the original pitch already contains the exact composition pattern and source repository and no genuinely new article-specific evidence justified another message; proactive follow-up is now closed."
+    },
+    {
+      "recipient": "joeri@agensi.io",
+      "organization": "Agensi",
+      "channel": "email",
+      "subject": "Re: Agensi x Raunaq",
+      "status": "reply-sent",
+      "received_at": "2026-10-23T03:59:00-07:00",
+      "replied_at": "2026-10-23T09:50:22-07:00",
+      "checked_at": "2026-10-23",
+      "follow_up_on": null,
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "article_url": "https://www.agensi.io/sell",
+      "contact_source": "Inbound email from joeri@agensi.io",
+      "gmail_thread_ref": "FMfcgzQhWfWhtqGwnknDcVbBWQJLRBzp",
+      "blocker": "Agensi's published seller path requires a creator account and skill ZIP upload; paid listings additionally require a payout path and KYC. The campaign will not create a seller account, upload a gated copy, enable payouts, or grant new permissions.",
+      "next_action": "Await Joeri's answer about a free editorial or open-source listing that links directly to the public skill without an account or file upload. Do not send another proactive reply.",
+      "notes": "Responded once to Joeri Brons's inbound follow-up after checking the official seller page. The reply kept HTML Docs free and openly available at the canonical public skill repository, declined creating a seller account, uploading a gated copy, or enabling payouts, and asked only whether Agensi offers a free editorial or open-source direct-link path without account creation or file upload. Gmail confirmed Message sent. No paid placement, reciprocal link, account, password, OTP, KYC, file upload, payment, CAPTCHA, OAuth grant, or new permission was used."
     }
   ],
   "last_run": {
-    "at": "2026-10-22T16:00:22-07:00",
-    "summary": "Repaired VoltAgent/awesome-agent-skills pull request 1206 as the highest-value non-duplicate action after the public pull-request check found that upstream README additions had made it conflicting. The branch was rebased onto current upstream main, both upstream entries were preserved, the exact one-line HTML Docs contribution remained at the end of Productivity and Collaboration, the canonical skill URL returned HTTP 200, duplicate count was exactly one, and git diff --check passed. The branch was updated at commit 4de7ee0eae751ba2ce9d2af99b21d249ca476e59; GitHub then reported pull request 1206 open and mergeable again with one README addition and no comments, reviews, or checks. Public checks found pull requests 80, 196, 2216, 380, 566, and 119 plus issue 17 still open without new maintainer replies; pull request 2216 retains its ready-to-merge label and three successful checks. The Gmail surface was unavailable because the host was locked and the browser connection was closed, so no approval, rejection, bounce, or editorial-reply state was inferred from email. Current GitHub brand search found only the two known HTML Capsule references and no new direct referring domain. Newly live backlinks: none. Pending submissions include OpenAgentSkill receipt 70e37f47-2474-458d-a0a2-f60f4b760947, junminhong pull request 80, libukai pull request 196, VoltAgent pull request 1206, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none in the checked public threads; campaign inbox verification was blocked by the locked host. No email outreach, duplicate submission, reminder, vote solicitation, payment, reciprocal link, CAPTCHA, account creation, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check pull requests 80 and 380 on 2026-10-23, OpenAgentSkill on 2026-10-24, and the 2026-10-27 review cohort, responding sooner if a maintainer or editor acts."
+    "at": "2026-10-23T09:00:26-07:00",
+    "summary": "Responded once to Joeri Brons's inbound Agensi follow-up as the highest-value non-duplicate action. The official seller page says a skill can be listed free but routes creators through sign-in, ZIP upload, automated security review, AI review, and human review; paid listings use a 70/30 revenue split and require KYC before payouts. The plain-text reply kept HTML Docs free and openly available at the canonical GitHub skill folder, declined a seller account, gated upload, and payouts, and asked whether Agensi offers a free editorial or open-source direct-link path without an account or file upload. Gmail confirmed Message sent; no second proactive reply is planned. The campaign inbox also showed that VoltAgent pull request 1206 was closed unmerged at 2026-10-23T01:13:00-07:00 after yesterday's conflict repair; GitHub confirmed no maintainer comment, review, or label, so the submission is now closed without an appeal or duplicate. Due pull requests 80 and 380 remain open and mergeable at their submitted heads with no comments, reviews, labels, or checks; no reminder was posted. Public checks found pull requests 196, 2216, 566, and 119 plus issue 17 still open without new maintainer replies; pull request 2216 retains its ready-to-merge label and three successful checks. Current GitHub brand search found only the two known HTML Capsule references and no new direct referring domain. Newly live backlinks: none. Pending submissions include OpenAgentSkill receipt 70e37f47-2474-458d-a0a2-f60f4b760947, junminhong pull request 80, libukai pull request 196, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: Joeri Brons invited HTML Docs to Agensi's seller flow; the campaign replied with the open-source direct-link boundary. No paid placement, reciprocal link, duplicate submission, reminder, vote solicitation, account creation, password, OTP, KYC, file upload, payment, CAPTCHA, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check the OpenAgentSkill receipt on 2026-10-24, the 2026-10-27 review cohort, and pull requests 80 and 380 on 2026-10-30, responding sooner if Joeri or a maintainer acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
