@@ -97,6 +97,11 @@ export default function HtmlArtifactExamplesPackPage() {
             },
             {
               '@type': 'DataDownload',
+              encodingFormat: 'application/schema+json',
+              contentUrl: manifest.schema_url,
+            },
+            {
+              '@type': 'DataDownload',
               encodingFormat: 'application/x-bibtex',
               contentUrl: manifest.bibtex_url,
             },
@@ -126,7 +131,7 @@ export default function HtmlArtifactExamplesPackPage() {
             Download the source, open the revised result, and inspect the exact review prompt and change summary. No accounts, generated testimonials, or hidden methodology.
           </p>
           <p className="mt-4 text-sm leading-6 text-white/55">
-            By {manifest.author} · Published 30 Aug. 2026 · Updated 21 Oct. 2026 ·{' '}
+            By {manifest.author} · Published 30 Aug. 2026 · Updated 24 Oct. 2026 ·{' '}
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"
@@ -152,6 +157,14 @@ export default function HtmlArtifactExamplesPackPage() {
             >
               <Download className="size-4" aria-hidden="true" />
               Download manifest
+            </a>
+            <a
+              href="/research/html-artifact-examples-pack-schema-2026.json"
+              download
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download JSON Schema
             </a>
             <a
               href="/research/html-artifact-examples-pack-2026.md"
@@ -246,7 +259,7 @@ export default function HtmlArtifactExamplesPackPage() {
             <li className="rounded-xl border border-border bg-background p-4">A portable, dependency-free source HTML file.</li>
             <li className="rounded-xl border border-border bg-background p-4">A revised HTML result at a stable public URL.</li>
             <li className="rounded-xl border border-border bg-background p-4">A clearly labeled demonstration review prompt.</li>
-            <li className="rounded-xl border border-border bg-background p-4">One ZIP bundle plus a machine-readable manifest and SHA-256 checksums.</li>
+            <li className="rounded-xl border border-border bg-background p-4">One ZIP bundle plus a validated manifest, JSON Schema, and SHA-256 checksums.</li>
           </ul>
         </div>
       </section>
@@ -271,6 +284,13 @@ export default function HtmlArtifactExamplesPackPage() {
 unzip html-artifact-examples-pack-2026.zip
 cd html-artifact-examples-pack-2026
 shasum -a 256 -c CHECKSUMS.sha256`}</code></pre>
+              <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                Validate the public manifest against the pinned draft 2020-12 schema:
+              </p>
+              <pre className="mt-3 overflow-x-auto rounded-lg bg-muted/50 p-4 text-xs leading-5 text-muted-foreground"><code>{`npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 \\
+  ajv validate --spec=draft2020 -c ajv-formats \\
+  -s html-artifact-examples-pack-schema-2026.json \\
+  -d html-artifact-examples-pack-2026.json`}</code></pre>
             </div>
           </div>
           <div className="space-y-4">

@@ -5,11 +5,11 @@ type: dataset
 authors:
   - family-names: Naidu
     given-names: Raunaq
-version: "2.1"
-date-released: "2026-10-21"
+version: "2.2"
+date-released: "2026-10-24"
 url: https://www.html-docs.com/guides/html-artifact-examples-pack
 license: CC0-1.0
-abstract: Five reproducible source and revised HTML artifact pairs with transparent review prompts, a complete ZIP bundle, SHA-256 verification, and a standalone Markdown edition.
+abstract: Five reproducible source and revised HTML artifact pairs with transparent review prompts, a complete ZIP bundle, SHA-256 verification, a standalone Markdown edition, and a draft 2020-12 JSON Schema.
 keywords:
   - HTML artifacts
   - artifact review

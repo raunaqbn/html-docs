@@ -1,6 +1,6 @@
 # Open HTML Artifact Examples Pack 2026
 
-Version 2.1 · Updated 21 October 2026 · CC0 1.0
+Version 2.2 · Updated 24 October 2026 · CC0 1.0
 
 This pack contains five dependency-free HTML artifact pairs. Each source file is a portable starting artifact. Its matching revised file addresses one clearly labeled demonstration review prompt so the change can be inspected without a fabricated customer, reviewer, testimonial, or outcome.
 
@@ -55,6 +55,7 @@ The examples are synthetic demonstrations. They do not claim customer use, human
 
 - [Complete ZIP bundle](https://www.html-docs.com/research/html-artifact-examples-pack-2026.zip)
 - [JSON manifest](https://www.html-docs.com/research/html-artifact-examples-pack-2026.json)
+- [JSON Schema](https://www.html-docs.com/research/html-artifact-examples-pack-schema-2026.json)
 - [SHA-256 manifest](https://www.html-docs.com/research/html-artifact-examples-pack-2026.sha256)
 - [BibTeX](https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib)
 - [Citation File Format](https://www.html-docs.com/research/html-artifact-examples-pack-2026.cff)
@@ -74,14 +75,23 @@ Expected archive SHA-256:
 da6b181cd634a59f9e608c3f25dafeabd1762b1205a0b053a278a2183503ba3a
 ```
 
+Validate the public manifest against the draft 2020-12 schema:
+
+```sh
+npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 \
+  ajv validate --spec=draft2020 -c ajv-formats \
+  -s html-artifact-examples-pack-schema-2026.json \
+  -d html-artifact-examples-pack-2026.json
+```
+
 ## License and citation
 
 Released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-Naidu, Raunaq. “Open HTML Artifact Examples Pack 2026.” HTML Docs, version 2.1, updated 21 Oct. 2026. https://www.html-docs.com/guides/html-artifact-examples-pack
+Naidu, Raunaq. “Open HTML Artifact Examples Pack 2026.” HTML Docs, version 2.2, updated 24 Oct. 2026. https://www.html-docs.com/guides/html-artifact-examples-pack
 
 Copy-ready Markdown:
 
 ```md
-[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 2.1, updated 21 Oct. 2026.
+[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 2.2, updated 24 Oct. 2026.
 ```

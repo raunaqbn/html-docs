@@ -1,8 +1,8 @@
 {
   "name": "Open HTML Artifact Examples Pack 2026",
-  "version": "2.1",
+  "version": "2.2",
   "published_at": "2026-08-30",
-  "updated_at": "2026-10-21",
+  "updated_at": "2026-10-24",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "license": "CC0-1.0",
@@ -11,15 +11,16 @@
   "bundle_sha256": "da6b181cd634a59f9e608c3f25dafeabd1762b1205a0b053a278a2183503ba3a",
   "json_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.json",
   "markdown_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.md",
+  "schema_url": "https://www.html-docs.com/research/html-artifact-examples-pack-schema-2026.json",
   "bibtex_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.bib",
   "citation_file_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.cff",
   "checksum_manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.sha256",
   "citation": {
-    "plain": "Raunaq Naidu, ‘Open HTML Artifact Examples Pack 2026,’ version 2.1, HTML Docs, October 21, 2026.",
-    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 2.1, updated 21 Oct. 2026.",
-    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 2.1, updated 21 Oct. 2026."
+    "plain": "Raunaq Naidu, ‘Open HTML Artifact Examples Pack 2026,’ version 2.2, HTML Docs, October 24, 2026.",
+    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 2.2, updated 24 Oct. 2026.",
+    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 2.2, updated 24 Oct. 2026."
   },
-  "methodology": "Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome. Version 2.0 added one downloadable archive with all ten HTML files, a plain-language README, and an internal SHA-256 checksum manifest. Version 2.1 adds a standalone Markdown edition with the full method, every source and revised URL, all review prompts and revision notes, archive verification instructions, license, and citation.",
+  "methodology": "Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome. Version 2.0 added one downloadable archive with all ten HTML files, a plain-language README, and an internal SHA-256 checksum manifest. Version 2.1 added a standalone Markdown edition with the full method, every source and revised URL, all review prompts and revision notes, archive verification instructions, license, and citation. Version 2.2 adds a draft 2020-12 JSON Schema that validates the manifest metadata, citation formats, bundle digest, five example records, source and revised URLs, file digests, review prompts, and revision notes.",
   "examples": [
     {"id":"roadmap","title":"Product roadmap","source_url":"https://www.html-docs.com/research/html-artifact-examples/roadmap-source.html","source_sha256":"1d189d2dbfe570e9c9370bea5b2828a064670f00871e3d700cc6330dee8fc7d5","revised_url":"https://www.html-docs.com/research/html-artifact-examples/roadmap-revised.html","revised_sha256":"5d0eaa2155ec6ea879f13fe6678e2e5ff51997086d41f3569acd79673ef91234","review_prompt":"Make ownership and uncertainty scannable without turning the page into a project-management app.","revision":"Added owner labels, confidence states, and a decision-needed callout."},
     {"id":"incident-retrospective","title":"Incident retrospective","source_url":"https://www.html-docs.com/research/html-artifact-examples/incident-retrospective-source.html","source_sha256":"c66b802a215406ffb438f29120481da0c3cf906e278edf028b8073365aa35fde","revised_url":"https://www.html-docs.com/research/html-artifact-examples/incident-retrospective-revised.html","revised_sha256":"77647466174bc5cafce5a7e7753840d97085407a90ca6742476074bf72f0da03","review_prompt":"Separate observed facts from causes and make every follow-up action accountable.","revision":"Split evidence from analysis and added owners plus due dates to each action."},
