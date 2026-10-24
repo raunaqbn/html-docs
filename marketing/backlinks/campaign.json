@@ -1559,13 +1559,13 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-17T09:52:27-07:00",
-      "checked_at": "2026-10-17",
-      "follow_up_on": "2026-10-24",
+      "checked_at": "2026-10-24",
+      "follow_up_on": "2026-10-27",
       "submission_id": "70e37f47-2474-458d-a0a2-f60f4b760947",
       "submission_url": "https://www.openagentskill.com/submit",
-      "blocker": "none",
-      "next_action": "Check the OpenAgentSkill community queue on or after 2026-10-24. If approved, verify the canonical public skill profile and replace the submission URL with that profile; do not resubmit while receipt 70e37f47-2474-458d-a0a2-f60f4b760947 is pending.",
-      "notes": "Qualified as a free, open agent-skill registry with a published community review queue, asynchronous moderation, zero-star eligibility, source deduplication, static review, and no required account, payment, reciprocal badge, CAPTCHA, password, OTP, or OAuth grant. On 2026-10-17, exact-name and maker searches through the live registry API returned no canonical HTML Docs listing. The published validator then accepted the exact nested public skill at html-docs/SKILL.md on pinned source revision f403932d87fcc79680e3eb9bf383fc8a19cd6dc8 and returned its full metadata. One policy-compliant free-acquisition submission was sent through the public API with developer-tools classification, factual documentation, HTML, publishing, and video tags, and maker GitHub attribution to raunaqbn. OpenAgentSkill returned HTTP 202, accepted the item, and placed receipt 70e37f47-2474-458d-a0a2-f60f4b760947 in submitted status. The private receipt token was not retained or written to the ledger."
+      "blocker": "The public OpenAgentSkill registry and agent-skill search APIs both returned HTTP 503 data_temporarily_unavailable during the due status check, the private receipt token was intentionally not retained, and no canonical HTML Docs profile or approval email is currently visible.",
+      "next_action": "Retry the exact-name public registry check on 2026-10-27. If a canonical HTML Docs profile appears, verify that it links to the public source and replace the submission URL with that profile; do not resubmit while receipt 70e37f47-2474-458d-a0a2-f60f4b760947 remains pending.",
+      "notes": "Qualified as a free, open agent-skill registry with a published community review queue, asynchronous moderation, zero-star eligibility, source deduplication, static review, and no required account, payment, reciprocal badge, CAPTCHA, password, OTP, or OAuth grant. On 2026-10-17, exact-name and maker searches through the live registry API returned no canonical HTML Docs listing. The published validator then accepted the exact nested public skill at html-docs/SKILL.md on pinned source revision f403932d87fcc79680e3eb9bf383fc8a19cd6dc8 and returned its full metadata. One policy-compliant free-acquisition submission was sent through the public API with developer-tools classification, factual documentation, HTML, publishing, and video tags, and maker GitHub attribution to raunaqbn. OpenAgentSkill returned HTTP 202, accepted the item, and placed receipt 70e37f47-2474-458d-a0a2-f60f4b760947 in submitted status. The private receipt token was not retained or written to the ledger. On the 2026-10-24 due check, Gmail contained no approval message, current indexed search results contained no HTML Docs profile, and both documented public search endpoints returned HTTP 503 with data_temporarily_unavailable and a 600-second retry hint. Source inspection confirmed that private submission status requires the intentionally discarded 48-character receipt token, so no guessed or unauthorized status request was attempted."
     },
     {
       "name": "BotMarket",
@@ -1747,19 +1747,20 @@
       "url": "https://www.agensi.io/sell",
       "channel": "agent-skill-marketplace-reply",
       "priority": 2,
-      "status": "awaiting-reply",
+      "status": "blocked-authorization",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "contact_name": "Joeri Brons",
       "contact_email": "joeri@agensi.io",
       "inbound_at": "2026-10-23T03:59:00-07:00",
-      "replied_at": "2026-10-23T09:50:22-07:00",
-      "checked_at": "2026-10-23",
+      "replied_at": "2026-10-23T09:25:00-07:00",
+      "last_reply_at": "2026-10-23T13:09:00-07:00",
+      "checked_at": "2026-10-24",
       "follow_up_on": null,
       "outreach_subject": "Re: Agensi x Raunaq",
       "gmail_thread_ref": "FMfcgzQhWfWhtqGwnknDcVbBWQJLRBzp",
-      "blocker": "Agensi's published seller path requires a creator account and skill ZIP upload; paid listings additionally require a payout path and KYC. The campaign will not create a seller account, upload a gated copy, enable payouts, or grant new permissions.",
-      "next_action": "Await Joeri's answer about a free editorial or open-source listing that links directly to the public skill without an account or file upload. Do not follow up again unless he replies with a policy-compliant path.",
-      "notes": "Joeri Brons sent an inbound follow-up offering the Agensi seller path for html-docs-skill. The current official seller page says listings can be free but routes creators through sign-in, ZIP upload, automated security review, AI review, and human review; paid listings use a 70/30 revenue split and require KYC before payouts. One plain-text reply kept HTML Docs free and openly available at the canonical GitHub skill folder, declined a seller account, gated upload, and payouts, and asked whether Agensi has a free editorial or open-source direct-link path. Gmail confirmed Message sent. No account, password, OTP, file upload, payment, KYC, CAPTCHA, OAuth grant, or new permission was used."
+      "blocker": "Joeri Brons confirmed that every Agensi listing requires an account and file upload and that Agensi does not support a link-only path to the public repository. Paid listings additionally require a payout path and KYC. Those requirements are outside this campaign's authorization.",
+      "next_action": "Keep the prospect closed. Reopen only if Agensi publishes a free direct-link workflow that requires no account, upload, payment, KYC, CAPTCHA, password, OTP, or new OAuth permission.",
+      "notes": "Joeri Brons sent an inbound follow-up offering the Agensi seller path for html-docs-skill. The current official seller page says listings can be free but routes creators through sign-in, ZIP upload, automated security review, AI review, and human review; paid listings use a 70/30 revenue split and require KYC before payouts. One plain-text reply at 2026-10-23T09:25:00-07:00 kept HTML Docs free and openly available at the canonical GitHub skill folder, declined a seller account, gated upload, and payouts, and asked whether Agensi has a free editorial or open-source direct-link path. At 2026-10-23T13:09:00-07:00, Joeri answered that every listing is delivered through Agensi, requires an account and upload, and has no link-only path to the public repository. The prospect was closed without another reply because the campaign's prior message already said no action was needed if no compliant path existed. No account, password, OTP, file upload, payment, KYC, CAPTCHA, OAuth grant, or new permission was used."
     }
   ],
   "outreach": [
@@ -2102,23 +2103,24 @@
       "organization": "Agensi",
       "channel": "email",
       "subject": "Re: Agensi x Raunaq",
-      "status": "reply-sent",
+      "status": "closed",
       "received_at": "2026-10-23T03:59:00-07:00",
-      "replied_at": "2026-10-23T09:50:22-07:00",
-      "checked_at": "2026-10-23",
+      "replied_at": "2026-10-23T09:25:00-07:00",
+      "last_reply_at": "2026-10-23T13:09:00-07:00",
+      "checked_at": "2026-10-24",
       "follow_up_on": null,
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "article_url": "https://www.agensi.io/sell",
       "contact_source": "Inbound email from joeri@agensi.io",
       "gmail_thread_ref": "FMfcgzQhWfWhtqGwnknDcVbBWQJLRBzp",
-      "blocker": "Agensi's published seller path requires a creator account and skill ZIP upload; paid listings additionally require a payout path and KYC. The campaign will not create a seller account, upload a gated copy, enable payouts, or grant new permissions.",
-      "next_action": "Await Joeri's answer about a free editorial or open-source listing that links directly to the public skill without an account or file upload. Do not send another proactive reply.",
-      "notes": "Responded once to Joeri Brons's inbound follow-up after checking the official seller page. The reply kept HTML Docs free and openly available at the canonical public skill repository, declined creating a seller account, uploading a gated copy, or enabling payouts, and asked only whether Agensi offers a free editorial or open-source direct-link path without account creation or file upload. Gmail confirmed Message sent. No paid placement, reciprocal link, account, password, OTP, KYC, file upload, payment, CAPTCHA, OAuth grant, or new permission was used."
+      "blocker": "Joeri Brons confirmed that every Agensi listing requires an account and file upload and that Agensi does not support a link-only path to the public repository. Paid listings additionally require a payout path and KYC. Those requirements are outside this campaign's authorization.",
+      "next_action": "No further outreach. Reopen only if Agensi publishes a free direct-link workflow that requires no account or upload.",
+      "notes": "Responded once to Joeri Brons's inbound follow-up after checking the official seller page. The 2026-10-23T09:25:00-07:00 reply kept HTML Docs free and openly available at the canonical public skill repository, declined creating a seller account, uploading a gated copy, or enabling payouts, and asked only whether Agensi offers a free editorial or open-source direct-link path without account creation or file upload. Joeri replied at 2026-10-23T13:09:00-07:00 that every listing requires an account and upload and that no link-only path exists. No further reply was sent because the prior message already closed the loop if no compliant path existed. No paid placement, reciprocal link, account, password, OTP, KYC, file upload, payment, CAPTCHA, OAuth grant, or new permission was used."
     }
   ],
   "last_run": {
-    "at": "2026-10-23T16:16:45-07:00",
-    "summary": "Improved the HTML Docs Agent Compatibility Matrix as the highest-value non-duplicate action after checking the campaign inbox, open submissions, replies, duplicates, and current brand mentions. Version 2.2 adds a public draft 2020-12 JSON Schema at https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-schema-2026.json that validates the release metadata, distribution and citation URLs, Skill plus MCP composition pattern, source list, support levels, row evidence URLs, and verification dates. The visible matrix now links the schema and declares it in Dataset metadata; JSON, Markdown, BibTeX, CFF, version, date, and citations are synchronized. No compatibility claim, client path, support level, or ranking conclusion changed. The ledger also reconciles the already-published collaboration checklist version 1.9 Markdown edition that the dashboard had still recorded as version 1.8. Gmail showed no new Joeri Brons reply after the campaign's one response, so no second message was sent. Pull requests 80, 380, 196, 2216, 566, and 119 remain open without new maintainer replies; pull request 2216 remains mergeable with the ready-to-merge label and three successful checks, while pull request 119 still has only its old unrelated Vercel authorization failure. VoltAgent pull request 1206 remains closed unmerged without explanation, and Ezeafk issue 17 remains open without comments. Current GitHub brand search still found only the two known HTML Capsule references and no new direct referring domain. Newly live backlinks: none. Pending submissions include OpenAgentSkill receipt 70e37f47-2474-458d-a0a2-f60f4b760947, junminhong pull request 80, libukai pull request 196, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: Joeri Brons invited HTML Docs to Agensi's seller flow; the campaign replied once with the open-source direct-link boundary and is awaiting a policy-compliant answer. No paid placement, reciprocal link, duplicate submission, reminder, vote solicitation, account creation, password, OTP, KYC, file upload, payment, CAPTCHA, magic-link request, API-key creation, claim flow, package release, social outreach, or OAuth permission was used. The next best action is to check the OpenAgentSkill receipt on 2026-10-24, the 2026-10-27 review cohort, and pull requests 80 and 380 on 2026-10-30, responding sooner if Joeri or a maintainer acts."
+    "at": "2026-10-24T09:15:12-07:00",
+    "summary": "Processed Joeri Brons's substantive Agensi reply as the highest-value non-duplicate action after checking the campaign inbox, due submissions, open pull requests, duplicates, and current brand mentions. Joeri confirmed at 2026-10-23T13:09:00-07:00 that every Agensi listing requires an account and upload and that no link-only path to the public repository exists. The Agensi prospect and outreach record are now closed under the campaign guardrails; no redundant reply, account, upload, payment, KYC, password, OTP, CAPTCHA, or OAuth permission was used. The OpenAgentSkill receipt remains pending: Gmail contained no approval message, indexed search showed no canonical HTML Docs profile, and both documented public search endpoints returned HTTP 503 data_temporarily_unavailable during the due check. The private receipt token was intentionally not retained, so no unauthorized status request or duplicate submission was attempted. Pull requests 80, 380, 196, 2216, 566, 384, 67, and 119 remain open without new maintainer replies; pull request 2216 remains mergeable with three successful checks, pull request 67 remains conflicting, and pull requests 384 and 119 still show only their old unrelated Vercel authorization failures. VoltAgent pull request 1206 remains closed unmerged without explanation, and Ezeafk issue 17 remains open without comments. Current GitHub brand search still found only the two known HTML Capsule references and no new direct referring domain. Newly live backlinks: none. Pending submissions include OpenAgentSkill receipt 70e37f47-2474-458d-a0a2-f60f4b760947, junminhong pull request 80, libukai pull request 196, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: Joeri's reply closed Agensi because its only path requires an account and upload. The next best action is to retry the exact-name OpenAgentSkill registry check and review the 2026-10-27 cohort, then check pull requests 80 and 380 on 2026-10-30, responding sooner if a maintainer acts."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
