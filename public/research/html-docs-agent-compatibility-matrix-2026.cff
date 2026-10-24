@@ -5,8 +5,8 @@ type: dataset
 authors:
   - family-names: Naidu
     given-names: Raunaq
-version: "2.1"
-date-released: "2026-10-17"
+version: "2.2"
+date-released: "2026-10-23"
 url: https://www.html-docs.com/plugins#compatibility-matrix
 abstract: A row-level source-linked compatibility matrix covering the shortest verified HTML Docs setup path for major AI clients through hosted MCP, plugins, installers, and protocol-compatible configuration.
 keywords:

@@ -1,6 +1,6 @@
 # HTML Docs Agent Compatibility Matrix 2026
 
-Version 2.1 · Updated 2026-10-17 · Raunaq Naidu, HTML Docs
+Version 2.2 · Updated 2026-10-23 · Raunaq Naidu, HTML Docs
 
 Canonical edition: [www.html-docs.com/plugins#compatibility-matrix](https://www.html-docs.com/plugins#compatibility-matrix)
 
@@ -47,21 +47,22 @@ Example prompt:
 
 ## Methodology
 
-Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client’s official MCP documentation. Every row includes its primary source and verification date so claims can be audited independently. Version 2.1 adds this standalone Markdown edition without changing any client path or ranking conclusion.
+Product installation paths were verified against the HTML Docs website and public installer behavior. Protocol-compatible paths were checked against the named client’s official MCP documentation. Every row includes its primary source and verification date so claims can be audited independently. Version 2.2 adds a draft 2020-12 JSON Schema that validates the release metadata, citation and distribution URLs, composition pattern, source list, support levels, row evidence URLs, and verification dates without changing any compatibility claim.
 
 Machine-readable downloads:
 
 - [JSON](https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.json)
 - [CSV](https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.csv)
+- [JSON Schema](https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-schema-2026.json)
 - [BibTeX](https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.bib)
 - [Citation File Format](https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-2026.cff)
 
 ## Citation
 
-Raunaq Naidu, “HTML Docs Agent Compatibility Matrix 2026,” version 2.1, HTML Docs, October 17, 2026. https://www.html-docs.com/plugins#compatibility-matrix
+Raunaq Naidu, “HTML Docs Agent Compatibility Matrix 2026,” version 2.2, HTML Docs, October 23, 2026. https://www.html-docs.com/plugins#compatibility-matrix
 
 Markdown:
 
 ```markdown
-[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 2.1, October 17, 2026.
+[HTML Docs Agent Compatibility Matrix 2026](https://www.html-docs.com/plugins#compatibility-matrix) — Raunaq Naidu, HTML Docs, version 2.2, October 23, 2026.
 ```

@@ -49,6 +49,11 @@ const datasetJsonLd = {
     },
     {
       '@type': 'DataDownload',
+      encodingFormat: 'application/schema+json',
+      contentUrl: matrix.schema_url,
+    },
+    {
+      '@type': 'DataDownload',
       encodingFormat: 'application/x-bibtex',
       contentUrl: matrix.bibtex_url,
     },
@@ -83,7 +88,7 @@ export function CompatibilityMatrix() {
             Compare hosted MCP, plugin, and installer paths. Every row links the exact product or vendor source used for verification; plan availability and workspace policy can still change.
           </p>
           <p className="mt-3 text-xs font-medium text-foreground">
-            Maintained by {matrix.author} · Version {matrix.version} · Updated October 17, 2026
+            Maintained by {matrix.author} · Version {matrix.version} · Updated October 23, 2026
           </p>
         </div>
 
@@ -96,6 +101,9 @@ export function CompatibilityMatrix() {
           </a>
           <a href="/research/html-docs-agent-compatibility-matrix-2026.md" className={downloadClass}>
             Markdown
+          </a>
+          <a href="/research/html-docs-agent-compatibility-matrix-schema-2026.json" className={downloadClass}>
+            JSON Schema
           </a>
           <a href="/research/html-docs-agent-compatibility-matrix-2026.bib" className={downloadClass}>
             BibTeX
