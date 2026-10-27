@@ -393,8 +393,8 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
@@ -554,13 +554,13 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-10-06T16:17:04-07:00",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "submission_id": "4f581ad3-ad73-4336-9c16-e50f876663d2",
       "submission_response": "accepted",
       "blocker": "The submission was accepted into Skillboard's moderated ingestion queue but no canonical public skill profile is available yet, so this is not counted as a live backlink.",
-      "next_action": "Check the Skillboard catalog again on 2026-10-27. If a canonical public profile appears, replace the submission URL with that profile and verify its source link and any direct html-docs.com link. Do not resubmit while this accepted review is pending.",
-      "notes": "Submitted once through Skillboard's published free public-GitHub submission endpoint after campaign-ledger, live-catalog, exact-name, repository, and indexed-site searches found no existing HTML Docs entry or prior submission. The exact source path exposes a valid SKILL.md with name and description frontmatter, is publicly reachable, and is covered by the repository's MIT license. Skillboard states that submissions are normalized through its GitHub adapter, checked without executing repository code, reviewed against static quality criteria, deduplicated to canonical sources, and refreshed every six hours. The endpoint returned HTTP 201 with status accepted and submission ID 4f581ad3-ad73-4336-9c16-e50f876663d2. On 2026-10-20, the exact html-docs catalog search returned zero results, the page explicitly said no skills match, and the likely canonical profile URL returned HTTP 404, so the accepted review remains pending and no duplicate was submitted. No email, account, login, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, upload, or new permission was used. This remains a pending ecosystem-discovery placement rather than a direct html-docs.com backlink."
+      "next_action": "Check the Skillboard catalog again on 2026-11-03. If a canonical public profile appears, replace the submission URL with that profile and verify its source link and any direct html-docs.com link. Do not resubmit while this accepted review is pending.",
+      "notes": "Submitted once through Skillboard's published free public-GitHub submission endpoint after campaign-ledger, live-catalog, exact-name, repository, and indexed-site searches found no existing HTML Docs entry or prior submission. The exact source path exposes a valid SKILL.md with name and description frontmatter, is publicly reachable, and is covered by the repository's MIT license. Skillboard states that submissions are normalized through its GitHub adapter, checked without executing repository code, reviewed against static quality criteria, deduplicated to canonical sources, and refreshed every six hours. The endpoint returned HTTP 201 with status accepted and submission ID 4f581ad3-ad73-4336-9c16-e50f876663d2. On 2026-10-20 and 2026-10-27, exact html-docs catalog searches returned zero results and checked likely profile URLs returned HTTP 404, so the accepted review remains pending and no duplicate was submitted. This remains a pending ecosystem-discovery placement rather than a direct html-docs.com backlink."
     },
     {
       "destination": "Anil-matcha/awesome-muse-connectors",
@@ -603,14 +603,29 @@
       "status": "submitted",
       "type": "moderated-mcp-directory-submission",
       "submitted_at": "2026-10-11T19:24:38-07:00",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "contact_name": "Raunaq Naidu",
       "contact_email": "raunaq.naidu@gmail.com",
       "submission_response": "HTTP 201 {\"ok\":true}",
       "blocker": "The free submission was accepted for human installation and accuracy review, but no public HTML Docs profile exists yet, so this is not counted as a live backlink.",
-      "next_action": "Check the ProMCP directory and authorized contact inbox again on 2026-10-27. If a canonical profile appears, replace the submission URL with that profile and verify its repository and any direct html-docs.com links; do not resubmit while review is pending.",
+      "next_action": "Check the ProMCP directory and authorized contact inbox again on 2026-11-03. If a canonical profile appears, replace the submission URL with that profile and verify its repository and any direct html-docs.com links; do not resubmit while review is pending.",
       "notes": "Submitted once through ProMCP's published free, human-reviewed MCP listing workflow after campaign-ledger, live-directory API, exact-name, repository, domain, and indexed-site searches found no existing HTML Docs entry or prior submission. The submission used the public repository, Productivity category, the exact install commands npx @html-docs/cli install and npx -y @html-docs/cli --mcp, and accurately disclosed that authenticated account operations use HTMLDOCS_API_KEY or the CLI credential store. ProMCP states that reviewers install each submitted server in at least one client and publish only after the command works; submissions are emailed to the reviewer rather than stored in the directory database. The API returned HTTP 201 with {\"ok\":true}. On 2026-10-20, the published server and skill indexes still contained 25 and 6 records respectively with no exact HTML Docs match, and likely profile URLs returned HTTP 404, so the human review remains pending and no duplicate was submitted. The connected Gmail tab could not be read because the Mac session was locked, so no inbox decision was inferred. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, archive upload, claim flow, package release, or OAuth permission was used."
+    },
+    {
+      "destination": "WingMan Protocol Directory",
+      "url": "https://wingmanprotocol.com/submit",
+      "target": "https://www.html-docs.com/developers",
+      "status": "submitted",
+      "type": "mcp-directory-submission",
+      "submitted_at": "2026-10-27T06:07:00-07:00",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
+      "submission_slug": "html-docs-mcp-server",
+      "submission_response": "HTTP 200; accepted with status pending",
+      "blocker": "none",
+      "next_action": "Verify the reviewed public profile and its exact links on 2026-11-03; do not resubmit or buy the optional featured placement.",
+      "notes": "One factual listing for the public HTML Docs MCP endpoint and repository was accepted into WingMan's free human-reviewed queue. The API returned slug html-docs-mcp-server and pending status. No email, user identity, paid placement, account, claim flow, or OAuth permission was used. Not yet a live backlink."
     },
     {
       "destination": "ComposioHQ/awesome-claude-skills",
@@ -619,14 +634,14 @@
       "status": "open",
       "type": "agent-skill-curated-list-pull-request",
       "submitted_at": "2026-10-13T16:36:50-07:00",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "submission_title": "Add HTML Docs Publisher skill",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-composio/commit/526f2186a4c29599e5c47e50a9a35eddee90eb42",
       "submitted_by": "raunaqbn",
       "blocker": "Awaiting maintainer review; this pull request is not a live backlink until merged.",
-      "next_action": "Monitor pull request 2216 and its validation checks; next quiet check is 2026-10-27 unless a maintainer responds first. If merged, replace the pull request URL with the exact public README or skill anchor and verify the direct HTML Docs links.",
-      "notes": "Submitted one policy-compliant Document Processing contribution to the active ComposioHQ awesome-claude-skills repository, which had 77,012 stars and 9,075 forks when qualified on 2026-10-13. Repository code plus issue and pull-request searches for HTML Docs and html-docs returned no duplicate. The contribution adds one alphabetized curated-list entry linking the canonical public skill directory and accurately describes source-grounded HTML documents, narrated explainers, courses, collaborative publishing, and review. An initial local-skill-file form exposed a validator rule that only README changes and external canonical links are accepted; the contribution was immediately corrected to match that current enforced policy. The final revision changes only README.md, passes git diff and public URL checks, passed the repository validation and both Socket security checks, and received the ready-to-merge label. On 2026-10-20 pull request 2216 remained open and mergeable with no comments or reviews, retained the ready-to-merge label, and still had three successful checks. No reminder was posted because no maintainer requested information. The pull request discloses Raunaq attribution and Codex assistance. No email, account creation, password, OTP, API key, CAPTCHA, payment, reciprocal link, mass outreach, or OAuth permission was used."
+      "next_action": "Monitor pull request 2216 and its validation checks; next quiet check is 2026-11-03 unless a maintainer responds first. If merged, replace the pull request URL with the exact public README or skill anchor and verify the direct HTML Docs links.",
+      "notes": "Submitted one policy-compliant Document Processing contribution to the active ComposioHQ awesome-claude-skills repository, which had 77,012 stars and 9,075 forks when qualified on 2026-10-13. Repository code plus issue and pull-request searches for HTML Docs and html-docs returned no duplicate. The contribution adds one alphabetized curated-list entry linking the canonical public skill directory and accurately describes source-grounded HTML documents, narrated explainers, courses, collaborative publishing, and review. An initial local-skill-file form exposed a validator rule that only README changes and external canonical links are accepted; the contribution was immediately corrected to match that current enforced policy. The final revision changes only README.md, passes git diff and public URL checks, passed the repository validation and both Socket security checks, and received the ready-to-merge label. On 2026-10-27 pull request 2216 remained open and mergeable, retained its ready-to-merge label, and had three successful checks with no comments or reviews. No reminder was posted because no maintainer requested information. The pull request discloses Raunaq attribution and Codex assistance. No email, account creation, password, OTP, API key, CAPTCHA, payment, reciprocal link, mass outreach, or OAuth permission was used."
     },
     {
       "destination": "VoltAgent/awesome-agent-skills",
@@ -1549,12 +1564,12 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-06T16:17:04-07:00",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "submission_id": "4f581ad3-ad73-4336-9c16-e50f876663d2",
       "blocker": "none",
-      "next_action": "Check the moderated catalog again on 2026-10-27 and verify the canonical profile before treating the submission as live; do not submit a duplicate.",
-      "notes": "Skillboard is a public agent-skill catalog with a free moderated GitHub submission path, static safety and metadata checks, canonical-source deduplication, and a published six-hour refresh cycle. No existing HTML Docs entry or prior campaign submission was found. The exact public source path passed the documented SKILL.md name, description, reachability, and permissive-license prerequisites. The submission API returned HTTP 201, status accepted, and ID 4f581ad3-ad73-4336-9c16-e50f876663d2. On 2026-10-20, the exact html-docs catalog search returned zero results, the page explicitly said no skills match, and the likely canonical profile returned HTTP 404, so the accepted review remains pending and no duplicate was submitted."
+      "next_action": "Check the moderated catalog again on 2026-11-03 and verify the canonical profile before treating the submission as live; do not submit a duplicate.",
+      "notes": "Skillboard is a public agent-skill catalog with a free moderated GitHub submission path, static safety and metadata checks, canonical-source deduplication, and a published six-hour refresh cycle. No existing HTML Docs entry or prior campaign submission was found. The exact public source path passed the documented SKILL.md name, description, reachability, and permissive-license prerequisites. The submission API returned HTTP 201, status accepted, and ID 4f581ad3-ad73-4336-9c16-e50f876663d2. On 2026-10-20, the exact html-docs catalog search returned zero results, the page explicitly said no skills match, and the likely canonical profile returned HTTP 404. The 2026-10-27 exact catalog search again returned zero results and the checked likely profile paths returned HTTP 404, so the accepted review remains pending and no duplicate was submitted."
     },
     {
       "name": "Anil-matcha/awesome-muse-connectors",
@@ -1584,13 +1599,13 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-17T09:52:27-07:00",
-      "checked_at": "2026-10-24",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-10",
       "submission_id": "70e37f47-2474-458d-a0a2-f60f4b760947",
       "submission_url": "https://www.openagentskill.com/submit",
-      "blocker": "The public OpenAgentSkill registry and agent-skill search APIs both returned HTTP 503 data_temporarily_unavailable during the due status check, the private receipt token was intentionally not retained, and no canonical HTML Docs profile or approval email is currently visible.",
-      "next_action": "Retry the exact-name public registry check on 2026-10-27. If a canonical HTML Docs profile appears, verify that it links to the public source and replace the submission URL with that profile; do not resubmit while receipt 70e37f47-2474-458d-a0a2-f60f4b760947 remains pending.",
-      "notes": "Qualified as a free, open agent-skill registry with a published community review queue, asynchronous moderation, zero-star eligibility, source deduplication, static review, and no required account, payment, reciprocal badge, CAPTCHA, password, OTP, or OAuth grant. On 2026-10-17, exact-name and maker searches through the live registry API returned no canonical HTML Docs listing. The published validator then accepted the exact nested public skill at html-docs/SKILL.md on pinned source revision f403932d87fcc79680e3eb9bf383fc8a19cd6dc8 and returned its full metadata. One policy-compliant free-acquisition submission was sent through the public API with developer-tools classification, factual documentation, HTML, publishing, and video tags, and maker GitHub attribution to raunaqbn. OpenAgentSkill returned HTTP 202, accepted the item, and placed receipt 70e37f47-2474-458d-a0a2-f60f4b760947 in submitted status. The private receipt token was not retained or written to the ledger. On the 2026-10-24 due check, Gmail contained no approval message, current indexed search results contained no HTML Docs profile, and both documented public search endpoints returned HTTP 503 with data_temporarily_unavailable and a 600-second retry hint. Source inspection confirmed that private submission status requires the intentionally discarded 48-character receipt token, so no guessed or unauthorized status request was attempted."
+      "blocker": "The public OpenAgentSkill registry and agent-skill search APIs both returned HTTP 503 data_temporarily_unavailable during the 2026-10-27 due status check; the homepage also reports that live API and source refresh are paused. The private receipt token was intentionally not retained, and no canonical HTML Docs profile is visible.",
+      "next_action": "Wait for OpenAgentSkill to resume its public registry API, then check the exact-name profile and existing receipt without resubmitting; the next quiet check is 2026-11-10.",
+      "notes": "Qualified as a free, open agent-skill registry with a published community review queue, asynchronous moderation, zero-star eligibility, source deduplication, static review, and no required account, payment, reciprocal badge, CAPTCHA, password, OTP, or OAuth grant. On 2026-10-17, exact-name and maker searches through the live registry API returned no canonical HTML Docs listing. The published validator then accepted the exact nested public skill at html-docs/SKILL.md on pinned source revision f403932d87fcc79680e3eb9bf383fc8a19cd6dc8 and returned its full metadata. One policy-compliant free-acquisition submission was sent through the public API with developer-tools classification, factual documentation, HTML, publishing, and video tags, and maker GitHub attribution to raunaqbn. OpenAgentSkill returned HTTP 202, accepted the item, and placed receipt 70e37f47-2474-458d-a0a2-f60f4b760947 in submitted status. The private receipt token was not retained or written to the ledger. On the 2026-10-24 due check, both documented public search endpoints returned HTTP 503 with data_temporarily_unavailable and a 600-second retry hint. On the 2026-10-27 due check, both exact-name and maker API searches again returned HTTP 503, while the public homepage stated that live statistics and source refresh are paused; indexed exact-name searches still showed no canonical profile. Gmail could not be rechecked because the browser session timed out while the host was locked. Private receipt status was not queried without the intentionally discarded token, and no duplicate was submitted."
     },
     {
       "name": "BotMarket",
@@ -1626,14 +1641,73 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-10-11T19:24:38-07:00",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "contact_name": "Raunaq Naidu",
       "contact_email": "raunaq.naidu@gmail.com",
       "submission_response": "HTTP 201 {\"ok\":true}",
       "blocker": "none",
-      "next_action": "Check for a reviewed public profile or reviewer question on 2026-10-27; do not submit a duplicate while review is pending.",
-      "notes": "Qualified as a relevant free directory with a published human installation review, public source and reproducible-install requirements, no sponsored placements, and no existing HTML Docs result in its live server API or indexed exact-name, repository, and domain searches. One factual submission was accepted with HTTP 201. On 2026-10-20, the published server and skill indexes still contained 25 and 6 records respectively with no exact HTML Docs match, and likely profile URLs returned HTTP 404, so review remains pending and no duplicate was submitted. The connected Gmail tab could not be read because the Mac session was locked, so no inbox decision was inferred."
+      "next_action": "Check for a reviewed public profile or reviewer question on 2026-11-03; do not submit a duplicate while review is pending.",
+      "notes": "Qualified as a relevant free directory with a published human installation review, public source and reproducible-install requirements, no sponsored placements, and no existing HTML Docs result in its live server API or indexed exact-name, repository, and domain searches. One factual submission was accepted with HTTP 201. On 2026-10-20, the published server and skill indexes still contained 25 and 6 records respectively with no exact HTML Docs match, and likely profile URLs returned HTTP 404. The 2026-10-27 public exact-name search again returned no indexed result and the likely /servers/html-docs/html-docs-mcp-server profile URL returned HTTP 404, so review remains pending and no duplicate was submitted. Gmail could not be rechecked because the browser session timed out while the host was locked."
+    },
+    {
+      "name": "AgentSkillsDir",
+      "url": "https://agentskillsdir.com/submit",
+      "channel": "agent-skill-directory",
+      "priority": 2,
+      "status": "blocked-submissions-closed",
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-10",
+      "recipient": "submit@agentskillsdir.com",
+      "outreach_subject": null,
+      "blocker": "The public submission API returned HTTP 503 with code -1 and the explicit message ‘Resource submissions are currently closed.’ No submission was accepted and no email was sent.",
+      "next_action": "Do not retry while submissions are closed. Reopen only after the directory publicly confirms its review queue has reopened; the accepted WingMan listing is the current active submission.",
+      "notes": "The free directory's published policy accepts public Claude skills, plugins, agents and MCP servers through a manually reviewed queue; it requires a public source with SKILL.md/README or a published package, a pinnable commit, stated source terms and an actively usable project, and accepts no paid listings. Exact-name, repository and site-search checks found no HTML Docs entry. The official form was accessible without an account or CAPTCHA, but its public POST /api/submit endpoint returned HTTP 503 {\"code\":-1,\"message\":\"Resource submissions are currently closed.\"}. No data was accepted, no retry was made, and no email or account action occurred."
+    },
+    {
+      "name": "TrackMCP",
+      "url": "https://www.trackmcp.com/submit-mcp",
+      "channel": "mcp-directory",
+      "priority": 2,
+      "status": "blocked-site-protection",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-10",
+      "recipient": null,
+      "outreach_subject": null,
+      "blocker": "Although the public page advertises a free moderated GitHub-repository listing and an optional paid feature, a direct request to the submission form received a Cloudflare ‘Attention Required’ security page. The form could not be safely inspected for an interactive challenge, so no submission was attempted.",
+      "next_action": "Do not bypass the site protection or attempt a paid feature. Recheck only if the public form is ordinarily accessible without a CAPTCHA or other challenge.",
+      "notes": "The published form asks for a GitHub repository and email, says listings are reviewed before publication, and states the basic listing is always free; an $8/month featured upgrade is optional. Exact-name, repository and public-index searches found no HTML Docs listing. Direct retrieval of the public submit page returned the site's Cloudflare security interstitial rather than the form, so the campaign did not submit, solve a challenge, transmit data, or select any paid option."
+    },
+    {
+      "name": "WingMan Protocol Directory",
+      "url": "https://wingmanprotocol.com/submit",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "submitted",
+      "target": "https://www.html-docs.com/developers",
+      "submission_endpoint": "https://wingmanprotocol.com/submit",
+      "submission_payload": {
+        "name": "HTML Docs MCP Server",
+        "kind": "mcp-server",
+        "url": "https://www.html-docs.com/mcp",
+        "repo_url": "https://github.com/raunaqbn/html-docs-skill",
+        "description": "Create, inspect, update, comment on, and version collaborative HTML documents through MCP. A companion skill guides agents through source-grounded documents, narrated videos, and courses; publication stays an explicit user decision.",
+        "categories": ["documentation", "documents-office", "collaboration"],
+        "website_url": "https://www.html-docs.com/",
+        "docs_url": "https://www.html-docs.com/developers"
+      },
+      "submitted_at": "2026-10-27T06:08:09-07:00",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
+      "submission_response": "HTTP 200 {\"ok\":true,\"slug\":\"html-docs-mcp-server\",\"status\":\"pending\",\"note\":\"Listings are reviewed before they go live.\"}",
+      "listing_slug": "html-docs-mcp-server",
+      "recipient": null,
+      "outreach_subject": null,
+      "blocker": "none",
+      "next_action": "Check whether the reviewed listing is public on 2026-11-03, record the exact canonical profile and verify its links before marking it live; do not resubmit or purchase the optional featured placement.",
+      "notes": "The official directory accepts free, human-reviewed listings for tools, MCP servers, skills and agents; its published POST /submit workflow requires no account, CAPTCHA or paid placement. Exact campaign-ledger, exact-name, repository and current public-catalog searches found no prior HTML Docs entry. Submitted one factual MCP listing with the public MCP endpoint, canonical repository, homepage, developer documentation and relevant categories; no email, user identity, payment, account, claim or OAuth permission was transmitted. The API accepted it with HTTP 200 and returned slug html-docs-mcp-server, status pending. This is not yet a live backlink."
     },
     {
       "name": "ComposioHQ/awesome-claude-skills",
@@ -1643,13 +1717,13 @@
       "status": "open",
       "target": "https://www.html-docs.com/agents",
       "submitted_at": "2026-10-13T16:36:50-07:00",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "submission_title": "Add HTML Docs Publisher skill",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-composio/commit/526f2186a4c29599e5c47e50a9a35eddee90eb42",
       "blocker": "none",
-      "next_action": "Monitor pull request 2216 and its repository checks; next quiet check is 2026-10-27 unless a maintainer responds first. After merge, verify the exact public list and skill anchors and retain only the live canonical placement URL.",
-      "notes": "High-value active Claude-skills catalog with a published pull-request workflow and a directly relevant Document Processing category. Exact repository, issue, pull-request, campaign-ledger, and current brand-mention searches found no existing HTML Docs entry. One tailored README contribution links the canonical public skill directory, uses a factual workflow description, and discloses Codex assistance. On 2026-10-20 pull request 2216 remained open and mergeable with no comments or reviews, retained the ready-to-merge label, and still had three successful checks. No reminder was posted because no maintainer requested information."
+      "next_action": "Monitor pull request 2216 and its repository checks; next quiet check is 2026-11-03 unless a maintainer responds first. After merge, verify the exact public list and skill anchors and retain only the live canonical placement URL.",
+      "notes": "High-value active Claude-skills catalog with a published pull-request workflow and a directly relevant Document Processing category. Exact repository, issue, pull-request, campaign-ledger, and current brand-mention searches found no existing HTML Docs entry. One tailored README contribution links the canonical public skill directory, uses a factual workflow description, and discloses Codex assistance. On 2026-10-20 pull request 2216 was ready to merge and three checks passed; the 2026-10-27 due check reconfirmed it remains open, mergeable, ready-to-merge, with the same three successful checks and no comments or reviews. No reminder was posted because no maintainer requested information."
     },
     {
       "name": "VoltAgent/awesome-agent-skills",
@@ -1719,13 +1793,13 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-16T17:28:27-07:00",
-      "checked_at": "2026-10-23",
-      "follow_up_on": "2026-10-30",
+      "checked_at": "2026-10-27",
+      "follow_up_on": "2026-11-03",
       "submission_title": "docs: add HTML Docs",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-junminhong/commit/86c2aaca38206aae779bdd1db2694ae42a11b822",
       "blocker": "none",
       "next_action": "Monitor pull request 80 for maintainer feedback; after merge, verify the exact English and Traditional Chinese README anchors and retain only the live canonical placement URL.",
-      "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. On 2026-10-23 pull request 80 remained open and mergeable at the same verified head commit with the same two README additions and no comments, reviews, labels, or checks. No reminder or duplicate submission was posted because no maintainer requested information. The pull request discloses ownership plus Codex assistance."
+      "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. On 2026-10-27 pull request 80 remained open and mergeable at the same verified head commit, with no comments, reviews, labels, or checks. No reminder or duplicate submission was posted because no maintainer requested information. The pull request discloses ownership plus Codex assistance."
     },
     {
       "name": "ngm9/utkrusht-task HTML Docs share mention",
@@ -2145,8 +2219,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-26T09:02:21-07:00",
-    "summary": "Reverified the approved TensorBlock MCP Index placement and cleared its obsolete follow-up as the highest-value non-duplicate action after checking the campaign inbox, OpenAgentSkill receipt, open submissions, duplicates, and current brand mentions. The canonical profile at https://www.tensorblock.co/mcp/servers/github-raunaqbn-html-docs-skill-b88efffc returns HTTP 200, declares index,follow, uses a self-referencing canonical URL, names HTML Docs MCP Server, reproduces the factual MCP description, and exposes a direct followed link to https://github.com/raunaqbn/html-docs-skill with no nofollow attribute. It mentions https://www.html-docs.com/developers in visible description text but does not make that URL clickable, so it remains a verified ecosystem backlink to the canonical repository rather than a direct html-docs.com backlink. The stale 2026-08-10 follow-up was removed without a duplicate submission or account claim. Gmail contained no campaign approval, maintainer, or editorial reply; the only matching messages were successful Vercel deployment notices for prior ledger updates. The OpenAgentSkill public registry APIs still returned HTTP 503 data_temporarily_unavailable and no canonical HTML Docs profile was visible, so receipt 70e37f47-2474-458d-a0a2-f60f4b760947 remains pending without a duplicate submission. Pull requests 80, 380, 2216, 566, 384, 67, and 119 remain open without new maintainer replies; pull request 2216 remains ready-to-merge with three successful checks, pull request 67 remains conflicting, and pull requests 384 and 119 still show only their old unrelated Vercel authorization failures. VoltAgent pull request 1206 remains closed unmerged without explanation, and Ezeafk issue 17 remains open without comments. GitHub code search still found only the two known HTML Capsule references; broader discovery resurfaced known Glama, MCP Servers, SkillMD, SaaSHub, HTML Capsule, and other previously recorded pages, with no additional unrecorded direct html-docs.com backlink. Newly live links: none. Pending submissions include OpenAgentSkill receipt 70e37f47-2474-458d-a0a2-f60f4b760947, junminhong pull request 80, ProMCP, ComposioHQ pull request 2216, Skillboard, pull request 380, Awesome Claude Skills review html-docs-skill-vau7, issue 17, and pull requests 384, 67, 119, and 566. Editorial replies: none new; Agensi remains closed because its only path requires an account and upload. The next best action is to retry the exact-name OpenAgentSkill registry check and review the 2026-10-27 cohort, then check pull requests 80 and 380 on 2026-10-30, responding sooner if a maintainer acts."
+    "at": "2026-10-27T07:13:49-07:00",
+    "summary": "Completed the due open-submission, duplicate, reply, and current-brand-mention checks. One new no-cost, policy-compliant submission went to the WingMan Protocol Directory's human-reviewed queue: https://wingmanprotocol.com/submit accepted the factual HTML Docs MCP listing with slug html-docs-mcp-server and status pending (HTTP 200). The exact payload and follow-up date 2026-11-03 are recorded in the ledger; it is not yet a live backlink. No email, user identity, payment, account, claim, or OAuth permission was sent or used. AgentSkillsDir's free form was open but its public submission API returned HTTP 503 explicitly stating submissions are closed, so no item or email was sent. TrackMCP's free form returned a Cloudflare security interstitial; no submission or CAPTCHA attempt was made. The due Skillboard exact search returned zero results and likely profile URLs returned 404, so its existing accepted submission remains pending without a duplicate. ProMCP's exact-name search showed no entry and the likely profile URL returned 404, also pending without resubmission. OpenAgentSkill exact-name and maker APIs returned HTTP 503 and its homepage says live API/source refresh are paused; no profile appeared, the private receipt token was not retained, and no guessed private status request or duplicate submission was made. The Chrome Gmail tab could not be read because the computer-use request timed out while the host was locked; no approval or reply was inferred and no email was sent. GitHub due checks found PR 2216 still open, mergeable, ready-to-merge with three successful checks and no comments/reviews; PRs 80 and 380 open and mergeable with no comments/reviews/checks. PR 566 remains open/mergeable without comments/reviews/checks; PR 384 has one old comment and no review; PR 119 has one old comment and no review; PR 67 remains open with a merge conflict; issue 17 remains open without comments; VoltAgent PR 1206 remains closed. Current exact-name/domain search surfaced already recorded references (including RuleSkill and M8ven) but no additional unrecorded direct html-docs.com backlink. Newly live links: none. Pending includes WingMan, Skillboard, ProMCP, OpenAgentSkill, PRs 80, 380, 2216, 384, 67, 119, and 566, Ezeafk issue 17, and the Awesome Claude Skills review. Editorial replies: none verified this run; Agensi remains closed under its account/upload gate. Next best action: check WingMan, Skillboard and ProMCP review outcomes on 2026-11-03, retry OpenAgentSkill only after its public APIs resume, and respond if a maintainer or editor contacts us."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
