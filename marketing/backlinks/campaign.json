@@ -306,10 +306,10 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-28",
+      "follow_up_on": "2026-10-31",
       "blocker": "none",
-      "next_action": "Monitor maintainer review and answer factual questions; next quiet check is 2026-10-27 unless the maintainer responds first. After merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
+      "next_action": "Monitor maintainer review and answer factual questions; next quiet check is 2026-10-31 unless the maintainer responds first. After merge, replace this pull request URL with the exact public README anchor for HTML Docs.",
       "notes": "Submitted one concise HTML Docs entry to the list's Document Skills section through its published fork-and-pull-request workflow. The entry links the canonical MIT-licensed repository and describes source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. Repository code, open issues, open pull requests, exact-name searches, current brand searches, and the campaign ledger contained no existing HTML Docs or html-docs entry before submission. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and the pull request discloses agent assistance with no paid placement or link exchange. On 2026-10-20 pull request 566 remained open and mergeable with no maintainer comments, reviews, labels, or status checks. No reminder was posted because there is no maintainer request and a duplicate follow-up would add no editorial value."
     },
     {
@@ -393,7 +393,7 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-10-27",
+      "checked_at": "2026-10-28",
       "follow_up_on": "2026-11-03",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
@@ -679,6 +679,21 @@
     }
   ],
   "prospects": [
+    {
+      "name": "bswvladimir-beep/awesome-mcp-servers-1 fork mention",
+      "url": "https://github.com/bswvladimir-beep/awesome-mcp-servers-1/blob/main/docs/content-management-systems-cms.md",
+      "channel": "github-fork-brand-mention",
+      "priority": 0,
+      "status": "unearned-fork-mention",
+      "target": "https://www.html-docs.com/developers",
+      "checked_at": "2026-10-28",
+      "follow_up_on": "2026-11-10",
+      "recipient": null,
+      "outreach_subject": null,
+      "blocker": "The reference is in a zero-star GitHub fork of TensorBlock/awesome-mcp-servers, last pushed 2026-08-03; it is not an earned independent placement or new referring domain. No published invitation to contribute was found.",
+      "next_action": "Monitor the canonical upstream list for an independently curated HTML Docs entry; do not submit to or pitch the inactive fork.",
+      "notes": "Public search surfaced a README row naming HTML Docs and the developer documentation URL. The repository API confirms it is a fork of TensorBlock/awesome-mcp-servers with zero stars and no recent activity. Treat this as a discovered mention on the existing GitHub domain only, not a new earned backlink."
+    },
     {
       "name": "Glama",
       "url": "https://glama.ai/mcp/servers/raunaqbn/html-docs-skill",
@@ -1264,12 +1279,12 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-28",
+      "follow_up_on": "2026-11-03",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
-      "next_action": "Monitor the public review page and live directory for manual acceptance without soliciting votes; next quiet check is 2026-10-27. If accepted, record and verify the canonical public profile without opening a duplicate submission.",
+      "next_action": "Monitor the public review page and live directory for manual acceptance without soliciting votes; next quiet check is 2026-11-03. If accepted, record and verify the canonical public profile without opening a duplicate submission.",
       "notes": "Qualified as a free, manually reviewed, current directory with an active awaiting-review queue. The published form accepts a GitHub repository, category, optional public submitter name, and optional reviewer note. Exact-name, domain, repository, ledger, and catalog checks found no HTML Docs duplicate. One factual Skills-category submission was accepted and immediately produced the public review URL. On 2026-10-20 the review page still returned HTTP 200, linked the canonical repository, showed zero votes, and remained a review page; the likely canonical profile URL returned HTTP 404. No votes were solicited and no duplicate submission was made. No account, CAPTCHA, payment, upload, reciprocal link, OAuth grant, or new permission was involved."
     },
     {
@@ -1313,10 +1328,10 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-10-20",
-      "follow_up_on": "2026-10-27",
+      "checked_at": "2026-10-28",
+      "follow_up_on": "2026-10-31",
       "blocker": "none",
-      "next_action": "Monitor maintainer review; next quiet check is 2026-10-27 unless the maintainer responds first. If merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
+      "next_action": "Monitor maintainer review; next quiet check is 2026-10-31 unless the maintainer responds first. If merged, verify the HTML Docs entry on the public README and replace the pull request URL with the exact list anchor.",
       "notes": "Active curated Claude-skills list with 9,953 stars and 1,423 forks when qualified on 2026-08-13. The README publishes a fork-and-pull-request contribution workflow and a specific Document Skills section. One factual line was submitted after duplicate checks across repository code, issues, pull requests, web search, and the campaign ledger. The 2026-10-20 check found pull request 566 still open and mergeable with no maintainer comments, reviews, labels, or status checks, so no duplicate reminder was posted."
     },
     {
@@ -2219,7 +2234,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-10-28T11:45:18-07:00",
+    "at": "2026-10-28T18:04:24-07:00",
+    "details": "Fresh Gmail checks through 2026-10-28 found no approval or editorial reply; the only campaign email was the GitHub PR #380 branch-sync notification. PR #380 remains open and mergeable at head 8dab65845c299d4828de014a3875925d908e53b8, its README contribution is intact, both checks pass, and there are no comments or reviews. Due PR #566 is still open and mergeable without comments/reviews/checks; the Awesome Claude Skills vote page still requests votes and is not an approved profile. WingMan remains pending and absent from the current public directory search. A new search result exposed the existing HTML Docs row on a zero-star, inactive GitHub fork; it is logged as an unearned fork mention, not a new referring domain or earned link. No outreach or duplicate submission was warranted. Newly live links: none. Next: recheck PR #380 and other pending PRs on 2026-10-30; check moderated directory outcomes on 2026-11-03.",
     "summary": "Checked approval mail, open submissions, PRs, duplicate candidates, and current brand mentions on 2026-10-28. Gmail searches found no new directory approval, editor reply, or maintainer message; the only new campaign-relevant notice was GitHub's PR #380 branch update. The maintainer synced upstream main into the contribution branch at head 8dab65845c299d4828de014a3875925d908e53b8; PR #380 remains open and mergeable, its README entry is intact, link-checker and markdown-lint pass, and there are no comments or reviews. No reply or reminder was needed. WingMan remains pending moderation with no public listing found in the current directory search. Skillboard, ProMCP, and OpenAgentSkill remain pending; AgentSkillsDir submissions remain closed and TrackMCP is protected by a Cloudflare interstitial. Search results resurfaced already-recorded listings and pages, with no newly identified live link to html-docs.com. Newly live links: none. Editorial replies: none new. Next action: recheck PR #380 and other pending work on 2026-10-30; check WingMan, Skillboard, and ProMCP review outcomes on 2026-11-03, and retry OpenAgentSkill when its public APIs resume."
   },
   "automation": {
