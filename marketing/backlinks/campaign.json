@@ -341,10 +341,10 @@
       "type": "editorial-pull-request",
       "submitted_at": "2026-10-05T09:13:12-07:00",
       "checked_at": "2026-11-05",
-      "follow_up_on": "2026-11-11",
+      "follow_up_on": "2026-11-12",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
-      "blocker": "none",
-      "next_action": "Monitor maintainer review and answer factual or safety questions; next quiet check is 2026-11-11. After merge, replace this pull request URL with the exact public README anchor for html-docs; do not post a reminder unless the maintainer requests information.",
+      "blocker": "Awaiting maintainer review; the latest Validate Links workflow notification reported that no jobs ran, so it exposed no new link-validation result. The pull request remains open at the same head.",
+      "next_action": "Monitor maintainer review and answer factual or safety questions; next quiet check is 2026-11-12. After merge, replace this pull request URL with the exact public README anchor for html-docs; do not post a reminder unless the maintainer requests information.",
       "notes": "Submitted one policy-compliant row to the active Documentation & Automation table after the campaign ledger, upstream README and code, open and closed pull requests, issues, and exact current brand searches showed no existing HTML Docs entry or duplicate submission. The 534-star directory has current October 2026 merges and publishes a fork-and-pull-request workflow requiring a working SKILL.md, clear documentation, active maintenance, open source, Claude relevance, and a concise task-focused description under 150 characters. The contribution links the canonical MIT-licensed skill folder and describes the source-to-cited-document, narrated-explainer, course, publishing, and review workflow in 111 characters. The source URL returned HTTP 200, git diff validation passed, and the pull request disclosed Codex assistance. On the scheduled 2026-10-12 check, pull request 380 remained open and mergeable but unstable, with no maintainer comments, reviews, or status checks; no reminder was posted because no editor requested information. On 2026-10-23 it remained open and mergeable at the same head commit with no comments, reviews, labels, or checks; no reminder was posted because no editor requested information. On 2026-10-28 the author synced upstream main into the contribution branch (head 8dab65845c299d4828de014a3875925d908e53b8); the PR remains open and mergeable, its README entry remains intact, and both link-checker and markdown-lint checks pass. No maintainer comment or review was present, so no response or reminder was sent; next quiet check remains 2026-10-30. No account creation, CAPTCHA, payment, paid placement, reciprocal link, mass outreach, or new OAuth permission was used."
     },
     {
@@ -1364,11 +1364,11 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-05T09:13:12-07:00",
-      "checked_at": "2026-11-04",
-      "follow_up_on": "2026-11-11",
+      "checked_at": "2026-11-05",
+      "follow_up_on": "2026-11-12",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "none",
-      "next_action": "Monitor pull request 380 for maintainer review; next quiet check is 2026-11-11. If merged, verify the exact html-docs README anchor and replace the pull request URL; do not post a duplicate submission or unsolicited reminder.",
+      "next_action": "Monitor pull request 380 for maintainer review; next quiet check is 2026-11-12. If merged, verify the exact html-docs README anchor and replace the pull request URL; do not post a duplicate submission or unsolicited reminder.",
       "notes": "Qualified as an active 534-star Claude-skill directory with multiple recent October 2026 merges, an explicit Documentation & Automation category, and published quality and submission rules. Exact checks across the campaign ledger, README, repository code, open and closed pull requests, issues, and current brand searches found no HTML Docs entry or submission. One alphabetized 111-character row was submitted through the documented fork-and-pull-request workflow, linking the canonical MIT-licensed skill folder. The source returned HTTP 200, git diff validation passed, and agent assistance was disclosed. On the scheduled 2026-10-16 check, pull request 380 remained open and mergeable with no maintainer comments, reviews, labels, or status checks. On 2026-10-23 it remained open and mergeable at the same head commit with no comments, reviews, labels, or checks. On 2026-10-28 the author synced upstream main into the contribution branch (head 8dab65845c299d4828de014a3875925d908e53b8); the PR remains open and mergeable, its README entry remains intact, and both link-checker and markdown-lint checks pass. On 2026-11-05 GitHub confirmed PR 380 remains open at that same head; the Validate Links workflow notification said no jobs ran, so it exposed no new link-validation result. No maintainer comment or review was present, so no response or reminder was sent. No reminder or duplicate submission was posted because no editor requested information."
     },
     {
