@@ -697,6 +697,21 @@
       "blocker": "The public pull request and upstream repository are no longer accessible. On 2026-10-25 the pull request URL redirected to shikaijiaoyu/awesome-agent-skills and returned HTTP 404, the GitHub repository API returned 404, the original owner no longer listed this repository, and an exact-title pull-request search found no replacement.",
       "next_action": "Keep closed and do not create a duplicate submission. Reopen this prospect only if the public repository or pull request is restored, a maintainer identifies a replacement submission, or HTML Docs appears in a public edition.",
       "notes": "Submitted one policy-compliant Content Creation contribution to the high-visibility libukai awesome-agent-skills repository, which had 5,171 stars and 459 forks when qualified on 2026-10-15. The repository advertises Issues welcome and pull requests, maintains Chinese, English, and Japanese editions, and has an exact content-creation category. Repository content, all 123 open pull requests, issues, campaign-ledger records, and current brand-mention searches found no existing HTML Docs entry. The contribution adds one concise, localized line to each of README.md, docs/README_EN.md, and docs/README_JA.md, links the canonical public skill directory, and accurately describes cited HTML documents, narrated videos, and collaborative courses. The exact skill URL returned HTTP 200 and git diff --check passed. Pull request 196 was open and mergeable with no checks, comments, reviews, or labels at submission. On 2026-10-22 pull request 196 remained open and mergeable at the submitted head commit with the same three README files and no checks, comments, reviews, or labels; no reminder was posted because no maintainer requested information. On 2026-10-25 the public pull request and upstream repository disappeared: the pull request URL redirected to shikaijiaoyu/awesome-agent-skills and returned HTTP 404, the GitHub repository API returned 404, libukai no longer listed the repository, and an exact-title pull-request search found no replacement. The submission commit remains available in the campaign fork but is not an upstream submission or live backlink; the ledger was closed without creating a duplicate. The pull request disclosed Raunaq ownership and Codex assistance. No email, account creation, password, OTP, API key, CAPTCHA, payment, reciprocal link, mass outreach, or OAuth permission was used."
+    },
+    {
+      "destination": "Teapawt public profile mirror",
+      "url": "https://teapawt.org/raunaqbn",
+      "target": "https://www.html-docs.com/",
+      "status": "live",
+      "type": "public-profile-mirror-direct-backlink",
+      "discovered_at": "2026-11-10",
+      "verified_at": "2026-11-11",
+      "checked_at": "2026-11-11",
+      "follow_up_on": null,
+      "anchor_text": "html-docs.com",
+      "blocker": "none",
+      "next_action": "Monitor the public profile mirror for removal or link changes; do not request a different link or manipulate the profile.",
+      "notes": "Found organically in the exact-name/domain review, not through a campaign submission or outreach. On 2026-11-11 the public profile returned HTTP 200 and its HTML contained direct links to http://html-docs.com and https://html-docs.com, including a profile link card; the canonical apex target redirected to https://www.html-docs.com/ and returned HTTP 200. The public page also rendered the Nov 6 HTML Docs post with a clickable domain link. Count this as one newly verified referring domain, not multiple links."
     }
   ],
   "prospects": [
@@ -1195,8 +1210,13 @@
       "url": "https://www.uneed.best/",
       "channel": "product-directory",
       "priority": 3,
-      "status": "research",
-      "target": "https://www.html-docs.com/"
+      "status": "blocked-authorization",
+      "target": "https://www.html-docs.com/",
+      "checked_at": "2026-11-11",
+      "follow_up_on": null,
+      "blocker": "The official submission page allows a preview without an account but explicitly requires sign-up to save a listing. Creating a new account is outside this campaign's authorization.",
+      "next_action": "Do not create an account or submit. Reopen only if Uneed adds a free save/submit flow that requires no account, password, OTP, CAPTCHA, or new permission.",
+      "notes": "Checked https://www.uneed.best/submit-a-tool on 2026-11-11. Its published instructions say no account is needed to preview, then ask the submitter to sign up to save. No product data was submitted, no account was created, and no credentials or permissions were used."
     },
     {
       "name": "SaaSHub",
@@ -1925,6 +1945,22 @@
       "blocker": "A current exact-name search result shows the repository under an explainer-video GitHub topic, but a direct page fetch timed out. The canonical listing, link target, and any direct html-docs.com URL remain unverified; do not count this as a live placement or backlink.",
       "next_action": "Recheck the public topic page on 2026-11-12 if the host responds; verify exact listing and outbound links before counting or correcting.",
       "notes": "Discovered in the 2026-11-09 brand search; the result identifies raunaqbn/html-docs-skill, updated Nov 7. Direct page request timed out. No submission, outreach, account, claim, payment, CAPTCHA, OAuth grant, or new permission was used. This is an unverified repo-topic mention, not evidence of a direct HTML Docs link or new referring domain."
+    },
+    {
+      "name": "FreakyJolly November 2026 MCP guide",
+      "url": "https://freakyjolly.com/best-mcp-servers/",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "pitched",
+      "target": "https://www.html-docs.com/mcp",
+      "checked_at": "2026-11-11",
+      "follow_up_on": "2026-11-17",
+      "recipient": "jolly.exe@gmail.com",
+      "outreach_subject": "A publish-and-review workflow for your November MCP guide",
+      "contact_source": "https://freakyjolly.com/privacy-policy/",
+      "blocker": "none",
+      "next_action": "Wait for a reply through 2026-11-17; do not send another proactive pitch unless the editor replies or genuinely new editorial evidence appears.",
+      "notes": "The guide was published 2026-11-05 and updated 2026-11-06; it lists MCP servers by job with install commands and security guidance. Current page searches for HTML Docs and html-docs.com returned no match. The contact address is published by the site's privacy policy. One personalized email was sent 2026-11-10T04:48:24-08:00; the thread contained only the sent message when checked on 2026-11-11."
     }
   ],
   "outreach": [
@@ -2280,12 +2316,30 @@
       "blocker": "Joeri Brons confirmed that every Agensi listing requires an account and file upload and that Agensi does not support a link-only path to the public repository. Paid listings additionally require a payout path and KYC. Those requirements are outside this campaign's authorization.",
       "next_action": "No further outreach. Reopen only if Agensi publishes a free direct-link workflow that requires no account or upload.",
       "notes": "Responded once to Joeri Brons's inbound follow-up after checking the official seller page. The 2026-10-23T09:25:00-07:00 reply kept HTML Docs free and openly available at the canonical public skill repository, declined creating a seller account, uploading a gated copy, or enabling payouts, and asked only whether Agensi offers a free editorial or open-source direct-link path without account creation or file upload. Joeri replied at 2026-10-23T13:09:00-07:00 that every listing requires an account and upload and that no link-only path exists. No further reply was sent because the prior message already closed the loop if no compliant path existed. No paid placement, reciprocal link, account, password, OTP, KYC, file upload, payment, CAPTCHA, OAuth grant, or new permission was used."
+    },
+    {
+      "recipient": "jolly.exe@gmail.com",
+      "organization": "FreakyJolly",
+      "channel": "email",
+      "subject": "A publish-and-review workflow for your November MCP guide",
+      "status": "sent",
+      "sent_at": "2026-11-10T04:48:24-08:00",
+      "checked_at": "2026-11-11",
+      "follow_up_on": "2026-11-17",
+      "target": "https://www.html-docs.com/mcp",
+      "article_url": "https://freakyjolly.com/best-mcp-servers/",
+      "contact_source": "https://freakyjolly.com/privacy-policy/",
+      "gmail_thread_id": "1a1c580a3d3d3b89",
+      "gmail_message_id": "1a1c580a3d3d3b89",
+      "blocker": "none",
+      "next_action": "Await the editor's response through 2026-11-17; no second pitch or follow-up before then.",
+      "notes": "One personalized plain-text pitch referenced the Nov 5 guide's categories, current install-command format, local-versus-hosted choices, and security notes; proposed HTML Docs as an adjacent category for publishing and collaboratively reviewing generated HTML artifacts through MCP. It linked the MCP documentation, developer reference, and public skill source, offered a reproducible test scenario, and explicitly requested no paid placement or affiliate arrangement. The destination's published privacy policy lists this email address. Gmail showed one sent message and no reply when checked 2026-11-11."
     }
   ],
   "last_run": {
-    "at": "2026-11-09T09:07:25-08:00",
-    "details": "Checked the focused Gmail campaign inbox through 2026-11-09: no new approval, maintainer/editor reply, or submission confirmation; broader matching messages were prior Vercel deployment/invoice notices, not campaign responses. Rechecked five accessible campaign PRs (#384, #67, #80, #380, #2216) and Ezeafk issue #17; all remain open with no new actionable maintainer comment or review. #384 has only its old Vercel authorization bot comment, #67 remains conflicting, #80 now reports mergeable=false without comments, reviews, or requested changes, and #17 has zero comments. MCP Find #119 still returns 404 from the API and public URL; state remains unverified, not closed or merged. The Awesome Claude Skills review page still shows 3 stars and 0 votes; no vote was solicited. Four directory submissions remain pending: Awesome Claude Skills, Skillboard, ProMCP, and OpenAgentSkill. Public catalog exact searches for Skillboard (5,376 entries), ProMCP, and OpenAgentSkill found no HTML Docs listing; no duplicate was submitted. Verified the existing SaaSHub profile again at HTTP 200 with its self-canonical and followed primary link to https://www.html-docs.com; this is the already-counted referring domain, not a new link. Exact-name/domain checks found no new verified direct referring domain. Added an unverified Safaia repository-topic search mention at https://safaia.net/topics/explainer-video?l=typescript; direct fetch timed out, so neither the listing nor any direct website link is counted. HTML Capsule and RuleSkill remain previously recorded; WingMan remains the existing verified direct-link placement. No outreach was sent (subject/recipient N/A). No payment, CAPTCHA, account claim, credential, secret, reciprocal link, OAuth grant, or new permission was used. Next checks are Nov 11–12; respond only to a concrete maintainer/editor request, or update a submission URL after verifying an approved public profile.",
-    "summary": "No new verified live backlinks and no campaign replies. One existing SaaSHub direct backlink was reverified and remains counted; no new referring domain was confirmed. Four directory submissions remain pending, and the Safaia topic mention is unverified. Five PRs and Ezeafk issue #17 are open without an actionable maintainer request; MCP Find #119 is unverified. Next review Nov 11–12. No outreach, duplicate submission, vote solicitation, payment, CAPTCHA, claim, credential use, or permission grant occurred."
+    "at": "2026-11-11T09:09:48.710-08:00",
+    "details": "For the 2026-11-11 09:00 local run, checked campaign email and the latest FreakyJolly pitch thread: no editor reply, directory approval, or submission confirmation. The only matching recent email was an unrelated GitHub newsletter; a previous Vercel deployment notice is not a campaign response. Rechecked campaign PRs #384, #67, #80, #380, and #2216: all remain open; #384 has one old Vercel bot comment, #67 has none, #80 has none, #380 has none, and #2216 remains ready-to-merge with no comments. Ezeafk issue #17 remains open with zero comments. MCP Find #119 remains unverified because the GitHub API and public URL last returned 404; no outcome is inferred. Four directory submissions remain pending: Awesome Claude Skills, Skillboard, ProMCP, and OpenAgentSkill; no approval arrived and no duplicate was submitted. The exact-name/domain review surfaced the public Teapawt profile mirror at https://teapawt.org/raunaqbn; it returned HTTP 200 and its HTML contains direct links to the canonical HTML Docs domain, which redirects to https://www.html-docs.com/ and returns HTTP 200. This is one newly verified referring domain discovered organically; no submission or outreach was made to Teapawt. The existing FreakyJolly pitch to jolly.exe@gmail.com (subject: A publish-and-review workflow for your November MCP guide) remains unanswered; the public article still has no HTML Docs mention. The recipient address is published in the site's privacy policy. Uneed's official submission form permits preview without an account but requires sign-up to save; it is marked blocked-authorization and no account or submission was created. Safaia remains unverified, and existing HTML Capsule, RuleSkill, Glama, and WingMan entries are not new referring domains. No payment, CAPTCHA, account creation, password, OTP, secret, reciprocal link, or OAuth permission was used. Next best action: wait until 2026-11-17 for a possible FreakyJolly reply; the next campaign check is 2026-11-11 16:00 local.",
+    "summary": "One newly verified direct backlink was found on the public Teapawt profile mirror (one new referring domain; no campaign submission). Four directory submissions and five PRs remain pending; Ezeafk issue #17 is open, and MCP Find #119 remains unverified. One personalized editorial pitch to jolly.exe@gmail.com remains unanswered; follow-up is due 2026-11-17. Uneed saving requires a new account, so the prospect is blocked without sign-up. No paid placement, duplicate submission, CAPTCHA, credential use, account creation, or new permission was used."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
