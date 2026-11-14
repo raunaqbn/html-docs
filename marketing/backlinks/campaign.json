@@ -712,6 +712,22 @@
       "blocker": "none",
       "next_action": "Monitor the public profile mirror for removal or link changes; do not request a different link or manipulate the profile.",
       "notes": "Found organically in the exact-name/domain review, not through a campaign submission or outreach. On 2026-11-11 and 2026-11-12 the public profile returned HTTP 200 and contained direct links to http://html-docs.com and https://html-docs.com, including a profile link card; the canonical apex target redirected to https://www.html-docs.com/ and returned HTTP 200. The public page rendered the Nov 6 HTML Docs post with a clickable domain link. Count this as one verified referring domain, not multiple links; no additional live link was acquired on 2026-11-12."
+    },
+    {
+      "destination": "The AI Future — Best AI documentation tools in 2026",
+      "url": "https://the-ai-future.com/tools/ai-documentation-tools",
+      "target": "https://www.html-docs.com/agents",
+      "status": "pitched",
+      "type": "editorial-outreach",
+      "submitted_at": "2026-11-13T16:43:30-08:00",
+      "checked_at": "2026-11-13",
+      "follow_up_on": "2026-11-20",
+      "recipient": "hello@the-ai-future.com",
+      "outreach_subject": "A post-generation workflow missing from your AI documentation roundup",
+      "contact_source": "https://the-ai-future.com/contact",
+      "blocker": "none",
+      "next_action": "Await a response through 2026-11-20; do not follow up before then unless the editor replies.",
+      "notes": "The Nov 13 guide covers developer-doc platforms, wikis, and process capture, and its FAQ says ChatGPT and Claude can draft docs but do not host, version, or sync the finished result. The live article contained no HTML Docs or html-docs.com mention. The official contact page welcomes story tips and editorial messages and publishes hello@the-ai-future.com; the editorial policy says companies cannot pay for coverage. One personalized pitch offered HTML Docs as an adjacent post-generation artifact publishing and collaboration workflow, a test command, the agent guide, developer reference, and public implementation. The pitch requested no paid placement or affiliate arrangement. Gmail confirmed one sent message and no reply on 2026-11-13."
     }
   ],
   "prospects": [
@@ -1961,6 +1977,22 @@
       "blocker": "none",
       "next_action": "Wait for a reply through 2026-11-17; do not send another proactive pitch unless the editor replies or genuinely new editorial evidence appears.",
       "notes": "The guide was published 2026-11-05 and updated 2026-11-06; it lists MCP servers by job with install commands and security guidance. Current page searches for HTML Docs and html-docs.com returned no match. The contact address is published by the site's privacy policy. One personalized email was sent 2026-11-10T04:48:24-08:00; the thread contained only the sent message when checked on 2026-11-11."
+    },
+    {
+      "name": "The AI Future — Best AI documentation tools in 2026",
+      "url": "https://the-ai-future.com/tools/ai-documentation-tools",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "pitched",
+      "target": "https://www.html-docs.com/agents",
+      "checked_at": "2026-11-13",
+      "follow_up_on": "2026-11-20",
+      "recipient": "hello@the-ai-future.com",
+      "outreach_subject": "A post-generation workflow missing from your AI documentation roundup",
+      "contact_source": "https://the-ai-future.com/contact",
+      "blocker": "none",
+      "next_action": "Await a response through 2026-11-20; do not follow up before then unless the editor replies.",
+      "notes": "The live Nov 13 article is an exact-fit AI documentation comparison and had no HTML Docs mention. The public contact page invited story tips and editorial messages and published the recipient address. One tailored pitch was sent 2026-11-13T16:43:30-08:00, referencing the article's documentation-platform scope and missing post-generation publishing/review step. No paid placement or affiliate arrangement was requested; no reply was present at the 2026-11-13 check."
     }
   ],
   "outreach": [
@@ -2334,12 +2366,30 @@
       "blocker": "none",
       "next_action": "Await the editor's response through 2026-11-17; no second pitch or follow-up before then.",
       "notes": "One personalized plain-text pitch referenced the Nov 5 guide's categories, current install-command format, local-versus-hosted choices, and security notes; proposed HTML Docs as an adjacent category for publishing and collaboratively reviewing generated HTML artifacts through MCP. It linked the MCP documentation, developer reference, and public skill source, offered a reproducible test scenario, and explicitly requested no paid placement or affiliate arrangement. The destination's published privacy policy lists this email address. Gmail showed one sent message and no reply when checked 2026-11-11."
+    },
+    {
+      "recipient": "hello@the-ai-future.com",
+      "organization": "The AI Future",
+      "channel": "email",
+      "subject": "A post-generation workflow missing from your AI documentation roundup",
+      "status": "sent",
+      "sent_at": "2026-11-13T16:43:30-08:00",
+      "checked_at": "2026-11-13",
+      "follow_up_on": "2026-11-20",
+      "target": "https://www.html-docs.com/agents",
+      "article_url": "https://the-ai-future.com/tools/ai-documentation-tools",
+      "contact_source": "https://the-ai-future.com/contact",
+      "gmail_thread_id": "1a1d78266b9167e0",
+      "gmail_message_id": "1a1d78266b9167e0",
+      "blocker": "none",
+      "next_action": "Await the editor's response through 2026-11-20; do not send a follow-up before then.",
+      "notes": "One personalized email to the publicly published editorial contact addressed the article's specific gap between AI-generated documentation and the post-generation step of publishing and collaboratively reviewing the finished HTML artifact. It linked the agent guide, developer reference, and public implementation, gave a reproducible test command, and explicitly requested neither paid placement nor an affiliate arrangement. Gmail showed the sent message as the only item in the thread at the 2026-11-13 check."
     }
   ],
   "last_run": {
-    "at": "2026-11-12T16:07:44.022-08:00",
-    "details": "For the 2026-11-12 16:00 local run, checked campaign inbox and existing outreach: no editor or maintainer reply, directory approval, or submission confirmation. An unrelated GitHub app-permission request was not approved; no new broad account permissions were granted. Rechecked campaign PRs #384, #67, #80, #380, and #2216: all remain open without actionable maintainer feedback; #384's old Vercel preview authorization request remains unrelated, and no permission was granted. Ezeafk issue #17 remains open without comments. MCP Find #119 remains unverified because its public GitHub endpoints returned 404; no closure or merge is inferred. Four directory submissions remain pending: Awesome Claude Skills, Skillboard, ProMCP, and OpenAgentSkill. Awesome Claude Skills remains a review/vote page, not a canonical profile; no votes were solicited. Skillboard and ProMCP have no verified public HTML Docs profile. OpenAgentSkill's public New Skills queue was ready for its next submission but contained no HTML Docs listing; its private receipt token was intentionally not retained, so no receipt status is inferred. The existing Teapawt public profile remains HTTP 200 and links directly to HTML Docs; it is one previously verified referring domain, with no additional live link acquired this run. Current exact-name/domain brand review found no other newly verifiable direct backlink; the Safaia topic-index mention remains unverified after a direct request timed out. The FreakyJolly pitch to the published address jolly.exe@gmail.com remains unanswered; its thread still contains only the Nov 10 sent message, and the article has no HTML Docs mention. No follow-up is due before 2026-11-17. Uneed saving remains blocked on account creation, and no account or submission was created. No paid placement, duplicate submission, CAPTCHA, credential, password, OTP, secret, reciprocal link, or OAuth permission was used. Next best action: wait through 2026-11-17 for an editorial reply and check pending moderation again on 2026-11-19.",
-    "summary": "No new live backlinks or campaign replies this run. The previously verified Teapawt profile remains one direct-link referring domain. Four free directory reviews (Awesome Claude Skills, Skillboard, ProMCP, OpenAgentSkill) and five curated-list PRs remain pending; Ezeafk issue #17 remains open and MCP Find #119 unverified. The single FreakyJolly editorial pitch is unanswered, with no follow-up before 2026-11-17. Uneed remains blocked because saving requires an account. No payment, duplicate submission, CAPTCHA, credential use, account creation, or new permission was used."
+    "at": "2026-11-13T20:19:42-08:00",
+    "details": "For the 2026-11-13 local run, checked campaign email and pending items. There were no editor/maintainer replies or directory approvals. The only matching GitHub email was an automated Vercel deployment notice for the prior ledger commit, not a campaign response. The FreakyJolly thread still contains only the Nov 10 sent pitch; its response window runs through Nov 17. Rechecked campaign PRs #384, #67, #80, #380, and #2216: all remain open without actionable maintainer feedback; #384 has only the old Vercel bot preview-authorization comment, which is unrelated and will not be authorized. Ezeafk issue #17 remains open with zero comments. MCP Find #119 remains unverified after public endpoints returned 404; no closure or merge is inferred. Four directory reviews remain pending: Awesome Claude Skills, Skillboard, ProMCP, and OpenAgentSkill. The Awesome Claude Skills URL is still a review/vote page, not a canonical profile; no votes were solicited. Skillboard and ProMCP have no verified public HTML Docs profile. OpenAgentSkill's public New Skills queue was ready for its next submission but had no HTML Docs listing; its private receipt token was intentionally not retained, so no receipt status is inferred. Current exact-name/domain searches surfaced repository-level GitHub topic/index mirrors but no new verifiable direct HTML Docs backlink; those do not constitute a new referring domain. The previously verified Teapawt profile remains live as one direct-link referring domain. Safaia remains unverified after a direct fetch timed out. A current AI documentation roundup at https://the-ai-future.com/tools/ai-documentation-tools had no HTML Docs mention and offered a clear adjacent post-generation publishing/review angle. Its official contact page publishes hello@the-ai-future.com for story tips and editorial messages, and its policy says companies cannot pay for coverage. After exact URL and Gmail duplicate checks, one personalized, evidence-led pitch was sent to that address at 2026-11-13T16:43:30-08:00 (subject: A post-generation workflow missing from your AI documentation roundup). Gmail shows the sent message as the only message in the thread; no reply is present. A further mailbox check at 2026-11-13T20:19:42-08:00 again found the AI Future thread contains only our sent message and no new response or approval; recent campaign-name/domain search results were limited to the sent pitch and automated deployment mail. No paid placement, duplicate submission, CAPTCHA, account creation, password, OTP, secret, reciprocal link, or new OAuth permission was used. Next best action: wait through Nov 17 for the FreakyJolly response window, then check outstanding moderation on Nov 19 and await The AI Future through Nov 20; do not send an unprompted follow-up sooner.",
+    "summary": "One personalized editorial pitch was sent to a publicly listed contact; a later Nov 13 mailbox recheck found no reply, approval, or new live backlink. The existing Teapawt direct-link profile remains one referring domain. Four free directory reviews, five curated-list PRs, and Ezeafk issue #17 remain pending; MCP Find #119 remains unverified. The FreakyJolly pitch is still unanswered (response window through Nov 17); the new AI Future pitch is due for a quiet recheck Nov 20. No payment, duplicate submission, CAPTCHA, credential use, account creation, or new permission was used."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
