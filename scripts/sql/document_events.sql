@@ -94,6 +94,15 @@ begin
 
   if tg_op = 'DELETE' then rec := old; else rec := new; end if;
 
+  -- A comment delete that is the cascade from deleting its document has no
+  -- document left to log against: the INSERT below would violate the
+  -- document_events FK and roll the document delete back.
+  if tg_op = 'DELETE' and not exists (
+    select 1 from public.documents where id = rec.document_id
+  ) then
+    return null;
+  end if;
+
   a_type := coalesce(to_jsonb(rec)->>'author_type', 'human');
   a_name := coalesce(to_jsonb(rec)->>'agent_name', rec.user_name, 'Someone');
 

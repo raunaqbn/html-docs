@@ -3321,6 +3321,12 @@ export async function updateDocumentTitle(id: string, title: string) {
 
 /**
  * Delete a document. Owner-only by default; admins can delete any doc.
+ *
+ * Goes through the same purge as the editor's delete rather than
+ * deleting the `documents` row directly: a bare delete cascades to
+ * editable_regions / document_comments, whose AFTER DELETE triggers
+ * then insert rows pointing at the document that is already gone, and
+ * the FK violation rolls the whole delete back.
  */
 export async function deleteDocument(id: string) {
   const supabase = await createClient()
@@ -3330,29 +3336,11 @@ export async function deleteDocument(id: string) {
     throw new Error('Must be logged in to delete documents')
   }
 
-  if (isAdmin(user)) {
-    const admin = createAdminClient()
-    const { error } = await admin.from('documents').delete().eq('id', id)
-    if (error) {
-      console.error('[v0] Delete document (admin) error:', error)
-      throw error
-    }
-    await bustDocumentCache(id)
-    return true
+  const result = await deleteDocumentAuthorized(id)
+  if (!result.ok) {
+    console.error('[v0] Delete document error:', result.error)
+    throw new Error(result.error)
   }
-
-  const { error } = await supabase
-    .from('documents')
-    .delete()
-    .eq('id', id)
-    .eq('owner_id', user.id)
-
-  if (error) {
-    console.error('[v0] Delete document error:', error)
-    throw error
-  }
-
-  await bustDocumentCache(id)
   return true
 }
 
@@ -3363,13 +3351,20 @@ export async function deleteDocument(id: string) {
  * (`deleteDocumentCompletely`, `deleteDocumentAuthorized`) gate access
  * first, then delegate here.
  *
- * `deleteDocument` only removes the `documents` row. Depending on how
+ * Removing only the `documents` row is not enough. Depending on how
  * each child table's FK is configured, that either cascades or orphans
  * the children — so this explicitly clears every doc-referencing table
  * first, then removes the document, then the uploaded images in
  * storage. Belt-and-suspenders: deleting child rows that a cascade
  * would also remove is harmless, and it makes the purge correct
  * regardless of the live DB's FK setup.
+ *
+ * Clearing the children first is also what keeps the delete from
+ * failing: editable_regions and document_comments have AFTER DELETE
+ * triggers that insert rows referencing the document, which violates
+ * the FK if they fire from the document's own cascade. Tabs are child
+ * documents the cascade reaches too, so their rows are cleared here
+ * as well.
  *
  * page_views is intentionally left alone — it keys on user_id / path,
  * not document_id, and is analytics history.
@@ -3383,6 +3378,14 @@ async function purgeDocumentCompletely(
     .select('*')
     .eq('id', documentId)
     .maybeSingle()
+
+  // The document plus its tabs (child documents, removed by the
+  // parent_document_id cascade when the root row is deleted).
+  const { data: tabs } = await admin
+    .from('documents')
+    .select('id')
+    .eq('parent_document_id', documentId)
+  const documentIds = [documentId, ...(tabs ?? []).map((tab) => tab.id as string)]
 
   // Every table that carries a document_id. Cleared before the
   // `documents` row so a non-cascading FK can't block the delete and
@@ -3402,7 +3405,7 @@ async function purgeDocumentCompletely(
     const { error } = await admin
       .from(table)
       .delete()
-      .eq('document_id', documentId)
+      .in('document_id', documentIds)
     if (error) {
       // Log and keep going — a missing table or edge error shouldn't
       // block the rest of the purge. The documents delete below is the
@@ -3413,17 +3416,19 @@ async function purgeDocumentCompletely(
 
   // Remove uploaded images stored under doc-images/<id>/… — a DB
   // delete never touches the storage bucket.
-  try {
-    const { data: files } = await admin.storage
-      .from('doc-images')
-      .list(documentId)
-    if (files && files.length > 0) {
-      await admin.storage
+  for (const id of documentIds) {
+    try {
+      const { data: files } = await admin.storage
         .from('doc-images')
-        .remove(files.map((f) => `${documentId}/${f.name}`))
+        .list(id)
+      if (files && files.length > 0) {
+        await admin.storage
+          .from('doc-images')
+          .remove(files.map((f) => `${id}/${f.name}`))
+      }
+    } catch (e) {
+      console.error('[purge] doc-images failed:', e)
     }
-  } catch (e) {
-    console.error('[purge] doc-images failed:', e)
   }
 
   // Native PDF/audio/video objects are not nested under the document id, so

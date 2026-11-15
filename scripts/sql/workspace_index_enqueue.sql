@@ -15,6 +15,12 @@ declare
 begin
   doc_id := coalesce(new.document_id, old.document_id);
   select workspace_id into ws from documents where id = doc_id;
+  -- No document: this region delete is the cascade from deleting the document
+  -- itself. There is nothing left to reindex, and enqueueing would violate the
+  -- workspace_index_jobs FK and roll the document delete back.
+  if not found then
+    return old;
+  end if;
   insert into workspace_index_jobs (document_id, workspace_id, state)
   values (doc_id, ws, 'pending')
   on conflict (document_id) where state = 'pending'
