@@ -17,6 +17,7 @@ import {
   bustDocumentCache as invalidateDocumentCache,
   docCacheTag,
 } from '@/lib/document-cache'
+import { loadDocumentSnapshot } from '@/lib/document-loader'
 import { canPublishNewPage, checkAndDebitCredits } from '@/lib/billing-ops'
 import { type BlockTypeId } from '@/components/blocks/block-types'
 import {
@@ -3130,36 +3131,12 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
  *
  * Don't use for the editor (`/documents/<id>`) — that needs fresh
  * regions every time; the editor's own state is the source of truth
- * after mount.
+ * after mount. The editor page calls `loadDocumentSnapshot` from
+ * `lib/document-loader.ts` (the uncached loader this wraps) instead.
  */
 export async function getDocumentCached(id: string): Promise<DocumentWithRegions | null> {
   const cached = unstable_cache(
-    async () => {
-      const admin = createAdminClient()
-      const { data: document, error: docError } = await admin
-        .from('documents')
-        .select('*')
-        .eq('id', id)
-        .single()
-      if (docError || !document) return null
-
-      let regions: EditableRegion[] = []
-      let structuredProjection = null
-      if (document.editor_engine === 'structured') {
-        structuredProjection = await getStructuredProjection(id, admin)
-      } else {
-        try {
-          regions = await fetchAllRegions<EditableRegion>(admin, id, '*')
-        } catch (regionsError) {
-          console.error('[v0] getDocumentCached regions error:', regionsError)
-        }
-      }
-      return {
-        ...document,
-        regions,
-        structured_projection: structuredProjection,
-      } as DocumentWithRegions
-    },
+    async () => loadDocumentSnapshot(id),
     [`doc-by-id`, id],
     { revalidate: 60, tags: [docCacheTag(id)] },
   )

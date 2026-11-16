@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
-import { claimDocument, getDocumentCached } from '@/lib/actions/documents'
+import { claimDocument } from '@/lib/actions/documents'
+import { loadDocumentSnapshot } from '@/lib/document-loader'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
@@ -33,10 +34,16 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
 
   // Run auth + doc fetch in parallel. Middleware already refreshed the
   // session, so these can safely overlap.
+  //
+  // The doc is read uncached on purpose. `getDocumentCached` serves the
+  // previous snapshot while it revalidates in the background, and typing
+  // saves don't invalidate it at all — and DocumentViewer keeps whatever it
+  // was mounted with — so the editor would open missing recent content that
+  // Present / PDF (which read the DB directly) already show.
   const supabase = await createClient()
   const [{ data: { user } }, document] = await Promise.all([
     supabase.auth.getUser(),
-    getDocumentCached(id),
+    loadDocumentSnapshot(id),
   ])
 
   // Anonymous users who saved a doc, then signed in / signed up, are bounced
