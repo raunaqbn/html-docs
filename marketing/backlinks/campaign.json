@@ -68,10 +68,10 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "blocker": "Pull request 384 remains mergeable but unstable because the only check is an unrelated Vercel preview authorization failure; there is no maintainer comment or requested change to answer, and no new OAuth permission will be granted.",
-      "next_action": "Monitor maintainer review; next quiet check is 2026-11-19. Do not grant Vercel authorization for the unrelated preview check."
+      "next_action": "Monitor maintainer review; next quiet check is 2026-11-30. Do not grant Vercel authorization for the unrelated preview check."
     },
     {
       "destination": "kodustech/awesome-agent-skills",
@@ -80,10 +80,10 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "blocker": "Pull request 67 is currently conflicting with upstream main; there is no maintainer comment or requested change to answer.",
-      "next_action": "Monitor maintainer review; next quiet check is 2026-11-19. Refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
+      "next_action": "Monitor maintainer review; next quiet check is 2026-11-30. Refresh the contribution branch only if the maintainer requests it or the repository resumes active review."
     },
     {
       "destination": "appcypher/awesome-mcp-servers",
@@ -106,16 +106,16 @@
       "type": "mcp-directory-listing",
       "submitted_at": "2026-07-29",
       "verified_at": "2026-08-03",
-      "checked_at": "2026-10-26",
+      "checked_at": "2026-11-23",
       "follow_up_on": null,
       "direct_html_docs_backlink": false,
       "upstream_list_direct_html_docs_backlink": true,
       "upstream_list_direct_html_docs_url": "https://www.html-docs.com/developers",
-      "upstream_list_source_url": "https://github.com/TensorBlock/awesome-mcp-servers/blob/main/docs/content-management-systems-cms.md#L277",
+      "upstream_list_source_url": "https://github.com/TensorBlock/awesome-mcp-servers/blob/main/docs/content-management-systems-cms.md#L73",
       "canonical_repository_backlink": true,
       "blocker": "none",
       "next_action": "Monitor the public TensorBlock profile and upstream list citation for persistence; do not claim the profile if doing so requires a password, OTP, OAuth grant, or new broad permission.",
-      "notes": "The approved TensorBlock profile was last rechecked on 2026-10-26. Its public profile exposes a direct link to the canonical GitHub repository and mentions https://www.html-docs.com/developers as plain text. On 2026-10-30, the maintained upstream list was separately verified to render that URL as a clickable Docs link at https://github.com/TensorBlock/awesome-mcp-servers/blob/main/docs/content-management-systems-cms.md#L277. This adds a direct HTML Docs URL on the existing GitHub referring domain, not a new referring domain. No resubmission, account claim, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, or new permission was used."
+      "notes": "The approved TensorBlock profile was rechecked on 2026-11-23; its public profile links the canonical GitHub repository and lists https://www.html-docs.com/developers. The maintained upstream CMS list was verified at source line 73 and renders that developers URL as a clickable Docs link. TensorBlock emailed on 2026-11-19 confirming inclusion of the HTML Docs skill repository in its awesome-mcp-servers collection. This remains a live citation on the existing GitHub referring domain, not a new referring domain or placement. No resubmission, account claim, password, OTP, CAPTCHA, payment, reciprocal link, OAuth grant, or new permission was used."
     },
     {
       "destination": "Glama",
@@ -171,8 +171,8 @@
       "status": "unverified",
       "type": "mcp-directory-pull-request",
       "submitted_at": "2026-08-01",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "blocker": "The GitHub API and public pull-request URL both returned 404 on 2026-11-09, so its current state cannot be verified; the last successful status check found it open. Do not infer closure or merge from the 404, and do not grant the unrelated Vercel authorization.",
       "next_action": "Keep unverified without resubmitting. Recheck the repository or public pull-request URL on the next scheduled review and replace this URL only if a canonical public MCP Find profile becomes verifiable.",
       "notes": "The last successful status refresh on 2026-09-30 found pull request 119 open and behind upstream with one old Vercel bot comment, no maintainer comments, and no reviews. On 2026-11-08 and again on 2026-11-09, both the connected GitHub API and public GitHub page returned 404. This does not establish whether the pull request was closed, merged, or removed, so the ledger marks its state unverified rather than inferring an outcome. Earlier workflow notices said no jobs ran; no new maintainer request was found and no OAuth permission was granted."
@@ -243,10 +243,10 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "blocker": "none",
-      "next_action": "Monitor maintainer triage and answer any factual or safety questions; next quiet check is 2026-11-19. After inclusion, replace the issue URL with the exact public list anchor.",
+      "next_action": "Monitor maintainer triage and answer any factual or safety questions; next quiet check is 2026-11-30. After inclusion, replace the issue URL with the exact public list anchor.",
       "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission. The 2026-09-30 check found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted."
     },
     {
@@ -340,11 +340,11 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-10-05T09:13:12-07:00",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-karan/commit/9678f32cada68f47d9cb2f347392d5b57b1b5784",
       "blocker": "Awaiting maintainer review; the latest Validate Links workflow notification reported that no jobs ran, so it exposed no new link-validation result. The pull request remains open at the same head.",
-      "next_action": "Monitor maintainer review and answer factual or safety questions; next quiet check is 2026-11-19. After merge, replace this pull request URL with the exact public README anchor for html-docs; do not post a reminder unless the maintainer requests information.",
+      "next_action": "Monitor maintainer review and answer factual or safety questions; next quiet check is 2026-11-30. After merge, replace this pull request URL with the exact public README anchor for html-docs; do not post a reminder unless the maintainer requests information.",
       "notes": "Submitted one policy-compliant row to the active Documentation & Automation table after the campaign ledger, upstream README and code, open and closed pull requests, issues, and exact current brand searches showed no existing HTML Docs entry or duplicate submission. The 534-star directory has current October 2026 merges and publishes a fork-and-pull-request workflow requiring a working SKILL.md, clear documentation, active maintenance, open source, Claude relevance, and a concise task-focused description under 150 characters. The contribution links the canonical MIT-licensed skill folder and describes the source-to-cited-document, narrated-explainer, course, publishing, and review workflow in 111 characters. The source URL returned HTTP 200, git diff validation passed, and the pull request disclosed Codex assistance. On the scheduled 2026-10-12 check, pull request 380 remained open and mergeable but unstable, with no maintainer comments, reviews, or status checks; no reminder was posted because no editor requested information. On 2026-10-23 it remained open and mergeable at the same head commit with no comments, reviews, labels, or checks; no reminder was posted because no editor requested information. On 2026-10-28 the author synced upstream main into the contribution branch (head 8dab65845c299d4828de014a3875925d908e53b8); the PR remains open and mergeable, its README entry remains intact, and both link-checker and markdown-lint checks pass. No maintainer comment or review was present, so no response or reminder was sent; next quiet check remains 2026-10-30. No account creation, CAPTCHA, payment, paid placement, reciprocal link, mass outreach, or new OAuth permission was used."
     },
     {
@@ -414,12 +414,12 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-09-04",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "submission_id": "6f5e68e3-e138-4c24-b387-0ac3cb64cf1a",
       "submitted_by": "raunaqbn",
       "blocker": "none",
-      "next_action": "Recheck the review page and directory on 2026-11-19 without soliciting votes. If accepted, replace the review URL with the canonical skill profile and verify whether it links only to the repository or also to an HTML Docs page.",
+      "next_action": "Recheck the review page and directory on 2026-11-30 without soliciting votes. If accepted, replace the review URL with the canonical skill profile and verify whether it links only to the repository or also to an HTML Docs page.",
       "notes": "Awesome Claude Skills is a current, manually reviewed directory of Claude Code skills, MCP servers, tools, and workflows with a published free submission path. Exact-name, domain, repository, campaign-ledger, and live-catalog searches found no existing HTML Docs entry or prior submission. The accepted payload used repository https://github.com/raunaqbn/html-docs-skill, category Skills, public GitHub username raunaqbn, and a factual note covering the MIT-licensed document, video, and course workflows; CLI, MCP, publishing, review, and revision support; supported agent clients; and the private-by-default publication boundary. The API returned success with submission ID 6f5e68e3-e138-4c24-b387-0ac3cb64cf1a and slug html-docs-skill-vau7. On 2026-10-20 the public review page still returned HTTP 200, named and linked raunaqbn/html-docs-skill, showed zero votes, and remained a review page; the likely canonical profile URL returned HTTP 404. No votes were solicited and no duplicate submission was made. No account, CAPTCHA, payment, upload, link exchange, OAuth grant, or new permission was involved. The review page is an ecosystem-discovery placement, not yet a direct html-docs.com backlink.",
       "submission_url": "https://awesomeclaudeskills.com/vote/html-docs-skill-vau7"
     },
@@ -575,12 +575,12 @@
       "status": "submitted",
       "type": "agent-skill-directory-submission",
       "submitted_at": "2026-10-06T16:17:04-07:00",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "submission_id": "4f581ad3-ad73-4336-9c16-e50f876663d2",
       "submission_response": "accepted",
       "blocker": "The submission was accepted into Skillboard's moderated ingestion queue but no canonical public skill profile is available yet, so this is not counted as a live backlink.",
-      "next_action": "Check the Skillboard catalog again on 2026-11-19. If a canonical public profile appears, replace the submission URL with that profile and verify its source link and any direct html-docs.com link. Do not resubmit while this accepted review is pending.",
+      "next_action": "Check the Skillboard catalog again on 2026-11-30. If a canonical public profile appears, replace the submission URL with that profile and verify its source link and any direct html-docs.com link. Do not resubmit while this accepted review is pending.",
       "notes": "Submitted once through Skillboard's published free public-GitHub submission endpoint after campaign-ledger, live-catalog, exact-name, repository, and indexed-site searches found no existing HTML Docs entry or prior submission. The exact source path exposes a valid SKILL.md with name and description frontmatter, is publicly reachable, and is covered by the repository's MIT license. Skillboard states that submissions are normalized through its GitHub adapter, checked without executing repository code, reviewed against static quality criteria, deduplicated to canonical sources, and refreshed every six hours. The endpoint returned HTTP 201 with status accepted and submission ID 4f581ad3-ad73-4336-9c16-e50f876663d2. On 2026-10-20 and 2026-10-27, exact html-docs catalog searches returned zero results and checked likely profile URLs returned HTTP 404, so the accepted review remains pending and no duplicate was submitted. This remains a pending ecosystem-discovery placement rather than a direct html-docs.com backlink."
     },
     {
@@ -624,13 +624,13 @@
       "status": "submitted",
       "type": "moderated-mcp-directory-submission",
       "submitted_at": "2026-10-11T19:24:38-07:00",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "contact_name": "Raunaq Naidu",
       "contact_email": "raunaq.naidu@gmail.com",
       "submission_response": "HTTP 201 {\"ok\":true}",
       "blocker": "The free submission was accepted for human installation and accuracy review, but no public HTML Docs profile exists yet, so this is not counted as a live backlink.",
-      "next_action": "Check the ProMCP directory and authorized contact inbox again on 2026-11-19. If a canonical profile appears, replace the submission URL with that profile and verify its repository and any direct html-docs.com links; do not resubmit while review is pending.",
+      "next_action": "Check the ProMCP directory and authorized contact inbox again on 2026-11-30. If a canonical profile appears, replace the submission URL with that profile and verify its repository and any direct html-docs.com links; do not resubmit while review is pending.",
       "notes": "Submitted once through ProMCP's published free, human-reviewed MCP listing workflow after campaign-ledger, live-directory API, exact-name, repository, domain, and indexed-site searches found no existing HTML Docs entry or prior submission. The submission used the public repository, Productivity category, the exact install commands npx @html-docs/cli install and npx -y @html-docs/cli --mcp, and accurately disclosed that authenticated account operations use HTMLDOCS_API_KEY or the CLI credential store. ProMCP states that reviewers install each submitted server in at least one client and publish only after the command works; submissions are emailed to the reviewer rather than stored in the directory database. The API returned HTTP 201 with {\"ok\":true}. On 2026-10-20, the published server and skill indexes still contained 25 and 6 records respectively with no exact HTML Docs match, and likely profile URLs returned HTTP 404, so the human review remains pending and no duplicate was submitted. The connected Gmail tab could not be read because the Mac session was locked, so no inbox decision was inferred. No account, login, password, OTP, CAPTCHA, payment, reciprocal link, archive upload, claim flow, package release, or OAuth permission was used."
     },
     {
@@ -655,13 +655,13 @@
       "status": "open",
       "type": "agent-skill-curated-list-pull-request",
       "submitted_at": "2026-10-13T16:36:50-07:00",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "submission_title": "Add HTML Docs Publisher skill",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-claude-skills-composio/commit/526f2186a4c29599e5c47e50a9a35eddee90eb42",
       "submitted_by": "raunaqbn",
       "blocker": "Awaiting maintainer review; GitHub reports the pull request as mergeable but blocked, with no actionable requirement exposed. The three most recent check runs pass; the PR is not a live backlink until merged.",
-      "next_action": "Monitor pull request 2216 and its validation checks; next quiet check is 2026-11-19 unless a maintainer responds first. If merged, replace the pull request URL with the exact public README or skill anchor and verify the direct HTML Docs links.",
+      "next_action": "Monitor pull request 2216 and its validation checks; next quiet check is 2026-11-30 unless a maintainer responds first. If merged, replace the pull request URL with the exact public README or skill anchor and verify the direct HTML Docs links.",
       "notes": "Submitted one policy-compliant Document Processing contribution to the active ComposioHQ awesome-claude-skills repository, which had 77,012 stars and 9,075 forks when qualified on 2026-10-13. Repository code plus issue and pull-request searches for HTML Docs and html-docs returned no duplicate. The contribution adds one alphabetized curated-list entry linking the canonical public skill directory and accurately describes source-grounded HTML documents, narrated explainers, courses, collaborative publishing, and review. An initial local-skill-file form exposed a validator rule that only README changes and external canonical links are accepted; the contribution was immediately corrected to match that current enforced policy. The final revision changes only README.md, passes git diff and public URL checks, passed the repository validation and both Socket security checks, and received the ready-to-merge label. On 2026-10-27 pull request 2216 remained open and mergeable, retained its ready-to-merge label, and had three successful checks with no comments or reviews. No reminder was posted because no maintainer requested information. The pull request discloses Raunaq attribution and Codex assistance. No email, account creation, password, OTP, API key, CAPTCHA, payment, reciprocal link, mass outreach, or OAuth permission was used."
     },
     {
@@ -770,10 +770,10 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "unverified",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "blocker": "Pull request 119 is currently mergeable but behind upstream and still exposes the unrelated Vercel preview authorization failure; there is no maintainer comment or requested change to answer, and no new OAuth permission will be granted.",
+      "blocker": "The public pull-request URL and GitHub integration returned 404 on 2026-11-23, so current state cannot be confirmed and no closure or merge is inferred; no new OAuth permission will be granted.",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. On 2026-11-08 the public pull-request URL and connected GitHub API both returned 404. This does not establish closure or merge; retain an unverified state and do not create a duplicate, attempt repair, or grant the unrelated Vercel permission."
     },
     {
@@ -784,10 +784,10 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "blocker": "none",
-      "next_action": "Monitor issue 17 for maintainer questions or acceptance; next quiet check is 2026-11-19. After the entry is published, replace this issue URL with the exact README anchor.",
+      "next_action": "Monitor issue 17 for maintainer questions or acceptance; next quiet check is 2026-11-30. After the entry is published, replace this issue URL with the exact README anchor.",
       "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. Checks on 2026-09-30, 2026-11-08, and 2026-11-12 found issue 17 still open without comments or a maintainer request. No duplicate reminder was posted."
     },
     {
@@ -1863,15 +1863,15 @@
       "url": "https://github.com/junminhong/awesome-agent-skills/pull/80",
       "channel": "agent-skill-curated-list",
       "priority": 1,
-      "status": "open",
+      "status": "unverified",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-16T17:28:27-07:00",
-      "checked_at": "2026-11-12",
-      "follow_up_on": "2026-11-19",
+      "checked_at": "2026-11-23",
+      "follow_up_on": "2026-11-30",
       "submission_title": "docs: add HTML Docs",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-junminhong/commit/86c2aaca38206aae779bdd1db2694ae42a11b822",
-      "blocker": "GitHub reports pull request 80 as not mergeable on 2026-11-09; it remains open with no maintainer comments, reviews, or requested changes. Do not refresh the contribution branch absent a maintainer request or renewed repository review activity.",
-      "next_action": "Monitor pull request 80 for maintainer feedback; next quiet check is 2026-11-19. Refresh the branch only if a maintainer requests it or the repository resumes active review. After merge, verify the exact English and Traditional Chinese README anchors and retain only the live canonical placement URL.",
+      "blocker": "The public pull-request URL and GitHub integration returned 404 on 2026-11-23, so current state cannot be confirmed; no closure or merge is inferred and the contribution branch will not be refreshed without a maintainer request.",
+      "next_action": "Retry a read-only public status check on 2026-11-30 if the repository or integration is accessible; do not create a duplicate or repair the branch while status is unknown.",
       "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. On 2026-10-27 pull request 80 remained open and mergeable at the same verified head commit, with no comments, reviews, labels, or checks. On 2026-11-03 it remained open and mergeable at the same head commit with no comments, reviews, or reported check runs; GitHub CLI reported mergeStateStatus BLOCKED without exposing a specific actionable requirement. On 2026-11-09 GitHub reports the PR open but not mergeable, with no comments, reviews, or requested change. No branch refresh, reminder, or duplicate submission was made because no maintainer requested information and the repository has not resumed review. The pull request discloses ownership plus Codex assistance."
     },
     {
@@ -1983,16 +1983,19 @@
       "url": "https://the-ai-future.com/tools/ai-documentation-tools",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "pitched",
+      "status": "followed-up",
       "target": "https://www.html-docs.com/agents",
-      "checked_at": "2026-11-13",
-      "follow_up_on": "2026-11-20",
+      "checked_at": "2026-11-23",
+      "follow_up_on": null,
+      "followed_up_at": "2026-11-23T12:44:34-08:00",
       "recipient": "hello@the-ai-future.com",
       "outreach_subject": "A post-generation workflow missing from your AI documentation roundup",
+      "gmail_thread_id": "1a1d78266b9167e0",
+      "gmail_follow_up_message_id": "1a20a2741faee7b3",
       "contact_source": "https://the-ai-future.com/contact",
       "blocker": "none",
-      "next_action": "Await a response through 2026-11-20; do not follow up before then unless the editor replies.",
-      "notes": "The live Nov 13 article is an exact-fit AI documentation comparison and had no HTML Docs mention. The public contact page invited story tips and editorial messages and published the recipient address. One tailored pitch was sent 2026-11-13T16:43:30-08:00, referencing the article's documentation-platform scope and missing post-generation publishing/review step. No paid placement or affiliate arrangement was requested; no reply was present at the 2026-11-13 check."
+      "next_action": "Await an editor reply; do not send another follow-up unless the editor responds.",
+      "notes": "The live article remains a relevant AI documentation comparison and still has no HTML Docs mention. Its Nov 20 update did not include HTML Docs. The official contact page publishes hello@the-ai-future.com for editorial messages. One tailored pitch was sent 2026-11-13T16:43:30-08:00. Gmail showed no reply, so one concise final follow-up was sent in the existing thread at 2026-11-23T12:44:34-08:00 (message 1a20a2741faee7b3), clarifying HTML Docs as an adjacent post-generation workflow rather than a replacement for documentation platforms. No further proactive follow-up is planned; no paid placement or affiliate arrangement was requested."
     }
   ],
   "outreach": [
@@ -2372,24 +2375,26 @@
       "organization": "The AI Future",
       "channel": "email",
       "subject": "A post-generation workflow missing from your AI documentation roundup",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-11-13T16:43:30-08:00",
-      "checked_at": "2026-11-13",
-      "follow_up_on": "2026-11-20",
+      "checked_at": "2026-11-23",
+      "follow_up_on": null,
+      "followed_up_at": "2026-11-23T12:44:34-08:00",
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://the-ai-future.com/tools/ai-documentation-tools",
       "contact_source": "https://the-ai-future.com/contact",
       "gmail_thread_id": "1a1d78266b9167e0",
       "gmail_message_id": "1a1d78266b9167e0",
+      "gmail_follow_up_message_id": "1a20a2741faee7b3",
       "blocker": "none",
-      "next_action": "Await the editor's response through 2026-11-20; do not send a follow-up before then.",
-      "notes": "One personalized email to the publicly published editorial contact addressed the article's specific gap between AI-generated documentation and the post-generation step of publishing and collaboratively reviewing the finished HTML artifact. It linked the agent guide, developer reference, and public implementation, gave a reproducible test command, and explicitly requested neither paid placement nor an affiliate arrangement. Gmail showed the sent message as the only item in the thread at the 2026-11-13 check."
+      "next_action": "Await an editor reply; do not send another follow-up unless the editor responds.",
+      "notes": "Sent one personalized pitch on 2026-11-13 to the editorial email published at https://the-ai-future.com/contact. After the Nov 20 article update and a mailbox check found no reply, sent one concise final follow-up in the same Gmail thread at 2026-11-23T12:44:34-08:00 (message 1a20a2741faee7b3). It clarified that HTML Docs was proposed as an adjacent post-generation workflow, not a replacement for documentation platforms. No further proactive follow-up is planned. The live article still has no HTML Docs mention. No paid placement or affiliate arrangement was requested."
     }
   ],
   "last_run": {
-    "at": "2026-11-13T20:19:42-08:00",
-    "details": "For the 2026-11-13 local run, checked campaign email and pending items. There were no editor/maintainer replies or directory approvals. The only matching GitHub email was an automated Vercel deployment notice for the prior ledger commit, not a campaign response. The FreakyJolly thread still contains only the Nov 10 sent pitch; its response window runs through Nov 17. Rechecked campaign PRs #384, #67, #80, #380, and #2216: all remain open without actionable maintainer feedback; #384 has only the old Vercel bot preview-authorization comment, which is unrelated and will not be authorized. Ezeafk issue #17 remains open with zero comments. MCP Find #119 remains unverified after public endpoints returned 404; no closure or merge is inferred. Four directory reviews remain pending: Awesome Claude Skills, Skillboard, ProMCP, and OpenAgentSkill. The Awesome Claude Skills URL is still a review/vote page, not a canonical profile; no votes were solicited. Skillboard and ProMCP have no verified public HTML Docs profile. OpenAgentSkill's public New Skills queue was ready for its next submission but had no HTML Docs listing; its private receipt token was intentionally not retained, so no receipt status is inferred. Current exact-name/domain searches surfaced repository-level GitHub topic/index mirrors but no new verifiable direct HTML Docs backlink; those do not constitute a new referring domain. The previously verified Teapawt profile remains live as one direct-link referring domain. Safaia remains unverified after a direct fetch timed out. A current AI documentation roundup at https://the-ai-future.com/tools/ai-documentation-tools had no HTML Docs mention and offered a clear adjacent post-generation publishing/review angle. Its official contact page publishes hello@the-ai-future.com for story tips and editorial messages, and its policy says companies cannot pay for coverage. After exact URL and Gmail duplicate checks, one personalized, evidence-led pitch was sent to that address at 2026-11-13T16:43:30-08:00 (subject: A post-generation workflow missing from your AI documentation roundup). Gmail shows the sent message as the only message in the thread; no reply is present. A further mailbox check at 2026-11-13T20:19:42-08:00 again found the AI Future thread contains only our sent message and no new response or approval; recent campaign-name/domain search results were limited to the sent pitch and automated deployment mail. No paid placement, duplicate submission, CAPTCHA, account creation, password, OTP, secret, reciprocal link, or new OAuth permission was used. Next best action: wait through Nov 17 for the FreakyJolly response window, then check outstanding moderation on Nov 19 and await The AI Future through Nov 20; do not send an unprompted follow-up sooner.",
-    "summary": "One personalized editorial pitch was sent to a publicly listed contact; a later Nov 13 mailbox recheck found no reply, approval, or new live backlink. The existing Teapawt direct-link profile remains one referring domain. Four free directory reviews, five curated-list PRs, and Ezeafk issue #17 remain pending; MCP Find #119 remains unverified. The FreakyJolly pitch is still unanswered (response window through Nov 17); the new AI Future pitch is due for a quiet recheck Nov 20. No payment, duplicate submission, CAPTCHA, credential use, account creation, or new permission was used."
+    "at": "2026-11-23T12:44:34-08:00",
+    "details": "Run recorded 2026-11-23T12:44:34-08:00. Checked approval mail, pending directory submissions, open GitHub submissions, outreach replies, exact-name/domain brand mentions, and duplicates before acting. Gmail showed no reply from the AI Future editor in the Nov 13 thread; the published contact page still lists hello@the-ai-future.com, and the Nov 20-updated roundup still has no HTML Docs mention. Sent the single planned final follow-up in that existing thread at 2026-11-23T12:44:34-08:00, message 1a20a2741faee7b3, under the original subject 'A post-generation workflow missing from your AI documentation roundup'; it clarified that HTML Docs is an adjacent post-generation publishing/review workflow, not a replacement for documentation platforms. No further proactive follow-up is planned. No reply was found from FreakyJolly. A Nov 19 email from wilsonc@tensorblock.co confirms HTML Docs was included in TensorBlock's awesome-mcp-servers collection; this confirms an already-recorded live placement and is not a new submission or referring domain. The public TensorBlock source list currently has the direct clickable developers link at line 73, so the ledger anchor was corrected from #L277 to #L73. This direct link remains on the existing GitHub referring domain. Agensi's message was promotional, not an editorial reply. Public checks still show four free directory submissions pending: Awesome Claude Skills is only a review/vote page with no canonical profile; Skillboard and ProMCP have no verified public HTML Docs profile; OpenAgentSkill has no catalog match and its public search service remains paused, so its private receipt status is not inferred. GitHub checks: heilcheng #384, kodustech #67, karanb192 #380, ComposioHQ #2216, and Ezeafk issue #17 remain open with no actionable maintainer question; #384 has only the unrelated Vercel preview-authorization bot comment, which will not be authorized. BehiSecc #566 remains closed-unmet-requirements; its maintainer requires more than 60 repository stars, so it will not be resubmitted prematurely. MCPFind #119 and junminhong #80 still return 404 through the integration; status is left unknown/unverified, with no closure inferred. Current exact-name and domain searches found no new verifiable direct HTML Docs backlink beyond already-recorded domains. No payment, link exchange, CAPTCHA solving, account or credential use, secret exposure, or new OAuth permission occurred. Next best action: quietly recheck pending moderation and open submissions on 2026-11-30; no further AI Future follow-up unless its editor responds.",
+    "summary": "Sent one final personalized follow-up to the publicly listed AI Future editorial contact; there is no editor reply yet. No newly live backlink or new referring domain this run. TensorBlock inclusion and its direct developers link remain live on the existing GitHub referring domain; the source anchor is corrected to #L73. Four free directory reviews remain pending; four verified-open curated-list PRs (#384, #67, #380, #2216) and Ezeafk issue #17 have no actionable maintainer request. MCP Find #119 and junminhong #80 remain unverified after 404 responses, with no closure or merge inferred; BehiSecc #566 remains closed below its stated star threshold. Next: recheck pending submissions Nov 30; no further AI Future follow-up unless the editor responds. No paid placement, duplicate submission, CAPTCHA solving, credential use, or new permission was used."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
