@@ -1943,11 +1943,11 @@
       "status": "earned-ecosystem-mention",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "discovered_at": "2026-11-04",
-      "checked_at": "2026-11-04",
+      "checked_at": "2026-11-25",
       "follow_up_on": null,
       "blocker": "The catalog page links the canonical GitHub skill source but contains no direct html-docs.com link; do not count it as a website backlink or new referring domain for the site.",
       "next_action": "Monitor the public catalog record only; do not purchase Pro, add a badge, or seek a claim flow for a backlink.",
-      "notes": "Found in the current exact-name and domain brand-mention review. The public profile returns HTTP 200, names Html Docs, attributes agentskillexchange, exposes the canonical GitHub skill path as source, and describes the documented workflows. The source does not mention or link www.html-docs.com. Its displayed security grade is the directory's automated scan result, not an HTML Docs endorsement. No submission, outreach, account, paid placement, badge exchange, claim, CAPTCHA, OAuth grant, or new permission produced the entry. Track as an earned ecosystem mention and repository-source link only."
+      "notes": "Found in the exact-name and domain brand-mention review. Rechecked the public profile on 2026-11-25: it still names Html Docs, attributes agentskillexchange, exposes the canonical GitHub skill path as source, and describes the documented workflows, but does not mention or link www.html-docs.com. Its displayed security grade is the directory's automated scan result, not an HTML Docs endorsement. No submission, outreach, account, paid placement, badge exchange, claim, CAPTCHA, OAuth grant, or new permission produced the entry. Track as an earned ecosystem mention and repository-source link only."
     },
     {
       "name": "Safaia GitHub topic-index mention",
@@ -1969,7 +1969,7 @@
       "priority": 1,
       "status": "followed-up",
       "target": "https://www.html-docs.com/mcp",
-      "checked_at": "2026-11-24",
+      "checked_at": "2026-11-25",
       "follow_up_on": "2026-12-01",
       "followed_up_at": "2026-11-24T20:04:29-08:00",
       "gmail_thread_id": "1a1c580a3d3d3b89",
@@ -2399,9 +2399,9 @@
     }
   ],
   "last_run": {
-    "at": "2026-11-24T23:12:59-08:00",
-    "details": "Run recorded 2026-11-24T23:12:59-08:00. Read the strategy and full campaign ledger. Searched Gmail for approvals, receipts, editor replies, and target correspondence; the only campaign-relevant incoming message was the automated Vercel deployment notice for commit 1c53135. After checking the existing FreakyJolly thread there was no reply to the Nov 10 pitch, so sent the one due, low-pressure follow-up on 2026-11-24T20:04:29-08:00 (message 1a210e05cae16e71) to the address still published in the site's privacy policy. The Nov 5 MCP guide is live and the follow-up asks only whether a factual entry/reproducible test would help; no further unsolicited follow-up is planned. Public status checks found Awesome Claude Skills still shows the submitted skill on its review/voting page at zero votes, Skillboard homepage still indexes 5,441 skills with no exact-name profile in current search, and ProMCP homepage still reports 25 servers with no exact-name profile in current search; those three remain pending rather than live, with no duplicate submissions. OpenAgentSkill's public service remains paused and its accepted item has no retrievable private receipt; no duplicate was sent. GitHub shows the four tracked PRs #384, #67, #380, #2216 still open and issue #17 open; #67, #380, #2216, and #17 have no issue comments, while #384 has only its existing automated Vercel preview authorization notice, not a maintainer request. No new approval, editorial reply, direct backlink, or referring domain was verified. Search surfaced already-recorded SaaSHub and Teapawt mentions, with no new verifiable brand placement. No payment, link exchange, CAPTCHA, credential/OTP, secret disclosure, or new permission was used.",
-    "summary": "No new live backlink, directory approval, editorial reply, or referring domain. Sent one personalized follow-up to FreakyJolly editor Jolly; awaiting reply through 2026-12-01 and no further unsolicited follow-up is planned. Five tracked submissions remain pending: Ezeafk issue #17, Awesome Claude Skills, Skillboard, OpenAgentSkill, and ProMCP. Four PRs remain open; #384 has only an unrelated automated Vercel preview notice. Next: monitor for replies and recheck pending listings on 2026-11-30; do not duplicate submissions or send another follow-up."
+    "at": "2026-11-25T10:12:17-08:00",
+    "details": "Run recorded 2026-11-25T10:12:17-08:00. Read the strategy and full campaign ledger. Searched Gmail for approval notices, submission receipts, editor replies, and target correspondence after 2026-11-24; there was no reply from Jolly or another editor. The latest incoming campaign-related message was Vercel's automated deployment notice confirming commit af49524 deployed to www.html-docs.com; it is not an editorial placement. The one permitted FreakyJolly follow-up was sent on 2026-11-24T20:04:29-08:00 (message 1a210e05cae16e71) and is not due for review until 2026-12-01, so no further message was sent. Rechecked the tracked Skills Directory public record at https://www.skillsdirectory.com/skills/agentskillexchange-html-docs: it remains an ecosystem mention that links the canonical GitHub skill source but has no direct html-docs.com link, so it is not counted as a website backlink or new website referring domain. Fresh exact-name/domain search results showed no newly verifiable direct HTML Docs placement; surfaced relevant existing mentions already tracked in this ledger. GitHub API checks show PRs #384, #67, #380, and #2216 and issue #17 remain open; #67, #380, #2216, and #17 have no issue comments, while #384 has only the existing automated Vercel preview authorization notice, not a maintainer request. No new approval, direct backlink, editorial reply, or referring domain was verified. No duplicate submission, payment, link exchange, CAPTCHA, credential/OTP, secret disclosure, or new permission was used.",
+    "summary": "No new live HTML Docs backlink, directory approval, editorial reply, or referring domain. The existing Skills Directory profile was rechecked and still links only to the GitHub source, not html-docs.com. Jolly has not replied to the one permitted follow-up; await through 2026-12-01 with no further unsolicited message. Five tracked submissions remain pending: Ezeafk issue #17, Awesome Claude Skills, Skillboard, OpenAgentSkill, and ProMCP. Four PRs remain open; #384 has only the unrelated automated Vercel preview notice. Next: monitor replies and recheck pending listings on 2026-11-30; do not duplicate submissions or follow up again before the due check."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
