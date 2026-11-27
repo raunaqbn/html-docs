@@ -770,11 +770,11 @@
       "channel": "mcp-directory",
       "priority": 1,
       "status": "unverified",
-      "checked_at": "2026-11-23",
+      "checked_at": "2026-11-26",
       "follow_up_on": "2026-11-30",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "blocker": "The public pull-request URL and GitHub integration returned 404 on 2026-11-23, so current state cannot be confirmed and no closure or merge is inferred; no new OAuth permission will be granted.",
-      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. On 2026-11-08 the public pull-request URL and connected GitHub API both returned 404. This does not establish closure or merge; retain an unverified state and do not create a duplicate, attempt repair, or grant the unrelated Vercel permission."
+      "blocker": "The public pull-request URL and GitHub integration returned 404 on 2026-11-23 and 2026-11-26, so current state cannot be confirmed and no closure or merge is inferred; no new OAuth permission will be granted.",
+      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution. On 2026-11-08, 2026-11-23, and 2026-11-26 the public pull-request URL and connected GitHub API returned 404. This does not establish closure or merge; retain an unverified state and do not create a duplicate, attempt repair, or grant the unrelated Vercel permission."
     },
     {
       "name": "Ezeafk Awesome Agent Skills",
@@ -1863,16 +1863,16 @@
       "url": "https://github.com/junminhong/awesome-agent-skills/pull/80",
       "channel": "agent-skill-curated-list",
       "priority": 1,
-      "status": "unverified",
+      "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
       "submitted_at": "2026-10-16T17:28:27-07:00",
-      "checked_at": "2026-11-23",
+      "checked_at": "2026-11-26",
       "follow_up_on": "2026-11-30",
       "submission_title": "docs: add HTML Docs",
       "submission_commit_url": "https://github.com/raunaqbn/awesome-agent-skills-junminhong/commit/86c2aaca38206aae779bdd1db2694ae42a11b822",
-      "blocker": "The public pull-request URL and GitHub integration returned 404 on 2026-11-23, so current state cannot be confirmed; no closure or merge is inferred and the contribution branch will not be refreshed without a maintainer request.",
-      "next_action": "Retry a read-only public status check on 2026-11-30 if the repository or integration is accessible; do not create a duplicate or repair the branch while status is unknown.",
-      "notes": "Qualified as an active bilingual Agent Skills directory with 18 stars, 73 forks, recent October 2026 merges, an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and open and closed pull-request checks found no HTML Docs duplicate. One concise factual entry was added to both English and Traditional Chinese editions, linking the canonical public skill folder and naming only the documented Codex and Claude Code platforms. The public skill and agent-guide URLs returned HTTP 200, both entries match on name, URL, type, and platforms, git diff --check passed, and the single GitHub-created commit is verified. On 2026-10-27 pull request 80 remained open and mergeable at the same verified head commit, with no comments, reviews, labels, or checks. On 2026-11-03 it remained open and mergeable at the same head commit with no comments, reviews, or reported check runs; GitHub CLI reported mergeStateStatus BLOCKED without exposing a specific actionable requirement. On 2026-11-09 GitHub reports the PR open but not mergeable, with no comments, reviews, or requested change. No branch refresh, reminder, or duplicate submission was made because no maintainer requested information and the repository has not resumed review. The pull request discloses ownership plus Codex assistance."
+      "blocker": "GitHub confirms the public pull request is open, but reports it non-mergeable with dirty merge state; there are no comments, reviews, checks, or maintainer request that authorize a branch refresh.",
+      "next_action": "Monitor until the scheduled 2026-11-30 check. Do not refresh the contribution branch or send a reminder unless a maintainer requests a change.",
+      "notes": "Qualified as an active bilingual Agent Skills directory with an exact Communication & Writing category, a published two-README contribution workflow, no minimum star requirement, and explicit acceptance of self-nominations and commercial projects with disclosure. Exact campaign-ledger, README, repository-code, issue, and pull-request checks found no HTML Docs duplicate. One factual entry was added to both language editions, linking the canonical public skill folder and naming only documented Codex and Claude Code platforms; the PR discloses ownership plus Codex assistance. The PR's verified head is 86c2aaca38206aae779bdd1db2694ae42a11b822. On 2026-11-26 GitHub confirmed PR #80 is open, but reports mergeable=false and mergeable_state=dirty; its issue comments endpoint is empty. No maintainer request or actionable validation issue was found. No branch refresh, reminder, or duplicate submission was made."
     },
     {
       "name": "ngm9/utkrusht-task HTML Docs share mention",
@@ -2362,7 +2362,7 @@
       "subject": "A publish-and-review workflow for your November MCP guide",
       "status": "followed-up",
       "sent_at": "2026-11-10T04:48:24-08:00",
-      "checked_at": "2026-11-24",
+      "checked_at": "2026-11-26",
       "follow_up_on": "2026-11-17",
       "target": "https://www.html-docs.com/mcp",
       "article_url": "https://freakyjolly.com/best-mcp-servers/",
@@ -2399,9 +2399,9 @@
     }
   ],
   "last_run": {
-    "at": "2026-11-25T17:18:48-08:00",
-    "details": "Run recorded 2026-11-25T17:18:48-08:00. Read the strategy and full campaign ledger. Searched Gmail after 2026-11-25 for approval notices, submission receipts, editor replies, and target correspondence; no reply from Jolly or another editor appeared. The latest incoming campaign-related email remains the automated Vercel deployment notice for commit af49524, not an editorial placement; the newer GitHub notice is the successful push of commit 4445c55. The one permitted FreakyJolly follow-up (message 1a210e05cae16e71) was sent 2026-11-24T20:04:29-08:00 and remains due for a quiet check on 2026-12-01, so no further message was sent. Current exact-name/domain search results surfaced already-recorded mentions (including the existing Skills Directory record, which links the canonical GitHub source but no html-docs.com page) and no newly verifiable direct placement. GitHub API status checks show PRs #384, #67, #380, and #2216 and issue #17 remain open; the only issue comment is the previously recorded automated Vercel preview authorization notice on #384, with no maintainer request. No new approval, direct backlink, editorial reply, or referring domain was verified. The five tracked directory/issue submissions remain pending with their next quiet review on 2026-11-30. No duplicate submission, payment, link exchange, CAPTCHA, credential/OTP, secret disclosure, or new permission was used.",
-    "summary": "No new live HTML Docs backlink, directory approval, editorial reply, or referring domain. Search surfaced only already-recorded mentions; the Skills Directory record links the GitHub source, not html-docs.com. Jolly has not replied to the one permitted follow-up; await through 2026-12-01 with no further unsolicited message. Five submissions remain pending: Ezeafk issue #17, Awesome Claude Skills, Skillboard, OpenAgentSkill, and ProMCP. The four tracked PRs remain open; #384 has only its unrelated Vercel preview notice. Next: recheck pending listings and PRs on 2026-11-30, without duplicate submissions or another follow-up."
+    "at": "2026-11-26T19:49:27-08:00",
+    "details": "Run recorded 2026-11-26T19:49:27-08:00. Read the strategy and current ledger. Searched Gmail for approval notices, submission receipts, editor replies, and target correspondence after 2026-11-26; there were no new matching messages. Jolly has not replied to the one permitted FreakyJolly follow-up (message 1a210e05cae16e71), sent 2026-11-24T20:04:29-08:00; its quiet check remains 2026-12-01, so no further email was sent. Exact-name/domain searches surfaced only already-recorded mentions and no new verified direct HTML Docs placement. Read-only GitHub checks confirmed PRs #384, #67, #80, #380, and #2216 remain open; issue #17 remains open. Junminhong PR #80, previously unverified after 404s, is now verified open at head 86c2aaca38206aae779bdd1db2694ae42a11b822, but GitHub reports it non-mergeable/dirty and its comments endpoint is empty; no refresh or reminder is warranted. MCP Find #119 again returned 404 from the GitHub API, so it remains unverified and is not treated as closed or merged. The directory submissions Awesome Claude Skills, Skillboard, OpenAgentSkill, and ProMCP remain pending. No approval, editorial reply, direct backlink, or referring domain was verified. No duplicate submission, payment, link exchange, CAPTCHA, credential/OTP, secret disclosure, or new permission was used.",
+    "summary": "No new live HTML Docs backlink, approval, or editor reply. Five PRs remain open (#384, #67, #80, #380, #2216), and Ezeafk issue #17 remains open; #80 is dirty/non-mergeable, and MCP Find #119 remains unverified after another 404. Four directory submissions remain pending: Awesome Claude Skills, Skillboard, OpenAgentSkill, and ProMCP. Jolly has not replied; no further outreach before the Dec 1 check. Next: recheck due submissions and PRs Nov 30, then Jolly Dec 1; do not duplicate or refresh without a maintainer request."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
