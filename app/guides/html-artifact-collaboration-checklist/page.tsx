@@ -13,7 +13,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
-const title = 'HTML Artifact Collaboration Checklist 2026 | HTML Docs'
+const title = 'HTML Artifact Collaboration Checklist 2026 | webdocs'
 const description =
   'A reproducible 15-point checklist for evaluating HTML artifact sharing, review, versioning, provenance, concurrent updates, agent access, search controls, accessibility, and security.'
 const path = '/guides/html-artifact-collaboration-checklist'
@@ -197,11 +197,11 @@ const sourceLinks = [
 ] as const
 
 const citation =
-  'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, version 1.9, updated 20 Oct. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
+  'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” webdocs, version 1.9, updated 20 Oct. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
 const markdownCitation =
-  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026.'
+  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, webdocs, version 1.9, updated 20 Oct. 2026.'
 const htmlCitation =
-  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026.'
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, webdocs, version 1.9, updated 20 Oct. 2026.'
 
 export default function HtmlArtifactCollaborationChecklistPage() {
   return (
@@ -215,7 +215,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             description,
             mainEntityOfPage: `${SITE_URL}${path}`,
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
-            publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
+            publisher: { '@type': 'Organization', name: 'webdocs', url: SITE_URL },
             datePublished: '2026-08-04',
             dateModified: '2026-10-20',
             inLanguage: 'en-US',
@@ -242,7 +242,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             description,
             url: `${SITE_URL}${path}`,
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
-            publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
+            publisher: { '@type': 'Organization', name: 'webdocs', url: SITE_URL },
             datePublished: '2026-08-04',
             dateModified: '2026-10-20',
             distribution: [

@@ -73,7 +73,7 @@ test('replaceWithBlocks: turns one placeholder into independently editable sibli
       kind: 'replaceWithBlocks',
       regionKey: 'region-bbbb2222',
       blocks: [
-        { tag: 'h1', html: 'HTML Docs' },
+        { tag: 'h1', html: 'webdocs' },
         {
           tag: 'p',
           html: 'Humans and <strong>AI agents</strong> collaborate here.',
@@ -87,7 +87,7 @@ test('replaceWithBlocks: turns one placeholder into independently editable sibli
   )
   const insertedKeys = Object.keys(r.insertRegions)
   assert.equal(insertedKeys.length, 2)
-  assert.equal(r.updateRegions['region-bbbb2222'], 'HTML Docs')
+  assert.equal(r.updateRegions['region-bbbb2222'], 'webdocs')
   assert.equal(
     r.insertRegions[insertedKeys[0]],
     'Humans and <strong>AI agents</strong> collaborate here.',

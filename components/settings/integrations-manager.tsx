@@ -86,8 +86,8 @@ export function IntegrationsManager({
   function openAiClient(client: 'Claude' | 'ChatGPT') {
     navigator.clipboard
       .writeText(mcpUrl)
-      .then(() => toast.success(`HTML Docs link copied. Paste it into ${client}.`))
-      .catch(() => toast.info('Open manual setup to copy the HTML Docs link.'))
+      .then(() => toast.success(`webdocs link copied. Paste it into ${client}.`))
+      .catch(() => toast.info('Open manual setup to copy the webdocs link.'))
   }
 
   function openGranola() {
@@ -116,7 +116,7 @@ export function IntegrationsManager({
       setGranolaSetupOpen(false)
       toast.success('Granola connected. New notes sync every five minutes.')
     } catch {
-      toast.error('Could not reach HTML Docs. Check your connection and try again.')
+      toast.error('Could not reach webdocs. Check your connection and try again.')
     } finally {
       setBusy(null)
     }
@@ -136,7 +136,7 @@ export function IntegrationsManager({
       else setZoom(null)
       toast.success(`${provider === 'zoom' ? 'Zoom' : 'Granola'} disconnected.`)
     } catch {
-      toast.error('Could not reach HTML Docs. Check your connection and try again.')
+      toast.error('Could not reach webdocs. Check your connection and try again.')
     } finally {
       setBusy(null)
     }
@@ -147,7 +147,7 @@ export function IntegrationsManager({
       <section aria-labelledby="ai-clients-heading">
         <div className="mb-3">
           <h2 id="ai-clients-heading" className="text-sm font-semibold">AI clients</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Open your client and connect HTML Docs.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Open your client and connect webdocs.</p>
         </div>
 
         <div className="divide-y overflow-hidden rounded-xl border bg-card">

@@ -4,9 +4,9 @@ import { getCachedUser } from '@/lib/supabase/current-user'
 import { getPersonalSearchStatus } from '@/lib/actions/workspaces'
 
 export const metadata = {
-  title: 'Docsmith — Ask or Create | HTML Docs',
+  title: 'Docsmith — Ask or Create | webdocs',
   description:
-    'Ask across your HTML Docs library or create a polished document in one conversation.',
+    'Ask across your webdocs library or create a polished document in one conversation.',
   robots: { index: false, follow: false, noarchive: true },
 }
 

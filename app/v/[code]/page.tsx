@@ -16,21 +16,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const video = await getSharedHtmlVideoByCode(code)
   if (!video) {
     return {
-      title: 'Video — HTML Docs',
+      title: 'Video — webdocs',
       robots: { index: false, follow: false, noarchive: true },
     }
   }
 
-  const description = `Watch “${video.title}”, an HTML-authored video shared with HTML Docs.`
+  const description = `Watch “${video.title}”, an HTML-authored video shared with webdocs.`
   return {
-    title: `${video.title} — HTML Docs`,
+    title: `${video.title} — webdocs`,
     description,
     robots: { index: false, follow: false, noarchive: true },
     openGraph: {
       title: video.title,
       description,
       type: 'website',
-      siteName: 'HTML Docs',
+      siteName: 'webdocs',
       videos: [{
         url: video.videoUrl,
         secureUrl: video.videoUrl,
@@ -85,7 +85,7 @@ export default async function SharedVideoPage({ params, searchParams }: PageProp
           <div>
             <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-white/50">
               <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-              HTML Docs video · {minutes} min
+              webdocs video · {minutes} min
             </div>
             <h1 className="max-w-4xl text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
               {video.title}

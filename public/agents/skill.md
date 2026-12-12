@@ -1,7 +1,7 @@
 ---
 name: html-docs
 description: >
-  Turn a folder, codebase, website, HTML Docs link, PDF, document, pasted
+  Turn a folder, codebase, website, webdocs link, PDF, document, pasted
   material, or research topic into a polished HTML document, deterministic
   narrated explainer video, combined document-and-video explanation, or
   source-grounded learning course. Also create, edit, review, comment on, and
@@ -10,7 +10,7 @@ description: >
   with an html-docs.com URL.
 ---
 
-# HTML Docs
+# webdocs
 
 Create the clearest useful explanation of the user’s source. Use the active
 Codex or Claude session to research, write, design, and author the artifacts.
@@ -39,7 +39,7 @@ action in the document editor.
 
 Classify the input before authoring:
 
-- HTML Docs document or folder: read it through the API.
+- webdocs document or folder: read it through the API.
 - Local document, PDF, HTML, Markdown, or text: recover its structure and facts.
 - Directory or Git repository: respect ignore rules; exclude credentials,
   dependencies, build output, binaries, and VCS internals.
@@ -96,7 +96,7 @@ Successful private creation returns a stable `html-docs.com` editor URL
 immediately. A document does not need to be publicly or unlisted-published for
 that authenticated URL to exist. Do not report that “no URL was created” merely
 because the document remains private. If creation fails because authentication
-is missing, say that the HTML Docs connection must be authenticated and retry
+is missing, say that the webdocs connection must be authenticated and retry
 creation after authentication; do not describe the failure as incomplete
 publication.
 
@@ -117,7 +117,7 @@ ETag in `If-Match`; never overwrite a newer human review revision blindly.
 
 ### Agent editing loop
 
-For an existing HTML Docs document, treat `GET /api/v1/docs/:id/editor` as the
+For an existing webdocs document, treat `GET /api/v1/docs/:id/editor` as the
 live semantic source of truth. Apply the smallest precise batch through
 `POST /api/v1/docs/:id/editor/commands`, then read the editor state again to
 verify it. Use visible UTF-16 offsets and `expectedText` for region selections;
@@ -229,7 +229,7 @@ push a new immutable version.
 
 - The skill must not call document, site, course, or video publication endpoints.
 - Private document creation and public publication are separate actions. A
-  successful private create returns its authenticated HTML Docs URL immediately.
+  successful private create returns its authenticated webdocs URL immediately.
 - Creating owned collaborative documents and making authenticated edits require
   `HTMLDOCS_API_KEY` or credentials saved by `npx @html-docs/cli auth`.
 - If publication is requested, return the completed private artifact and direct

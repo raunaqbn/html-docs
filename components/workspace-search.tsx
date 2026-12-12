@@ -134,7 +134,7 @@ function KnowledgeSearchSurface({
 }) {
   const router = useRouter()
   const workspace = scope.kind === 'workspace' ? scope.workspace : null
-  const scopeLabel = workspace?.name ?? 'My HTML Docs'
+  const scopeLabel = workspace?.name ?? 'My webdocs'
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [searching, setSearching] = useState(false)
@@ -233,10 +233,10 @@ function KnowledgeSearchSurface({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <Sparkles className="size-3.5 text-foreground" />
-              Ask HTML Docs
+              Ask webdocs
             </div>
             <h2 id="knowledge-ask-heading" className="mt-3 max-w-2xl font-serif text-3xl font-semibold tracking-[-0.025em] text-balance">
-              {workspace ? 'Ask your workspace\'s memory.' : 'Ask your HTML Docs.'}
+              {workspace ? 'Ask your workspace\'s memory.' : 'Ask your webdocs.'}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               {workspace
@@ -335,7 +335,7 @@ function KnowledgeSearchSurface({
             <div className="px-6 py-6 lg:px-8">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground">Answer from HTML Docs</div>
+                  <div className="text-xs font-semibold text-muted-foreground">Answer from webdocs</div>
                   <h3 className="mt-1 font-serif text-xl font-semibold">{answer.question}</h3>
                 </div>
                 <div className="flex items-center gap-1" aria-label="Rate this answer">

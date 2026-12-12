@@ -7,21 +7,21 @@ export type FaqItem = {
 export const FAQS: FaqItem[] = [
   {
     category: 'Product',
-    question: 'What is HTML Docs?',
+    question: 'What is webdocs?',
     answer:
-      'HTML Docs turns HTML, Markdown, documents, decks, and AI-generated artifacts into live pages that people can read, edit, comment on, version, and share. It is designed for the point between an agent creating useful work and a team approving or improving it.',
+      'webdocs turns HTML, Markdown, documents, decks, and AI-generated artifacts into live pages that people can read, edit, comment on, version, and share. It is designed for the point between an agent creating useful work and a team approving or improving it.',
   },
   {
     category: 'Product',
-    question: 'How is HTML Docs different from static hosting?',
+    question: 'How is webdocs different from static hosting?',
     answer:
-      'Static hosting gives you a URL. HTML Docs adds a review and revision layer around the artifact: editable regions, anchored comments, version history, sharing controls, and agent-friendly ways to read and update the same page.',
+      'Static hosting gives you a URL. webdocs adds a review and revision layer around the artifact: editable regions, anchored comments, version history, sharing controls, and agent-friendly ways to read and update the same page.',
   },
   {
     category: 'Product',
-    question: 'What can I create with HTML Docs?',
+    question: 'What can I create with webdocs?',
     answer:
-      'Teams use HTML Docs for reports, plans, dashboards, client deliverables, prototypes, landing pages, course material, narrated explainers, and other structured artifacts that benefit from a polished browser-based presentation.',
+      'Teams use webdocs for reports, plans, dashboards, client deliverables, prototypes, landing pages, course material, narrated explainers, and other structured artifacts that benefit from a polished browser-based presentation.',
   },
   {
     category: 'Product',
@@ -33,7 +33,7 @@ export const FAQS: FaqItem[] = [
     category: 'Publishing',
     question: 'How do I publish an existing HTML file?',
     answer:
-      'Upload the file, paste the markup, import a URL, or publish from the terminal or API. HTML Docs creates a hosted page and keeps the content available for editing and review.',
+      'Upload the file, paste the markup, import a URL, or publish from the terminal or API. webdocs creates a hosted page and keeps the content available for editing and review.',
   },
   {
     category: 'Publishing',
@@ -49,9 +49,9 @@ export const FAQS: FaqItem[] = [
   },
   {
     category: 'Publishing',
-    question: 'Does HTML Docs preserve interactive HTML?',
+    question: 'Does webdocs preserve interactive HTML?',
     answer:
-      'HTML Docs preserves supported page structure, styling, and interactions while isolating imported content from the editor interface. Some unsafe or environment-specific behavior may be limited, so test important interactions after import.',
+      'webdocs preserves supported page structure, styling, and interactions while isolating imported content from the editor interface. Some unsafe or environment-specific behavior may be limited, so test important interactions after import.',
   },
   {
     category: 'Collaboration',
@@ -67,7 +67,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     category: 'Collaboration',
-    question: 'Does HTML Docs keep version history?',
+    question: 'Does webdocs keep version history?',
     answer:
       'Yes. Versions provide clear decision points as a document changes. You can review how the artifact evolved and keep the current shared page tied to a known revision.',
   },
@@ -75,13 +75,13 @@ export const FAQS: FaqItem[] = [
     category: 'Collaboration',
     question: 'Can several people work on the same page?',
     answer:
-      'Yes. HTML Docs supports collaborative region editing and shared review. The exact live-presence experience depends on the collaboration backend configured for the workspace.',
+      'Yes. webdocs supports collaborative region editing and shared review. The exact live-presence experience depends on the collaboration backend configured for the workspace.',
   },
   {
     category: 'Agents & API',
-    question: 'Can Codex or Claude publish to HTML Docs?',
+    question: 'Can Codex or Claude publish to webdocs?',
     answer:
-      'Yes. The HTML Docs skill gives agents a workflow for creating, publishing, reading, commenting on, and revising artifacts. You keep working in the agent surface you already use.',
+      'Yes. The webdocs skill gives agents a workflow for creating, publishing, reading, commenting on, and revising artifacts. You keep working in the agent surface you already use.',
   },
   {
     category: 'Agents & API',
@@ -99,17 +99,17 @@ export const FAQS: FaqItem[] = [
     category: 'Plans & security',
     question: 'Is there a free plan?',
     answer:
-      'Yes. HTML Docs offers a free way to begin publishing and reviewing artifacts. Paid plans add higher limits and capabilities such as additional publishing, storage, domains, API access, or team features.',
+      'Yes. webdocs offers a free way to begin publishing and reviewing artifacts. Paid plans add higher limits and capabilities such as additional publishing, storage, domains, API access, or team features.',
   },
   {
     category: 'Plans & security',
     question: 'Is imported HTML treated as trusted code?',
     answer:
-      'No. HTML from uploads, URLs, clipboards, users, and models should be treated as untrusted. HTML Docs uses isolation and product policies around rendering, and teams should still review the behavior of important imported pages before sharing them broadly.',
+      'No. HTML from uploads, URLs, clipboards, users, and models should be treated as untrusted. webdocs uses isolation and product policies around rendering, and teams should still review the behavior of important imported pages before sharing them broadly.',
   },
   {
     category: 'Plans & security',
-    question: 'Does HTML Docs support company workspaces?',
+    question: 'Does webdocs support company workspaces?',
     answer:
       'Yes. Company and enterprise workflows can add a governed workspace, controlled external sharing, identity options, and an administration layer around the same document experience.',
   },

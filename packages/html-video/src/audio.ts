@@ -34,7 +34,7 @@ export interface VoiceProfile {
 /**
  * Provider-neutral teaching voices. Provider voice IDs remain local/BYOK:
  * callers map a profile through the named environment variable instead of
- * storing a credential or provider-specific ID in HTML Docs.
+ * storing a credential or provider-specific ID in webdocs.
  */
 export const VOICE_PROFILES: Record<VoiceProfileId, VoiceProfile> = {
   'warm-teacher': {

@@ -1,14 +1,14 @@
 ---
 name: html-docs-knowledge
-description: Search and read the user's HTML Docs when a task depends on prior decisions, research, policies, plans, meeting notes, or organizational context.
+description: Search and read the user's webdocs when a task depends on prior decisions, research, policies, plans, meeting notes, or organizational context.
 ---
 
-# HTML Docs knowledge
+# webdocs knowledge
 
-Use HTML Docs as a permission-scoped second brain. Retrieve evidence before
+Use webdocs as a permission-scoped second brain. Retrieve evidence before
 answering whenever the request refers to prior work, company knowledge,
 research, decisions, policies, customers, meetings, or plans that may live in
-HTML Docs.
+webdocs.
 
 ## Retrieval workflow
 

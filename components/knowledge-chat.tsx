@@ -480,7 +480,7 @@ export function KnowledgeChat({
         <SheetContent side="left" className="w-[310px] gap-0 p-0 sm:max-w-[310px]">
           <SheetHeader className="sr-only">
             <SheetTitle>Conversation history</SheetTitle>
-            <SheetDescription>Open or manage a saved Ask HTML Docs conversation.</SheetDescription>
+            <SheetDescription>Open or manage a saved Ask webdocs conversation.</SheetDescription>
           </SheetHeader>
           {rail}
         </SheetContent>
@@ -527,7 +527,7 @@ export function KnowledgeChat({
                 </form>
               ) : (
                 <h1 className="truncate text-sm font-semibold">
-                  {activeThread?.title ?? 'Ask HTML Docs'}
+                  {activeThread?.title ?? 'Ask webdocs'}
                 </h1>
               )}
               <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -577,7 +577,7 @@ export function KnowledgeChat({
                 Ask across everything you’ve written.
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-                HTML Docs searches your personal document index, answers from the matching passages, and links every claim back to its source.
+                webdocs searches your personal document index, answers from the matching passages, and links every claim back to its source.
               </p>
               <div className="mt-8 grid gap-2 sm:grid-cols-2">
                 {STARTERS.map((starter) => (
@@ -596,7 +596,7 @@ export function KnowledgeChat({
               </div>
               <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-citron-wash px-2.5 py-1 font-semibold text-foreground">
-                  <CheckCircle2 className="size-3" /> My HTML Docs
+                  <CheckCircle2 className="size-3" /> My webdocs
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Clock3 className="size-3" /> Conversations save automatically
@@ -618,7 +618,7 @@ export function KnowledgeChat({
                           <span className="flex size-6 items-center justify-center rounded-md bg-foreground text-background">
                             <Sparkles className="size-3.5" />
                           </span>
-                          HTML Docs
+                          webdocs
                         </div>
                         <CitedAnswer content={message.content} sources={message.sources} />
                         {message.mode === 'extractive' && (
@@ -683,8 +683,8 @@ export function KnowledgeChat({
                 maxLength={500}
                 rows={1}
                 disabled={asking}
-                placeholder={messages.length ? 'Ask a follow-up…' : 'Ask anything across your HTML Docs…'}
-                aria-label="Ask your HTML Docs"
+                placeholder={messages.length ? 'Ask a follow-up…' : 'Ask anything across your webdocs…'}
+                aria-label="Ask your webdocs"
                 className="max-h-40 min-h-12 resize-none border-0 bg-transparent px-2 py-2 text-sm shadow-none focus-visible:ring-0"
                 onChange={(event) => setQuestion(event.target.value)}
                 onInput={(event) => {

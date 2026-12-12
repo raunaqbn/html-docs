@@ -144,7 +144,7 @@ export function DocsmithLibraryVoiceMode({
 
     const session = new DocsmithRealtimeSession({
       documentId: null,
-      documentTitle: 'Your HTML Docs library',
+      documentTitle: 'Your webdocs library',
       editorEngine: 'regions',
       canEdit: false,
       scope: 'library',

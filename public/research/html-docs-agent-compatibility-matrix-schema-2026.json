@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://www.html-docs.com/research/html-docs-agent-compatibility-matrix-schema-2026.json",
-  "title": "HTML Docs Agent Compatibility Matrix 2026",
-  "description": "Validation schema for version 2.2 of the HTML Docs Agent Compatibility Matrix 2026 dataset.",
+  "title": "webdocs Agent Compatibility Matrix 2026",
+  "description": "Validation schema for version 2.2 of the webdocs Agent Compatibility Matrix 2026 dataset.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -28,7 +28,7 @@
     "clients"
   ],
   "properties": {
-    "name": { "const": "HTML Docs Agent Compatibility Matrix 2026" },
+    "name": { "const": "webdocs Agent Compatibility Matrix 2026" },
     "version": { "const": "2.2" },
     "canonical_url": { "const": "https://www.html-docs.com/plugins#compatibility-matrix" },
     "author": { "type": "string", "minLength": 1 },

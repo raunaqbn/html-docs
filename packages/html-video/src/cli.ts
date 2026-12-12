@@ -730,7 +730,7 @@ async function publishLocalVideo(loaded: LoadedVideoInput, args: string[]) {
   const apiKey = option(args, '--api-key') || process.env.HTMLDOCS_API_KEY
   const baseUrl = (option(args, '--base-url') || process.env.HTMLDOCS_BASE_URL || 'https://www.html-docs.com').replace(/\/$/, '')
   if (!prompt) throw new Error('--prompt is required.')
-  if (!apiKey) throw new Error('Set HTMLDOCS_API_KEY or pass --api-key with an account key from HTML Docs settings.')
+  if (!apiKey) throw new Error('Set HTMLDOCS_API_KEY or pass --api-key with an account key from webdocs settings.')
 
   const report = validateCompositionStatic(composition)
   if (!report.ok) throw new Error(`Composition validation failed:\n${report.findings.map((finding) => `- ${finding.message}`).join('\n')}`)
@@ -840,7 +840,7 @@ async function apiHtml(url: string, apiKey: string, body: string, title: string)
     body,
   })
   const value = await response.json() as Record<string, unknown>
-  if (!response.ok) throw new Error(typeof value.error === 'string' ? value.error : `HTML Docs API failed (${response.status}).`)
+  if (!response.ok) throw new Error(typeof value.error === 'string' ? value.error : `webdocs API failed (${response.status}).`)
   return value
 }
 
@@ -851,7 +851,7 @@ async function apiRequest(url: string, apiKey: string, method: 'GET' | 'POST' | 
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const value = await response.json() as Record<string, unknown>
-  if (!response.ok) throw new Error(typeof value.error === 'string' ? value.error : `HTML Docs API failed (${response.status}).`)
+  if (!response.ok) throw new Error(typeof value.error === 'string' ? value.error : `webdocs API failed (${response.status}).`)
   return value
 }
 

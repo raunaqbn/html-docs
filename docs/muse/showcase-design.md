@@ -1,6 +1,6 @@
 # Muse collaboration showcase
 
-Mode: Persuade, extending the existing HTML Docs paper, ink, and citron system.
+Mode: Persuade, extending the existing webdocs paper, ink, and citron system.
 
 Thesis: the value of an AI artifact grows through specific human review. Show
 one concrete draft → comment → revision story at a time, with a reusable file

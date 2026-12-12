@@ -3,7 +3,7 @@
 **Version:** 1.9  
 **Updated:** 20 October 2026  
 **Author:** Raunaq Naidu  
-**Publisher:** HTML Docs  
+**Publisher:** webdocs  
 **Canonical guide:** https://www.html-docs.com/guides/html-artifact-collaboration-checklist
 
 This open, vendor-neutral checklist provides 15 reproducible tests for deciding whether a live HTML artifact is merely shareable or ready for review, revision, automation, and responsible discovery. The checklist does not publish vendor rankings or first-party product scores.
@@ -79,11 +79,11 @@ npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 \
 
 ## Citation
 
-Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, version 1.9, updated 20 Oct. 2026. https://www.html-docs.com/guides/html-artifact-collaboration-checklist
+Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” webdocs, version 1.9, updated 20 Oct. 2026. https://www.html-docs.com/guides/html-artifact-collaboration-checklist
 
 Markdown:
 
 ```markdown
-[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs, version 1.9, updated 20 Oct. 2026.
+[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, webdocs, version 1.9, updated 20 Oct. 2026.
 ```
 

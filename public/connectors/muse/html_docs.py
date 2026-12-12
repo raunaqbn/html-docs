@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HTML Docs custom connector for Muse; Python 3, no dependencies."""
+"""webdocs custom connector for Muse; Python 3, no dependencies."""
 
 import argparse
 import json
@@ -28,7 +28,7 @@ def segment(value):
 def request(method, path, payload=None):
     credential = os.environ.get("HTML_DOCS_API_KEY", "").strip()
     if not credential:
-        raise ValueError("Connect HTML Docs through Muse's secure credential UI first.")
+        raise ValueError("Connect webdocs through Muse's secure credential UI first.")
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     if body is not None and len(body) > 2 * 1024 * 1024:
         raise ValueError("Request exceeds 2 MB. Split the document into smaller parts.")
@@ -44,7 +44,7 @@ def request(method, path, payload=None):
     except urllib.error.HTTPError as error:
         # Do not echo response bodies, URLs or request headers into agent logs.
         messages = {
-            401: "Reconnect HTML Docs through Muse's secure credential UI.",
+            401: "Reconnect webdocs through Muse's secure credential UI.",
             403: "This account does not have permission for that action.",
             404: "Document or block not found. Check the identifier.",
             429: "Rate limited. Wait before retrying; check write outcome first.",

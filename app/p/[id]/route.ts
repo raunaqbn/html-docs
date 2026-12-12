@@ -109,13 +109,13 @@ function errorPage(title: string, message: string, signInReturnTo?: string): str
     ? `<a href="/auth/login?redirect=${encodeURIComponent(signInReturnTo)}" style="display:inline-block;margin-top:1.5rem;padding:0.6rem 1.5rem;background:#c96442;color:#fff;border-radius:0.5rem;text-decoration:none;font-size:0.875rem;font-weight:500">Sign in</a>`
     : ''
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — HTML Docs</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — webdocs</title></head>
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;background:#faf9f5;color:#1a1915">
 <header style="border-bottom:1px solid rgba(26,25,21,0.10)">
   <div style="max-width:72rem;margin:0 auto;padding:1rem 2rem;display:flex;align-items:center;gap:0.5rem">
     <a href="/" style="display:flex;align-items:center;gap:0.5rem;text-decoration:none;color:#1a1915">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c96442" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-      <span style="font-weight:600;font-size:0.95rem">HTML Docs</span>
+      <span style="font-weight:600;font-size:0.95rem">webdocs</span>
     </a>
   </div>
 </header>

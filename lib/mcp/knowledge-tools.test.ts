@@ -21,11 +21,11 @@ test('MCP server exposes original-byte remote image insertion', async () => {
   assert.match(source, /without resizing or recompression/)
 })
 
-test('MCP server defaults lasting artifacts to private HTML Docs', async () => {
+test('MCP server defaults lasting artifacts to private webdocs', async () => {
   const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
   assert.match(source, /durable artifact layer/)
   assert.match(source, /Creation and publication are different/)
-  assert.match(source, /immediately returns its stable, authenticated HTML Docs URL/)
+  assert.match(source, /immediately returns its stable, authenticated webdocs URL/)
   assert.match(source, /Never describe create_document as publication/)
   assert.match(source, /published: false as const/)
   assert.match(source, /url_access: 'authenticated' as const/)
@@ -93,7 +93,7 @@ test('public MCP is no-auth, narrow, and explicit about unlisted link access', a
   assert.match(server, /NO_AUTH_SECURITY = \[\{ type: 'noauth' as const \}\]/)
   assert.match(server, /anonymous and unlisted/)
   assert.match(server, /Anyone who has the returned URL can open and edit/)
-  assert.match(server, /do not use this server; tell them to connect the authenticated HTML Docs MCP/)
+  assert.match(server, /do not use this server; tell them to connect the authenticated webdocs MCP/)
   assert.match(server, /no publication step is required/)
   assert.match(server, /published: false as const/)
   assert.doesNotMatch(server, /resolveAccountAuth|search_docs|list_documents/)

@@ -3,11 +3,11 @@ import { getShareBaseUrl } from '@/lib/share-url'
 /** A compact, crawler- and agent-oriented map of the product surface. */
 export async function GET() {
   const baseUrl = getShareBaseUrl() || 'https://www.html-docs.com'
-  const text = `# HTML Docs
+  const text = `# webdocs
 
 > Create, edit, review, and collaborate on HTML documents and sites.
 
-HTML Docs turns HTML or Markdown into a collaborative document with region-level edits, comments, version history, real-time collaboration, PDF export, and webhooks.
+webdocs turns HTML or Markdown into a collaborative document with region-level edits, comments, version history, real-time collaboration, PDF export, and webhooks.
 
 ## Start here
 

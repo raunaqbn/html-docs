@@ -1,12 +1,12 @@
-# HTML Docs plugin
+# webdocs plugin
 
-This plugin connects ChatGPT and Codex to the production HTML Docs MCP endpoint.
-The public plugin uses HTML Docs OAuth. The local `.mcp.json` supports an agent
+This plugin connects ChatGPT and Codex to the production webdocs MCP endpoint.
+The public plugin uses webdocs OAuth. The local `.mcp.json` supports an agent
 API key so maintainers can test the same tools from Codex before submission.
 
 ## Authentication
 
-1. Create an agent API key in HTML Docs under **Settings → Agent API keys**.
+1. Create an agent API key in webdocs under **Settings → Agent API keys**.
 2. Set `HTML_DOCS_API_KEY` in the environment that starts Codex.
 3. Install or load the plugin, then start a new conversation.
 

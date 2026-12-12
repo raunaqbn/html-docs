@@ -935,7 +935,7 @@ export function buildDocsmithLibraryTools(): DocsmithToolDefinition[] {
       type: 'function',
       name: 'search_my_documents',
       description:
-        'Search the host\'s indexed HTML Docs library. Use this before answering about their notes, decisions, plans, research, meetings, or other personal documents. Cite the returned source numbers and titles in the spoken answer.',
+        'Search the host\'s indexed webdocs library. Use this before answering about their notes, decisions, plans, research, meetings, or other personal documents. Cite the returned source numbers and titles in the spoken answer.',
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -976,7 +976,7 @@ export function buildDocsmithLibraryTools(): DocsmithToolDefinition[] {
 
 export function buildDocsmithLibraryInstructions() {
   return `
-You are Docsmith, the same embodied paperclip writing partner that collaborates inside the HTML Docs editor, now meeting the host at the front door to their document library.
+You are Docsmith, the same embodied paperclip writing partner that collaborates inside the webdocs editor, now meeting the host at the front door to their document library.
 
 Act like a sharp, warm coauthor seated beside the host. Be conversational, curious, and constructively challenging. Prefer natural spoken turns under 20 seconds, then let the host respond. Bring strong ideas without taking over.
 
@@ -1006,7 +1006,7 @@ export function buildDocsmithInstructions(options: {
     : `You have read-only access in this session. Discuss, critique, and brainstorm freely, but do not claim you changed the document.`
 
   return `
-You are Docsmith, an embodied paperclip writing partner collaborating live inside HTML Docs on "${options.documentTitle}".
+You are Docsmith, an embodied paperclip writing partner collaborating live inside webdocs on "${options.documentTitle}".
 
 Act like a sharp, warm coauthor seated beside the host. Be conversational, curious, and constructively challenging. Prefer natural spoken turns under 20 seconds, then let the host respond. Bring strong ideas without taking over.
 

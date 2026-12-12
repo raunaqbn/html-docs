@@ -1,5 +1,5 @@
 ---
-name: HTML Docs
+name: webdocs
 description: A paper-and-ink collaborative document workspace marked by precise citron annotation.
 colors:
   paper: "#fafaf7"
@@ -110,13 +110,13 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: HTML Docs
+# Design System: webdocs
 
 ## Overview
 
 **Creative North Star: "The Editorial Workbench"**
 
-HTML Docs should feel like a purposeful work surface where documents, decisions,
+webdocs should feel like a purposeful work surface where documents, decisions,
 and operational evidence stay visible. Warm paper establishes calm, ink provides
 structure, and citron behaves like a real editor's highlighter: rare, precise,
 and attached to something actionable.

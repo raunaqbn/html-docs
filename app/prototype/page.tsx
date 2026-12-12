@@ -7,8 +7,8 @@ const CLAUDE_CONNECTOR_URL =
   'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HTML%20Docs&connectorUrl=https%3A%2F%2Fwww.html-docs.com%2Fmcp'
 
 export const metadata: Metadata = {
-  title: 'HTML Docs — Research-note landing prototype',
-  description: 'A restrained editorial landing-page direction for HTML Docs.',
+  title: 'webdocs — Research-note landing prototype',
+  description: 'A restrained editorial landing-page direction for webdocs.',
   robots: { index: false, follow: false },
 }
 
@@ -41,7 +41,7 @@ export default function PrototypePage() {
         aria-hidden="true"
         dangerouslySetInnerHTML={{
           __html:
-            '<!-- THESIS: Present HTML Docs as an artifact index, not a SaaS dashboard. OWN-WORLD: Warm white paper, black sans type, gray metadata, thin rules, one citron terminal mark, square controls. STORY: AI makes a webpage; HTML Docs keeps the page, review, and history together; the visitor opens a drive or connects an agent. FIRST VIEWPORT: Quiet 1100px header, left-aligned 760px proposition, and a four-stage workflow before the fold. FORM: Research-paper index; composition B; ruled-ledger staging; seed omitted because the user brief pinned the direction. -->',
+            '<!-- THESIS: Present webdocs as an artifact index, not a SaaS dashboard. OWN-WORLD: Warm white paper, black sans type, gray metadata, thin rules, one citron terminal mark, square controls. STORY: AI makes a webpage; webdocs keeps the page, review, and history together; the visitor opens a drive or connects an agent. FIRST VIEWPORT: Quiet 1100px header, left-aligned 760px proposition, and a four-stage workflow before the fold. FORM: Research-paper index; composition B; ruled-ledger staging; seed omitted because the user brief pinned the direction. -->',
         }}
       />
 
@@ -58,7 +58,7 @@ export default function PrototypePage() {
 
       <div className={styles.page}>
         <section className={styles.hero} aria-labelledby="prototype-heading">
-          <p className={styles.kicker}>HTML Docs / shared webpage drive</p>
+          <p className={styles.kicker}>webdocs / shared webpage drive</p>
           <h1 id="prototype-heading">A shared drive for webpages made with AI.</h1>
           <p className={styles.lede}>
             Create, edit, review, and share webpages with your team and AI agents.
@@ -134,7 +134,7 @@ export default function PrototypePage() {
               <p>Long answers disappear into conversation. Review and sharing happen somewhere else.</p>
             </div>
             <div>
-              <p className={styles.meta}>In HTML Docs</p>
+              <p className={styles.meta}>In webdocs</p>
               <p>A structured webpage with sections, visuals, comments, versions, and one link to share.</p>
             </div>
           </div>
@@ -163,7 +163,7 @@ export default function PrototypePage() {
             <p className={styles.sectionNumber}>05</p>
             <div>
               <h2 id="connect-heading">Works with the tools you already use</h2>
-              <p>Connect once, then ask your AI to turn its work into an HTML Docs page.</p>
+              <p>Connect once, then ask your AI to turn its work into a webdocs page.</p>
             </div>
           </div>
           <div className={styles.toolRow}>
@@ -193,7 +193,7 @@ export default function PrototypePage() {
         </figure>
 
         <section className={styles.close} aria-labelledby="close-heading">
-          <p className={styles.meta}>HTML Docs</p>
+          <p className={styles.meta}>webdocs</p>
           <h2 id="close-heading">Give the webpage a shared home.</h2>
           <Link href="/auth/sign-up" className={styles.primaryAction}>
             Open your artifact drive <span aria-hidden="true">→</span>
@@ -201,7 +201,7 @@ export default function PrototypePage() {
         </section>
 
         <footer className={styles.footer}>
-          <span>HTML Docs</span>
+          <span>webdocs</span>
           <span>Private by default · San Francisco · 2026</span>
           <span className={styles.footerLinks}>
             <Link href="/privacy">Privacy</Link>

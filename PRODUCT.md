@@ -8,14 +8,14 @@ web
 
 ## Users
 
-HTML Docs serves people and teams who need to turn static HTML or generated
+webdocs serves people and teams who need to turn static HTML or generated
 artifacts into documents they can edit, review, share, publish, and collaborate
 on. It also serves developers and AI agents that create or update those
 documents programmatically.
 
 ## Product Purpose
 
-HTML Docs makes HTML behave like a collaborative document instead of a fixed
+webdocs makes HTML behave like a collaborative document instead of a fixed
 page. Success means a user can bring in existing HTML, work on its meaningful
 content with other people or agents, and publish or export the result without
 rebuilding it in another editor.
@@ -50,7 +50,7 @@ and acquisition work.
 
 ## Brand Commitments
 
-The product name is HTML Docs. Existing product language is direct, practical,
+The product name is webdocs. Existing product language is direct, practical,
 and oriented around editable HTML, collaboration, publishing, and agent access.
 The current product identity uses paper, ink, and citron as its recognizable
 interface system.
@@ -59,7 +59,7 @@ interface system.
 
 - The live product and its public agents, developers, showcase, and pricing
   pages.
-- A public HTML Docs agent-skill and MCP repository.
+- A public webdocs agent-skill and MCP repository.
 - Published `@html-docs/cli` and `@html-docs/html-video` npm packages.
 - Product activity, user, document, comment, suggestion, and page-view data in
   Supabase.

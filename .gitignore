@@ -26,7 +26,7 @@ apps/desktop/dist/
 .claude/settings.local.json
 .claude/canvas/fleet.json
 
-# Local HTML Docs CLI/session state
+# Local webdocs CLI/session state
 .htmldocs/
 
 # Local release-harness checkouts and build artifacts

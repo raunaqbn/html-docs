@@ -2,7 +2,7 @@
 --
 -- A rendered MP4 already lives in the public doc-videos bucket. The share
 -- code replaces the long storage-provider URL with /v/<share_code>, a clean
--- HTML Docs player page suitable for messages, documents, and link previews.
+-- webdocs player page suitable for messages, documents, and link previews.
 -- Safe to run repeatedly.
 
 alter table video_compositions
@@ -23,4 +23,4 @@ alter table video_compositions
   alter column share_code set not null;
 
 comment on column video_compositions.share_code is
-  'Short stable code for the public HTML Docs video player at /v/<share_code>.';
+  'Short stable code for the public webdocs video player at /v/<share_code>.';

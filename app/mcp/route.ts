@@ -51,7 +51,7 @@ function corsHeaders(req: NextRequest): HeadersInit {
 function unauthorized(
   req: NextRequest,
   detail =
-    'Connect HTML Docs with OAuth before using MCP tools. Authentication is required to create private documents and receive their HTML Docs URLs; publication is not required.',
+    'Connect webdocs with OAuth before using MCP tools. Authentication is required to create private documents and receive their webdocs URLs; publication is not required.',
 ) {
   const metadataUrl = `${publicBase(req)}/.well-known/oauth-protected-resource`
   return NextResponse.json(
@@ -96,7 +96,7 @@ async function handle(req: NextRequest): Promise<Response> {
   if (!principal.ok) {
     return unauthorized(
       req,
-      `${principal.error} Reconnect the HTML Docs MCP with OAuth before retrying private document creation.`,
+      `${principal.error} Reconnect the webdocs MCP with OAuth before retrying private document creation.`,
     )
   }
 

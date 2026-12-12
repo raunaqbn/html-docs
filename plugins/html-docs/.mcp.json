@@ -4,7 +4,7 @@
       "type": "http",
       "url": "https://www.html-docs.com/mcp",
       "bearer_token_env_var": "HTML_DOCS_API_KEY",
-      "note": "Permission-scoped HTML Docs MCP. Create an agent API key in HTML Docs settings and expose it as HTML_DOCS_API_KEY before connecting."
+      "note": "Permission-scoped webdocs MCP. Create an agent API key in webdocs settings and expose it as HTML_DOCS_API_KEY before connecting."
     }
   }
 }

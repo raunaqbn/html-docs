@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-HTML-Docs is a collaborative HTML document editor. Users import static HTML, which gets broken into editable regions rendered in a Shadow DOM, with real-time collaboration via Liveblocks and persistence in Supabase (PostgreSQL).
+webdocs is a collaborative HTML document editor. Users import static HTML, which gets broken into editable regions rendered in a Shadow DOM, with real-time collaboration via Liveblocks and persistence in Supabase (PostgreSQL).
 
 **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Supabase (Auth + DB), Liveblocks, shadcn/ui + Radix UI
 

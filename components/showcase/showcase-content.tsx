@@ -114,7 +114,7 @@ export function ShowcaseContent() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-[#d8ff45]/25 bg-[#d8ff45]/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
                 <Sparkles className="size-3.5" />
-                Made entirely with HTML Docs
+                Made entirely with webdocs
               </div>
               <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
                 Boring source material, rebuilt for understanding.

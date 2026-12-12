@@ -2,12 +2,12 @@ import { DevelopersContent } from '@/components/developers/developers-content'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'API reference — HTML Docs',
+  title: 'API reference — webdocs',
   description:
-    'The HTML Docs v1 API for collaborative documents, standalone videos, ' +
+    'The webdocs v1 API for collaborative documents, standalone videos, ' +
     'source-grounded courses, meeting-note imports, a hosted MCP connector, and agent workflows.',
   path: '/developers',
-  keywords: ['HTML publishing API', 'HTML collaboration API', 'HTML Docs CLI', 'HTML MCP server'],
+  keywords: ['HTML publishing API', 'HTML collaboration API', 'webdocs CLI', 'HTML MCP server'],
 })
 
 // /developers is a static reference page — no per-user state, no DB reads.

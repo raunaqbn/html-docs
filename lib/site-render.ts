@@ -39,7 +39,7 @@ export function extractDescription(html: string, title: string): string {
   text = text.replace(/\s+/g, ' ').trim()
 
   if (text.length < 10) {
-    return `${title} — Published on HTML Docs`
+    return `${title} — Published on webdocs`
   }
   if (text.length <= 160) return text
   const trimmed = text.slice(0, 160)
@@ -83,7 +83,7 @@ export function injectOpenGraphTags(
     url: canonicalUrl,
     publisher: {
       '@type': 'Organization',
-      name: 'HTML Docs',
+      name: 'webdocs',
       url: origin,
     },
     inLanguage: 'en-US',
@@ -97,17 +97,17 @@ export function injectOpenGraphTags(
     <meta property="og:description" content="${safeDesc}" />
     <meta property="og:type" content="article" />
     <meta property="og:url" content="${canonicalUrl}" />
-    <meta property="og:site_name" content="HTML Docs" />
+    <meta property="og:site_name" content="webdocs" />
     <meta property="og:image" content="${ogImageUrl}" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="${safeTitle} — HTML Docs" />
+    <meta property="og:image:alt" content="${safeTitle} — webdocs" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDesc}" />
     <meta name="twitter:image" content="${ogImageUrl}" />
-    <meta name="twitter:image:alt" content="${safeTitle} — HTML Docs" />
+    <meta name="twitter:image:alt" content="${safeTitle} — webdocs" />
     <meta name="description" content="${safeDesc}" />
     <script type="application/ld+json">${structuredData}<\/script>
   `
@@ -190,13 +190,13 @@ export function withPrintHelpers(html: string): string {
 
 export function notFoundPage(): string {
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found — HTML Docs</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found — webdocs</title></head>
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;background:#fafaf7;color:#151513">
 <header style="border-bottom:1px solid rgba(21,21,19,0.10)">
   <div style="max-width:72rem;margin:0 auto;padding:1rem 2rem;display:flex;align-items:center;gap:0.5rem">
     <a href="/" style="display:flex;align-items:center;gap:0.5rem;text-decoration:none;color:#151513">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#151513" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-      <span style="font-weight:600;font-size:0.95rem">HTML Docs</span>
+      <span style="font-weight:600;font-size:0.95rem">webdocs</span>
     </a>
   </div>
 </header>
@@ -204,7 +204,7 @@ export function notFoundPage(): string {
   <div style="text-align:center">
     <h1 style="font-size:1.5rem;font-weight:600;margin:0 0 0.5rem">Page not found</h1>
     <p style="color:#7c7b72;font-size:0.95rem;margin:0">This page is unpublished or doesn't exist.</p>
-    <div style="margin-top:1.5rem"><a href="/" style="color:#151513;font-size:0.875rem;text-decoration:underline">Go to HTML Docs</a></div>
+    <div style="margin-top:1.5rem"><a href="/" style="color:#151513;font-size:0.875rem;text-decoration:underline">Go to webdocs</a></div>
   </div>
 </div>
 </body></html>`
@@ -226,7 +226,7 @@ export function buildPdfViewerPage(
   const canonicalUrl = `${origin}/site/${encodeURIComponent(slug)}`
   const ogImageUrl =
     `${origin}/api/og/site/${encodeURIComponent(slug)}?v=${OG_IMAGE_VERSION}`
-  const description = `${title} — a PDF published with HTML Docs.`
+  const description = `${title} — a PDF published with webdocs.`
   const robots = options.indexable
     ? 'index, follow, max-image-preview:large'
     : 'noindex, nofollow, noarchive'
@@ -237,7 +237,7 @@ export function buildPdfViewerPage(
     description,
     url: canonicalUrl,
     encodingFormat: 'application/pdf',
-    publisher: { '@type': 'Organization', name: 'HTML Docs' },
+    publisher: { '@type': 'Organization', name: 'webdocs' },
   }).replace(/</g, '\\u003c')
 
   return `<!DOCTYPE html>
@@ -245,14 +245,14 @@ export function buildPdfViewerPage(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${safeTitle} — HTML Docs</title>
+  <title>${safeTitle} — webdocs</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <meta name="robots" content="${robots}" />
   <link rel="canonical" href="${canonicalUrl}" />
   <meta property="og:title" content="${safeTitle}" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="${canonicalUrl}" />
-  <meta property="og:site_name" content="HTML Docs" />
+  <meta property="og:site_name" content="webdocs" />
   <meta property="og:image" content="${ogImageUrl}" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
@@ -276,7 +276,7 @@ export function buildPdfViewerPage(
 <body>
   <div class="toolbar">
     <span id="page-info">Loading...</span>
-    <a href="/" target="_blank">HTML Docs</a>
+    <a href="/" target="_blank">webdocs</a>
   </div>
   <div class="viewer" id="viewer">
     <div class="loading">Loading PDF...</div>

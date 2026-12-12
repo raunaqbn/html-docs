@@ -2,7 +2,7 @@ export function VaultPicker({ onPick }: { onPick: () => void }) {
   return (
     <div className="titlebar-drag flex h-screen flex-col items-center justify-center gap-6">
       <div className="text-center">
-        <h1 className="font-serif text-3xl font-semibold">HTML Docs</h1>
+        <h1 className="font-serif text-3xl font-semibold">webdocs</h1>
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">
           Pick a folder to use as your vault. Every .html file inside becomes
           an editable document — plain files you own, like Obsidian.

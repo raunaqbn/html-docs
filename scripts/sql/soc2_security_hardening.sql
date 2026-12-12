@@ -1,4 +1,4 @@
--- HTML Docs production database security baseline.
+-- webdocs production database security baseline.
 --
 -- Purpose:
 --   * make every application table fail closed behind RLS;

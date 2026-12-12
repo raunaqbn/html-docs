@@ -1,8 +1,8 @@
-# Instinct + HTML Docs X campaign
+# Instinct + webdocs X campaign
 
 **Campaign window:** 30 days  
 **Status:** Ready to execute  
-**Primary owner:** Founder-led from the HTML Docs account, amplified by the founder's personal account  
+**Primary owner:** Founder-led from the webdocs account, amplified by the founder's personal account  
 **Primary conversion:** Join the Instinct output-to-page pilot
 **Secondary conversion:** Create and share a first HTML Doc
 
@@ -12,15 +12,15 @@ Use the attention around Instinct to make one immediate promise: **turn a long a
 
 The central idea is simple:
 
-> Your agent wrote the answer. HTML Docs makes it worth reading.
+> Your agent wrote the answer. webdocs makes it worth reading.
 
-HTML Docs already attracts OpenClaw users for this workflow. That is the bridge to Instinct: both products are personal agents that can produce substantial research, plans, and explanations, while HTML Docs gives that output a polished place to live outside the chat.
+webdocs already attracts OpenClaw users for this workflow. That is the bridge to Instinct: both products are personal agents that can produce substantial research, plans, and explanations, while webdocs gives that output a polished place to live outside the chat.
 
 The campaign must not imply that an official Instinct integration exists. Until Instinct confirms a supported integration, describe the product as a concept, pilot, or agent-ready workflow.
 
 ## Campaign objective
 
-In 30 days, establish HTML Docs as the presentation layer for personal-agent output and produce enough Instinct-specific demand to support a partnership conversation.
+In 30 days, establish webdocs as the presentation layer for personal-agent output and produce enough Instinct-specific demand to support a partnership conversation.
 
 The campaign should generate:
 
@@ -49,7 +49,7 @@ Turn a long answer from Instinct, OpenClaw, or another agent into a polished HTM
 
 ### The contrast
 
-| Agent chat | HTML Docs |
+| Agent chat | webdocs |
 |---|---|
 | Produces the research, plan, or explanation | Presents it as a polished HTML page |
 | Returns text inside a conversation | Creates a durable link outside the chat |
@@ -72,7 +72,7 @@ Do not use:
 
 - “Official Instinct integration”
 - “Instinct partner”
-- “Instinct now works with HTML Docs”
+- “Instinct now works with webdocs”
 - Instinct's logo in a combined lockup without written permission
 - Invented customer results, usage numbers, or endorsements
 - Privacy claims that cannot be proven
@@ -125,7 +125,7 @@ Search X daily for:
 - `agent memory`
 - `MCP documents`
 
-Do not reply to every mention. Join conversations only when HTML Docs adds a concrete idea, example, or useful distinction.
+Do not reply to every mention. Join conversations only when webdocs adds a concrete idea, example, or useful distinction.
 
 ## Account setup before posting
 
@@ -135,7 +135,7 @@ Do not reply to every mention. Join conversations only when HTML Docs adds a con
 
 ### Recommended name field
 
-> HTML Docs — beautiful pages for agent output
+> webdocs — beautiful pages for agent output
 
 ### Header image message
 
@@ -145,9 +145,9 @@ Do not reply to every mention. Join conversations only when HTML Docs adds a con
 
 > Your agent can do hours of research and still hand you a wall of text.
 >
-> HTML Docs turns that output into a beautiful HTML page with structure, visuals, and one clean link.
+> webdocs turns that output into a beautiful HTML page with structure, visuals, and one clean link.
 >
-> OpenClaw users already use HTML Docs for this. We think the same workflow is especially useful for Instinct.
+> OpenClaw users already use webdocs for this. We think the same workflow is especially useful for Instinct.
 >
 > We're opening a small Instinct pilot.
 >
@@ -175,7 +175,7 @@ Until a native connection is confirmed, the page should say:
 
 ### Disclosure
 
-> HTML Docs is not currently an official Instinct integration. This pilot is exploring shared workflows for Instinct users and other personal-agent early adopters.
+> webdocs is not currently an official Instinct integration. This pilot is exploring shared workflows for Instinct users and other personal-agent early adopters.
 
 ### Headline alternatives tested
 
@@ -213,9 +213,9 @@ Demonstrate concrete before-and-after use cases:
 
 ### 3. OpenClaw proof and agent ecosystem — 20%
 
-Show that HTML Docs already serves personal-agent users:
+Show that webdocs already serves personal-agent users:
 
-- OpenClaw can use the HTML Docs skill.
+- OpenClaw can use the webdocs skill.
 - The agent creates the page instead of making the person format it.
 - The same pattern can extend to Instinct when a supported integration becomes available.
 
@@ -243,7 +243,7 @@ Ask for pilot users, edge cases, introductions, and direct feedback.
 
 ## Publishing cadence
 
-### Main HTML Docs account
+### Main webdocs account
 
 - One primary post every weekday.
 - One secondary demo, question, or build update on four days each week.
@@ -253,7 +253,7 @@ Ask for pilot users, edge cases, introductions, and direct feedback.
 
 ### Founder account
 
-- Quote-post the strongest HTML Docs post twice per week with a personal observation.
+- Quote-post the strongest webdocs post twice per week with a personal observation.
 - Publish one founder-native lesson or product decision each weekday.
 - Reply personally to every serious pilot response within 24 hours.
 
@@ -265,9 +265,9 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 | Day | Main post | Format | CTA |
 |---|---|---|---|
-| 1 | Introduce “wall of text → beautiful page” | Pinned before/after thread | Try HTML Docs |
+| 1 | Introduce “wall of text → beautiful page” | Pinned before/after thread | Try webdocs |
 | 2 | Show a raw 2,000-word answer beside the finished page | Split-screen GIF | Create a page |
-| 3 | OpenClaw users already use agents to create HTML Docs | Community post | OpenClaw users reply |
+| 3 | OpenClaw users already use agents to create webdocs | Community post | OpenClaw users reply |
 | 4 | Long travel answer → scannable itinerary | 30–45 sec demo | Join Instinct pilot |
 | 5 | Ask: what is the last agent answer you wished looked better? | Question | Reply |
 | 6 | Week-one before/after recap | Carousel | Follow |
@@ -275,21 +275,21 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 | 8 | Research dump → visual research brief | Thread | Join pilot |
 | 9 | Build-in-public “Create as HTML Doc” handoff | Screenshot | Give feedback |
 | 10 | “Chat is for asking. Pages are for reading.” | Text post | Repost if useful |
-| 11 | Long purchase comparison → decision table | Carousel or GIF | Try HTML Docs |
+| 11 | Long purchase comparison → decision table | Carousel or GIF | Try webdocs |
 | 12 | OpenClaw setup and real output example | Demo | Install skill |
 | 13 | Three reasons agent output goes unread | Thread | Ask a question |
 | 14 | Pilot update with verified numbers only | Progress card | Join pilot |
 | 15 | Wall-of-text client brief → presentation-ready page | Demo | Create a page |
-| 16 | Good formatting is part of the answer | Short thread | Try HTML Docs |
+| 16 | Good formatting is part of the answer | Short thread | Try webdocs |
 | 17 | Show headings, callouts, diagram, and citations appearing | GIF | Join pilot |
 | 18 | “What agent output most needs a better format?” | Poll/question | Vote/reply |
 | 19 | Publish “Chat is not the final format” as an HTML Doc | Single-page HTML Doc | Read/share |
 | 20 | What OpenClaw users taught us about agent artifacts | Founder post | Join pilot |
-| 21 | Meeting transcript → decisions and action page | Demo | Try HTML Docs |
+| 21 | Meeting transcript → decisions and action page | Demo | Try webdocs |
 | 22 | How skills let agents publish their own work | Technical thread | Install skill |
 | 23 | Show raw answer → agent-generated page in one flow | GIF | Create a page |
 | 24 | Long wedding plan → timeline and checklist | Visual post | Reply with scenario |
-| 25 | Before/after: chat transcript vs beautiful HTML page | Carousel | Try HTML Docs |
+| 25 | Before/after: chat transcript vs beautiful HTML page | Carousel | Try webdocs |
 | 26 | Public request for an Instinct collaboration | Founder post | Intro/DM |
 | 27 | Publish first permissioned wall-of-text transformation | Case-study thread | Join pilot |
 | 28 | OpenClaw + personal-agent output gallery | Video/carousel | Create a page |
@@ -302,7 +302,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 > Your personal agent can do hours of work and still hand you a wall of text.
 >
-> HTML Docs turns that answer into a beautiful page people will actually read and share. 🧵
+> webdocs turns that answer into a beautiful page people will actually read and share. 🧵
 
 **Post 2**
 
@@ -322,7 +322,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 **Post 4**
 
-> OpenClaw users already use HTML Docs for this.
+> OpenClaw users already use webdocs for this.
 >
 > The agent does the research, writes the document, and publishes the page. The user opens the result instead of cleaning up another long answer by hand.
 
@@ -337,7 +337,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 **Post 6**
 
-> HTML Docs already gives agents a creation workflow through skills, MCP, and APIs.
+> webdocs already gives agents a creation workflow through skills, MCP, and APIs.
 >
 > For Instinct, the ideal handoff could be one instruction: “Turn this into an HTML Doc.”
 
@@ -373,7 +373,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 >
 > Pages are for reading.
 >
-> HTML Docs gives long agent answers a format worth sharing.
+> webdocs gives long agent answers a format worth sharing.
 
 3.
 
@@ -389,7 +389,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 >
 > The output should look like a wedding plan—not like the world's longest text message.
 >
-> That's the Instinct + HTML Docs workflow we want to test.
+> That's the Instinct + webdocs workflow we want to test.
 
 5.
 
@@ -401,7 +401,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 6.
 
-> OpenClaw users already ask their agents to publish research and reports as HTML Docs.
+> OpenClaw users already ask their agents to publish research and reports as webdocs.
 >
 > That behavior is the signal: when the answer matters, people want something better than a wall of text.
 
@@ -423,7 +423,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 9.
 
-> We're prototyping the cleanest handoff from a personal agent to HTML Docs.
+> We're prototyping the cleanest handoff from a personal agent to webdocs.
 >
 > Which instruction feels most natural?
 >
@@ -446,7 +446,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 > Have a long Instinct answer that deserves a better format?
 >
-> We're opening a small HTML Docs pilot for plans, research, comparisons, and explanations.
+> We're opening a small webdocs pilot for plans, research, comparisons, and explanations.
 >
 > Bring the wall of text. We'll turn it into a beautiful page.
 >
@@ -476,7 +476,7 @@ Start with 9:00 a.m., 1:00 p.m., and 5:00 p.m. Pacific. Rotate the first two wee
 
 ### Quote-post option C
 
-> OpenClaw users already use HTML Docs to turn agent work into polished pages. Instinct makes the same need obvious at consumer scale: some answers deserve better than a chat bubble.
+> OpenClaw users already use webdocs to turn agent work into polished pages. Instinct makes the same need obvious at consumer scale: some answers deserve better than a chat bubble.
 
 ## Reply strategy
 
@@ -511,11 +511,11 @@ The goal of replies is to contribute to the Instinct and personal-agent conversa
 
 ### Recommended version
 
-> Hey Noah—congrats on Instinct. I'm building HTML Docs: agents turn long, wall-of-text answers into beautiful HTML pages people can actually read and share. OpenClaw users already use it for this. I think Instinct output could benefit from the same one-click handoff. Open to a quick collab chat?
+> Hey Noah—congrats on Instinct. I'm building webdocs: agents turn long, wall-of-text answers into beautiful HTML pages people can actually read and share. OpenClaw users already use it for this. I think Instinct output could benefit from the same one-click handoff. Open to a quick collab chat?
 
 ### Shorter version
 
-> Hey Noah—congrats on Instinct. HTML Docs turns long agent answers into beautiful pages people can read and share. OpenClaw users already use it for this, and I think it would be a natural output layer for Instinct. Open to a quick chat?
+> Hey Noah—congrats on Instinct. webdocs turns long agent answers into beautiful pages people can read and share. OpenClaw users already use it for this, and I think it would be a natural output layer for Instinct. Open to a quick chat?
 
 ### Follow-up after 5–7 days
 
@@ -531,9 +531,9 @@ Create these assets before the first campaign week ends:
 2. **Scroll comparison** — painful wall of text versus headings, cards, table, and diagram.
 3. **Trip-plan transformation** — long travel answer → visual itinerary.
 4. **Wedding-plan transformation** — dense plan → timeline and checklist.
-5. **OpenClaw proof demo** — prompt the installed HTML Docs skill and open the generated result.
+5. **OpenClaw proof demo** — prompt the installed webdocs skill and open the generated result.
 6. **One-click Instinct concept** — “View as HTML Doc” after a long answer, clearly labeled concept.
-7. **Technical architecture card** — personal agent → HTML Docs skill/MCP/API → beautiful page.
+7. **Technical architecture card** — personal agent → webdocs skill/MCP/API → beautiful page.
 
 If Instinct itself is shown, use a real authorized beta workflow or clearly label the visual “concept.” Do not fabricate Instinct UI.
 

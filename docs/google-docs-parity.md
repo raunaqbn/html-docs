@@ -1,6 +1,6 @@
-# Google Docs parity for HTML Docs
+# Google Docs parity for webdocs
 
-HTML Docs has two editing engines:
+webdocs has two editing engines:
 
 - **Docs editor (`structured`)** — the Google Docs-like, schema-first editor. This is the parity target.
 - **Notion-style editor (`regions`)** — the flexible block editor used by imported HTML and legacy blank documents. Shared controls are added here when they can persist safely without weakening arbitrary HTML support.

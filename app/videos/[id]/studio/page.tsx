@@ -39,7 +39,7 @@ export default async function VideoStudioPage({ params }: { params: Promise<{ id
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/60">{video.prompt}</p>
           <div className="mt-8 rounded-2xl border border-white/10 bg-white/[.04] p-5">
             <p className="text-sm font-semibold">Continue in Codex or Claude</p>
-            <p className="mt-1 text-sm text-white/50">The production brief is persistent. The local HTML Docs skill can read it, author the source-grounded project, render it, and push the first immutable version back here.</p>
+            <p className="mt-1 text-sm text-white/50">The production brief is persistent. The local webdocs skill can read it, author the source-grounded project, render it, and push the first immutable version back here.</p>
             <code className="mt-4 block overflow-x-auto rounded-xl bg-black/35 px-4 py-3 text-sm text-indigo-200">html-docs-video studio requests {id}</code>
           </div>
           <section className="mt-8">

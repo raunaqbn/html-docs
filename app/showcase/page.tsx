@@ -2,9 +2,9 @@ import { ShowcaseContent } from '@/components/showcase/showcase-content'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Showcase — HTML Docs explanations and courses',
+  title: 'Showcase — webdocs explanations and courses',
   description:
-    'Watch source-grounded HTML documents, narrated explanatory videos, and complete learning courses made by Codex and Claude with the HTML Docs skill.',
+    'Watch source-grounded HTML documents, narrated explanatory videos, and complete learning courses made by Codex and Claude with the webdocs skill.',
   path: '/showcase',
   keywords: ['AI HTML examples', 'Codex HTML showcase', 'Claude HTML examples'],
 })

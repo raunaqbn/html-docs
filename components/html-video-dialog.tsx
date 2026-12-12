@@ -68,7 +68,7 @@ export function HtmlVideoDialog({
           </div>
           <DialogTitle className="font-serif text-2xl">Create an explanatory video</DialogTitle>
           <DialogDescription>
-            Start a persistent private production project for “{documentTitle}”. Your local Codex or Claude session authors and renders it; HTML Docs keeps the storyboard, captions, versions, player, and review context.
+            Start a persistent private production project for “{documentTitle}”. Your local Codex or Claude session authors and renders it; webdocs keeps the storyboard, captions, versions, player, and review context.
           </DialogDescription>
         </DialogHeader>
 
@@ -133,7 +133,7 @@ export function HtmlVideoDialog({
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3">
               <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">Private production project ready</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Open Guided Studio now, or let the HTML Docs skill pull the queued brief by project ID.
+                Open Guided Studio now, or let the webdocs skill pull the queued brief by project ID.
               </p>
               <code className="mt-2 block overflow-x-auto rounded-md bg-background/70 px-2 py-1.5 text-[11px]">{project.agentCommand}</code>
               <div className="mt-3 flex gap-2">

@@ -265,7 +265,7 @@ export function CourseLearningPreview(props: CourseLearningPreviewProps) {
             </Link>
           )}
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#b7dfc9]">{props.ownerView ? 'Private course preview' : 'HTML Docs course'}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#b7dfc9]">{props.ownerView ? 'Private course preview' : 'webdocs course'}</p>
             <h1 className="text-xl font-semibold tracking-tight">{props.project.title}</h1>
           </div>
           <div className="flex-1" />

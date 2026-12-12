@@ -189,7 +189,7 @@ export default async function GuidePage({
         <section className="border-b border-border bg-[#11130f] text-white">
           <div className="mx-auto max-w-4xl px-6 py-14 sm:px-8 md:py-20">
             <h2 className="font-serif text-3xl font-semibold">
-              HTML Docs vs. {guide.comparison.alternative}
+              webdocs vs. {guide.comparison.alternative}
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/55">
               Choose for the job you actually need to finish. This comparison
@@ -200,7 +200,7 @@ export default async function GuidePage({
                 <thead className="bg-white/[.06]">
                   <tr>
                     <th className="p-4 font-semibold">Criterion</th>
-                    <th className="p-4 font-semibold text-[#d8ff45]">HTML Docs</th>
+                    <th className="p-4 font-semibold text-[#d8ff45]">webdocs</th>
                     <th className="p-4 font-semibold">{guide.comparison.alternative}</th>
                   </tr>
                 </thead>

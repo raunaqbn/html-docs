@@ -6,11 +6,11 @@ import { FAQ_CATEGORIES, FAQS } from '@/lib/faqs'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Frequently Asked Questions — HTML Docs',
+  title: 'Frequently Asked Questions — webdocs',
   description:
-    'Answers about creating, publishing, editing, sharing, collaborating on, and automating HTML Docs.',
+    'Answers about creating, publishing, editing, sharing, collaborating on, and automating webdocs.',
   path: '/faq',
-  keywords: ['HTML Docs FAQ', 'AI HTML publishing questions'],
+  keywords: ['webdocs FAQ', 'AI HTML publishing questions'],
 })
 
 export const revalidate = 3600
@@ -121,7 +121,7 @@ export default function FaqPage() {
           <div>
             <div className="flex items-center gap-2">
               <MessageSquareText className="size-5" />
-              <p className="text-sm font-semibold">Still deciding how to use HTML Docs?</p>
+              <p className="text-sm font-semibold">Still deciding how to use webdocs?</p>
             </div>
             <h2 className="mt-3 font-serif text-3xl font-semibold tracking-[-0.025em]">
               Start with one real artifact.

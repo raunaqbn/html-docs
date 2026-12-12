@@ -8,7 +8,7 @@
 
 export function deliverablePrompt(): string {
   return [
-    `DELIVERABLES: this workspace is an HTML-Docs vault; the user reads your`,
+    `DELIVERABLES: this workspace is a webdocs vault; the user reads your`,
     `substantial outputs as rendered documents, not chat. When you produce a plan,`,
     `write it to plans/<slug>.html; when you finish a body of work, write a debrief`,
     `to debriefs/<yyyy-mm-dd>-<slug>.html. Each is one self-contained HTML file:`,

@@ -311,10 +311,10 @@ export async function resolveAttachedSourcesForContext(
         try {
           const content = await getDocumentContentForContext(source.documentId)
           return content
-            ? `[Source ${number}: HTML Docs document "${source.title}"]\n${content}`
-            : `[Source ${number}: HTML Docs document "${source.title}"] (empty or inaccessible)`
+            ? `[Source ${number}: webdocs document "${source.title}"]\n${content}`
+            : `[Source ${number}: webdocs document "${source.title}"] (empty or inaccessible)`
         } catch {
-          return `[Source ${number}: HTML Docs document "${source.title}"] (could not load)`
+          return `[Source ${number}: webdocs document "${source.title}"] (could not load)`
         }
       }
       if (source.type === 'url') {

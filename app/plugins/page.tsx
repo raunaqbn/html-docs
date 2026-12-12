@@ -3,12 +3,12 @@ import { CompatibilityMatrix } from '@/components/plugins/compatibility-matrix'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Install HTML Docs for your agent',
+  title: 'Install webdocs for your agent',
   description:
     'Connect Claude, ChatGPT, Muse, Instinct, Codex, and other agents to a private-by-default HTML artifact drive.',
   path: '/plugins',
   keywords: [
-    'HTML Docs plugin',
+    'webdocs plugin',
     'ChatGPT MCP app',
     'Claude connector',
     'Codex plugin',

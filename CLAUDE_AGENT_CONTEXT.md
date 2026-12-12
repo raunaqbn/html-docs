@@ -1,4 +1,4 @@
-# HTML-Docs: Collaborative HTML Document Editor - Agent Context
+# webdocs: Collaborative HTML Document Editor - Agent Context
 
 ## Project Overview
 

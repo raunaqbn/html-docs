@@ -4,7 +4,7 @@ import { createPageMetadata } from '@/lib/seo'
 export const revalidate = 3600
 
 export const metadata = createPageMetadata({
-  title: 'Create — HTML Docs',
+  title: 'Create — webdocs',
   description:
     'Create docs your way — generate with AI, import from anywhere, start blank, or let your agent prepare a private review document. Works with Claude Code, Codex, Cursor, and more.',
   path: '/create',

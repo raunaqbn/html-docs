@@ -25,7 +25,7 @@ const CLAUDE_CONNECTOR_URL =
 
 const productTestimonials = [
   {
-    label: 'On HTML Docs',
+    label: 'On webdocs',
     quote:
       'I convert my client docs to clean shareable links now instead of sending HTML files. Clients just click and read.',
     author: 'Dhilip Subramanian',
@@ -34,7 +34,7 @@ const productTestimonials = [
     avatar: '/images/testimonials/dhilip-subramanian.jpg',
   },
   {
-    label: 'On HTML Docs',
+    label: 'On webdocs',
     quote: 'holy shit, html-docs.com is really well done. amazing work by @raunaqbn!',
     author: 'Trevin Chow',
     handle: '@trevin',
@@ -80,7 +80,7 @@ function HeroDriveDiagram() {
     <figure
       className="relative mx-auto w-full max-w-[30rem] pb-10 pt-4 lg:pb-8"
       role="img"
-      aria-label="An illustrative HTML Docs drive containing HTML, Markdown, video, and audio artifacts with sharing controls and comments."
+      aria-label="An illustrative webdocs drive containing HTML, Markdown, video, and audio artifacts with sharing controls and comments."
     >
       <div className="relative mr-8 overflow-hidden rounded-xl border border-foreground/10 bg-card sm:mr-14">
         <div className="flex items-center justify-between border-b border-foreground/10 px-4 py-3">
@@ -152,7 +152,7 @@ function ChatToPageDiagram() {
     <figure
       className="relative mx-auto w-full max-w-[34rem] pb-2"
       role="img"
-      aria-label="A before-and-after comparison on two phones. A dense WhatsApp message becomes a polished, structured HTML Docs launch brief."
+      aria-label="A before-and-after comparison on two phones. A dense WhatsApp message becomes a polished, structured webdocs launch brief."
     >
       <div className="relative grid grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] sm:gap-3">
         <div className="min-w-0">
@@ -202,7 +202,7 @@ function ChatToPageDiagram() {
 
         <div className="min-w-0">
           <p className="mb-2 text-center text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            After · HTML Docs
+            After · webdocs
           </p>
           <div className="relative mx-auto w-full max-w-[11.5rem] rounded-[2rem] border-[5px] border-[#292927] bg-[#4a4a46] p-[2px] shadow-[0_18px_36px_rgba(21,21,19,0.22),inset_0_0_0_1px_rgba(255,255,255,0.24)] sm:max-w-[12.5rem] sm:rounded-[2.35rem]">
             <span className="absolute -left-[7px] top-20 h-10 w-[3px] rounded-l-sm bg-[#222220]" aria-hidden="true" />
@@ -359,7 +359,7 @@ function OrganizationMemoryStorePanel() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            HTML Docs
+            webdocs
           </p>
           <p className="mt-1 font-serif text-lg font-semibold leading-tight">Searchable memory</p>
         </div>
@@ -424,7 +424,7 @@ function OrganizationMemoryDiagram() {
     <figure
       className="mx-auto w-full max-w-[42rem] overflow-hidden rounded-xl bg-card"
       role="img"
-      aria-label="Work from people and agents flows into a shared HTML Docs memory. Connected AI searches that memory to return a grounded answer with a link to the original source."
+      aria-label="Work from people and agents flows into a shared webdocs memory. Connected AI searches that memory to return a grounded answer with a link to the original source."
     >
       <div className="flex items-center justify-between gap-4 border-b border-foreground/10 px-4 py-3 sm:px-5">
         <p className="text-xs font-semibold">From scattered work to grounded answers</p>
@@ -627,7 +627,7 @@ function CrossPlatformEcosystemDiagram() {
     <figure
       className="overflow-hidden rounded-xl border border-foreground/10 bg-[#f4f2e8]"
       role="img"
-      aria-label="Popular AI writing, image, voice, music, and video tools—including ChatGPT, Claude, Gemini, Codex, OpenClaw, Midjourney, Adobe Firefly, Canva, Ideogram, ElevenLabs, Suno, Descript, Udio, Runway, Sora, Kling, and HeyGen—feed every kind of generated content into one HTML Docs artifact drive."
+      aria-label="Popular AI writing, image, voice, music, and video tools—including ChatGPT, Claude, Gemini, Codex, OpenClaw, Midjourney, Adobe Firefly, Canva, Ideogram, ElevenLabs, Suno, Descript, Udio, Runway, Sora, Kling, and HeyGen—feed every kind of generated content into one webdocs artifact drive."
     >
       <div className="flex items-center justify-between gap-4 border-b border-foreground/10 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
@@ -655,7 +655,7 @@ function CrossPlatformEcosystemDiagram() {
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                HTML Docs
+                webdocs
               </p>
               <p className="mt-0.5 font-serif text-lg font-semibold">Your artifact drive</p>
             </div>
@@ -684,7 +684,7 @@ function CrossPlatformEcosystemDiagram() {
           <div className="mb-3 flex items-center justify-between gap-3 px-1">
             <div>
               <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                HTML Docs
+                webdocs
               </p>
               <p className="mt-0.5 font-serif text-xl font-semibold">Your artifact drive</p>
             </div>
@@ -819,7 +819,7 @@ function CollaborationWorkflow() {
             Work together on the artifact—not around it.
           </h2>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            HTML Docs gives AI output the collaboration layer people expect from a shared drive.
+            webdocs gives AI output the collaboration layer people expect from a shared drive.
             Teammates can edit together, comment on the exact content, review versions, and share
             one up-to-date link.
           </p>
@@ -983,7 +983,7 @@ function TrustedBy() {
           </div>
           <div
             className="grid grid-cols-2 border-t border-background/15 sm:border-l sm:border-t-0"
-            aria-label="Teams using HTML Docs"
+            aria-label="Teams using webdocs"
           >
             <a
               href="https://www.ciridae.com/"
@@ -1047,7 +1047,7 @@ function PhoneBriefing() {
             Your AI&apos;s best work shouldn&apos;t be buried in chat.
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
-            Ask OpenClaw, Instinct, ChatGPT, Claude, or any connected agent to send its work to HTML Docs. The same answer becomes a clean page people can actually scan, discuss, and share.
+            Ask OpenClaw, Instinct, ChatGPT, Claude, or any connected agent to send its work to webdocs. The same answer becomes a clean page people can actually scan, discuss, and share.
           </p>
 
           <dl className="mt-6 grid max-w-lg gap-3 text-sm sm:grid-cols-2">
@@ -1056,7 +1056,7 @@ function PhoneBriefing() {
               <dd className="mt-1 font-medium">One dense message, buried by the next.</dd>
             </div>
             <div className="border-t border-foreground/15 pt-3">
-              <dt className="text-xs font-semibold text-muted-foreground">In HTML Docs</dt>
+              <dt className="text-xs font-semibold text-muted-foreground">In webdocs</dt>
               <dd className="mt-1 font-medium">Clear hierarchy, real structure, one link to share.</dd>
             </div>
           </dl>
@@ -1106,7 +1106,7 @@ function OrganizationMemory() {
             Turn your organization&apos;s work into a second brain.
           </h2>
           <p className="mt-4 max-w-lg text-sm leading-6 text-muted-foreground">
-            When people and AI agents save their work to HTML Docs, briefs, research, meeting notes, and decisions become one searchable memory—not another trail of chats and folders.
+            When people and AI agents save their work to webdocs, briefs, research, meeting notes, and decisions become one searchable memory—not another trail of chats and folders.
           </p>
 
           <dl className="mt-6 max-w-lg border-y border-foreground/10 text-sm">
@@ -1256,7 +1256,7 @@ export function LandingPage() {
         </div>
 
         <footer className="flex items-center gap-5 border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} HTML Docs</span>
+          <span>© {new Date().getFullYear()} webdocs</span>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/terms" className="hover:text-foreground">Terms</Link>
         </footer>

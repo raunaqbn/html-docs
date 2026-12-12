@@ -57,7 +57,7 @@ export function openAiCompatibleAdapter(config: OpenAiCompatibleConfig): AgentAd
           }
           if (new URL(endpoint).hostname.endsWith('openrouter.ai')) {
             headers['HTTP-Referer'] = 'https://html-docs.com'
-            headers['X-OpenRouter-Title'] = 'HTML Docs Desktop'
+            headers['X-OpenRouter-Title'] = 'webdocs Desktop'
           }
           const response = await fetch(endpoint, {
             method: 'POST',

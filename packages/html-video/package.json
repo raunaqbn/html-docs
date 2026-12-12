@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "private": false,
   "type": "module",
-  "description": "Deterministic HTML composition validation, preview, and video rendering for HTML Docs.",
+  "description": "Deterministic HTML composition validation, preview, and video rendering for webdocs.",
   "license": "MIT",
   "repository": {
     "type": "git",

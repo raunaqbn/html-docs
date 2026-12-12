@@ -40,7 +40,7 @@ const headerClassName =
 const headerGridClassName =
   'grid h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-8 lg:grid-cols-[minmax(15rem,1fr)_minmax(18rem,32rem)_minmax(15rem,1fr)] lg:gap-x-4'
 
-/** A deliberately quiet header for every public HTML Docs surface. */
+/** A deliberately quiet header for every public webdocs surface. */
 export function AppNav({
   active,
   activeWorkspaceSlug,

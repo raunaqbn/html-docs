@@ -6,7 +6,7 @@ const datasetJsonLd = {
   '@id': matrix.canonical_url,
   name: matrix.name,
   description:
-    'Verified installation and compatibility paths for connecting HTML Docs to major AI clients through hosted MCP, plugins, and local installers.',
+    'Verified installation and compatibility paths for connecting webdocs to major AI clients through hosted MCP, plugins, and local installers.',
   url: matrix.canonical_url,
   creator: {
     '@type': 'Person',
@@ -116,7 +116,7 @@ export function CompatibilityMatrix() {
 
       <div className="mt-8 overflow-x-auto rounded-lg border border-foreground/10">
         <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
-          <caption className="sr-only">HTML Docs setup and compatibility paths by AI client</caption>
+          <caption className="sr-only">webdocs setup and compatibility paths by AI client</caption>
           <thead className="border-b border-foreground/10 bg-muted/60 text-xs uppercase tracking-[0.08em] text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-semibold">Client</th>
@@ -219,7 +219,7 @@ export function CompatibilityMatrix() {
         </div>
         <div className="flex flex-col items-start gap-2 font-medium">
           <a href="/developers#mcp-server" className="underline decoration-foreground/20 underline-offset-4 hover:text-foreground">
-            HTML Docs MCP reference
+            webdocs MCP reference
           </a>
           <a
             href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"

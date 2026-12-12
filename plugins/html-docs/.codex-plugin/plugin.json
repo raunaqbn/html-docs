@@ -1,9 +1,9 @@
 {
   "name": "html-docs",
   "version": "1.1.0",
-  "description": "Search and read permission-scoped HTML Docs knowledge from Codex and ChatGPT.",
+  "description": "Search and read permission-scoped webdocs knowledge from Codex and ChatGPT.",
   "author": {
-    "name": "HTML Docs",
+    "name": "webdocs",
     "email": "support@html-docs.com",
     "url": "https://html-docs.com"
   },
@@ -12,10 +12,10 @@
   "keywords": ["documents", "knowledge", "rag", "search", "mcp"],
   "skills": "./skills/",
   "interface": {
-    "displayName": "HTML Docs",
-    "shortDescription": "Use your HTML Docs as agent context.",
-    "longDescription": "Search personal or workspace HTML Docs with hybrid semantic retrieval, inspect cited passages, and read the live document state when a task needs deeper context.",
-    "developerName": "HTML Docs",
+    "displayName": "webdocs",
+    "shortDescription": "Use your webdocs as agent context.",
+    "longDescription": "Search personal or workspace webdocs with hybrid semantic retrieval, inspect cited passages, and read the live document state when a task needs deeper context.",
+    "developerName": "webdocs",
     "category": "Productivity",
     "capabilities": ["Search", "Read", "Write"],
     "websiteURL": "https://html-docs.com",
@@ -23,7 +23,7 @@
     "termsOfServiceURL": "https://html-docs.com/terms",
     "defaultPrompt": [
       "Find our prior decisions before I draft this plan.",
-      "Search my HTML Docs for relevant customer research.",
+      "Search my webdocs for relevant customer research.",
       "Summarize what our workspace knows about this topic."
     ],
     "brandColor": "#F0DC55",

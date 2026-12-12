@@ -1222,7 +1222,7 @@ function KnowledgeSearchCard({
     return (
       <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
         <Loader2 className="size-3 animate-spin" />
-        Searching your HTML Docs&hellip;
+        Searching your webdocs&hellip;
       </div>
     )
   }
@@ -1248,7 +1248,7 @@ function KnowledgeSearchCard({
     <details className="group rounded-xl border border-border bg-card shadow-sm">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-xs font-medium text-foreground marker:content-none">
         <Database className="size-3.5 text-accent" />
-        Searched your HTML Docs
+        Searched your webdocs
         <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
           {sources.length} {sources.length === 1 ? 'source' : 'sources'}
         </span>

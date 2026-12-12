@@ -7,7 +7,7 @@ import { BLOG_ARTICLES, BLOG_CATEGORIES } from '@/lib/blog'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'HTML Guides and Best Practices — HTML Docs',
+  title: 'HTML Guides and Best Practices — webdocs',
   description:
     '24 practical HTML guides covering semantic structure, accessibility, performance, publishing, and collaborative review.',
   path: '/blog',

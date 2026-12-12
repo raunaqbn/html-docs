@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    return NextResponse.json({ error: 'Sign in to ask your HTML Docs.' }, { status: 401 })
+    return NextResponse.json({ error: 'Sign in to ask your webdocs.' }, { status: 401 })
   }
 
   const body = (await req.json().catch(() => null)) as {

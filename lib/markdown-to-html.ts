@@ -4,7 +4,7 @@ import { marked } from 'marked'
  * Convert a markdown string into a complete, self-contained HTML document.
  *
  * The agent-facing import endpoint and the site-sync pipeline accept
- * markdown for convenience (agents and repos emit markdown), but HTML-Docs
+ * markdown for convenience (agents and repos emit markdown), but webdocs
  * renders documents as HTML. We wrap the converted body in an HTML5 shell
  * whose styles are entirely inline — no CDN dependency — so the result
  * renders consistently and `parseHtml` can carve it into editable regions

@@ -967,7 +967,7 @@ export function ConvertPage() {
                         ) : (
                           <>
                             <Upload className="size-3.5" />
-                            Publish to HTML Docs
+                            Publish to webdocs
                           </>
                         )}
                       </button>

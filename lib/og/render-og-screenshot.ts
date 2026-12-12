@@ -26,7 +26,7 @@ const VIEWPORT_HEIGHT = OG_HEIGHT / DEVICE_SCALE_FACTOR
  * The page is set to a viewport matching the OG dimensions, the HTML is
  * loaded, and a full-viewport screenshot is captured. A thin brand
  * footer is injected at the bottom so the screenshot is clearly
- * attributed to HTML Docs even when cropped.
+ * attributed to webdocs even when cropped.
  */
 export async function renderOgScreenshot(html: string): Promise<Buffer> {
   const browser = await launchBrowser()
@@ -111,7 +111,7 @@ function wrapForOgCapture(html: string): string {
 
   /* Brand attribution bar at very bottom */
   body::before {
-    content: 'HTML DOCS';
+    content: 'webdocs';
     position: fixed;
     bottom: 0;
     left: 0;

@@ -51,12 +51,12 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const value = await loadCourse(code)
   if (!value) {
     return {
-      title: 'Course — HTML Docs',
+      title: 'Course — webdocs',
       robots: { index: false, follow: false, noarchive: true },
     }
   }
   return createPageMetadata({
-    title: `${value.course.title} — HTML Docs`,
+    title: `${value.course.title} — webdocs`,
     description: value.course.description,
     path: `/c/${code}`,
     keywords: [value.course.title, value.course.audience, 'HTML course'],
@@ -79,7 +79,7 @@ export default async function PublishedCoursePage({ params }: { params: Promise<
           url: `${SITE_URL}/c/${code}`,
           provider: {
             '@type': 'Organization',
-            name: 'HTML Docs',
+            name: 'webdocs',
             url: SITE_URL,
           },
           educationalLevel: value.course.depth,

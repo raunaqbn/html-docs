@@ -5,11 +5,11 @@ import { SiteFooter } from '@/components/site-footer'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Customer Stories — HTML Docs',
+  title: 'Customer Stories — webdocs',
   description:
-    'See how teams use HTML Docs to turn complex HTML artifacts into clear, reviewable pages that keep improving.',
+    'See how teams use webdocs to turn complex HTML artifacts into clear, reviewable pages that keep improving.',
   path: '/customers',
-  keywords: ['HTML Docs customer stories', 'AI artifact review examples'],
+  keywords: ['webdocs customer stories', 'AI artifact review examples'],
 })
 
 export const revalidate = 3600
@@ -60,7 +60,7 @@ export default function CustomersPage() {
                   Turning complex technical work into a page every team can follow.
                 </h2>
                 <p className="mt-5 text-base leading-7 text-muted-foreground">
-                  Utkrusht uses HTML Docs to package detailed, evolving work as a
+                  Utkrusht uses webdocs to package detailed, evolving work as a
                   durable review experience—without flattening it into screenshots
                   or scattering feedback across tools.
                 </p>

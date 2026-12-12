@@ -2,9 +2,9 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "html-docs",
   "version": "1.0.0",
-  "description": "Search company knowledge and publish lasting AI artifacts as collaborative HTML Docs.",
+  "description": "Search company knowledge and publish lasting AI artifacts as collaborative webdocs.",
   "author": {
-    "name": "HTML Docs",
+    "name": "webdocs",
     "email": "support@html-docs.com",
     "url": "https://www.html-docs.com"
   },

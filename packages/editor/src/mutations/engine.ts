@@ -1,5 +1,5 @@
 /**
- * Pure structural-mutation engine for HTML-Docs shells.
+ * Pure structural-mutation engine for webdocs shells.
  *
  * Each operation takes the document's shell HTML (the html_content with
  * {{region-xxx}} placeholders) plus op-specific inputs, runs the cheerio

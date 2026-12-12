@@ -2,7 +2,7 @@
 
 Audit date: 2026-07-26
 
-Scope: HTML-Docs’ legacy shell + `editable_regions` Notion-style editor. The
+Scope: webdocs’ legacy shell + `editable_regions` Notion-style editor. The
 structured ProseMirror/Yjs editor and database products are called out where
 they affect the comparison, but they are not treated as the same editing
 engine.
@@ -17,7 +17,7 @@ Reference behavior was checked against Notion’s current official documentation
 
 ## Executive assessment
 
-Before this audit, HTML-Docs already had a credible block editor: slash
+Before this audit, webdocs already had a credible block editor: slash
 commands, common prose blocks, drag/reorder controls, inline formatting,
 comments, history, sharing, publishing, exporting, live region sync, and a
 strong Shadow DOM renderer. The largest weakness was not block count. It was
@@ -52,11 +52,11 @@ Legend:
 - **Improved** — existed, but this audit materially closed behavior/reliability gaps.
 - **Partial** — useful implementation exists but Notion supports a deeper model.
 - **Missing** — not implemented in this editor.
-- **Separate** — exists elsewhere in HTML-Docs or is a separate product surface.
+- **Separate** — exists elsewhere in webdocs or is a separate product surface.
 
 ### Page experience
 
-| Capability | HTML-Docs status | Audit result / gap |
+| Capability | webdocs status | Audit result / gap |
 | --- | --- | --- |
 | Page title | Complete | Editable title, view/edit behavior, save flow. It lives in app chrome rather than as the first canvas block. |
 | Page icon / emoji | Missing | No per-page icon field or canvas affordance. |
@@ -71,7 +71,7 @@ Legend:
 
 ### Block creation and transformation
 
-| Capability | HTML-Docs status | Audit result / gap |
+| Capability | webdocs status | Audit result / gap |
 | --- | --- | --- |
 | Paragraph, H1–H3 | Complete | Slash, toolbar, shortcuts, Enter behavior. |
 | Bulleted / numbered lists | Improved | Existing list blocks; exact persisted Tab level and Markdown transforms added. |
@@ -94,11 +94,11 @@ Legend:
 | Synced block | Missing | No cross-document block identity/sync model. |
 | Template button | Missing | No reusable block-template insertion system. |
 | Breadcrumb block | Missing | No page hierarchy to derive it from. |
-| Raw HTML / SVG | Complete | HTML-Docs-specific capability beyond normal Notion pages; atomic and sanitized. |
+| Raw HTML / SVG | Complete | webdocs-specific capability beyond normal Notion pages; atomic and sanitized. |
 
 ### Writing and keyboard behavior
 
-| Capability | HTML-Docs status | Audit result / gap |
+| Capability | webdocs status | Audit result / gap |
 | --- | --- | --- |
 | Slash menu with filtering | Complete | Broad common-block menu, fuzzy filtering, keyboard navigation. |
 | Markdown block shortcuts | Improved | Added headings, bullet/numbered list, to-do, quote, code, divider. Exact opening marker only. |
@@ -118,7 +118,7 @@ Legend:
 
 ### Inline formatting and content paste
 
-| Capability | HTML-Docs status | Audit result / gap |
+| Capability | webdocs status | Audit result / gap |
 | --- | --- | --- |
 | Bold, italic, underline, strike | Complete | Toolbar and standard keyboard shortcuts. |
 | Inline code | Complete | Toolbar/semantic markup. |
@@ -135,7 +135,7 @@ Legend:
 
 ### Collaboration, permissions, and recovery
 
-| Capability | HTML-Docs status | Audit result / gap |
+| Capability | webdocs status | Audit result / gap |
 | --- | --- | --- |
 | Live updates | Partial | Supabase row fan-out or Liveblocks. Different blocks collaborate well; simultaneous edits inside the same region are still last-writer-wins, not character-level CRDT. |
 | Presence / cursors / avatars | Partial | Available with Liveblocks; intentionally limited in the default Supabase region backend. |
@@ -155,7 +155,7 @@ Legend:
 
 ### Navigation, import, export, and accessibility
 
-| Capability | HTML-Docs status | Audit result / gap |
+| Capability | webdocs status | Audit result / gap |
 | --- | --- | --- |
 | Outline | Complete | Heading-derived left panel. |
 | Workspace search / quick find | Missing | Document dashboard/search is separate; no Notion Quick Find in the editor. |

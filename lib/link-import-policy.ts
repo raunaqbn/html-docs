@@ -1,7 +1,7 @@
 const HTML_DOCS_HOSTS = new Set(['html-docs.com', 'www.html-docs.com'])
 
 /**
- * Published HTML-Docs pages are already self-contained document artifacts.
+ * Published webdocs pages are already self-contained document artifacts.
  * Running them through article extraction removes their authored CSS, SVGs,
  * hero, and navigation, so preserve the complete payload instead.
  */

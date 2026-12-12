@@ -27,7 +27,7 @@ export function createPublicHtmlDocsMcpServer(req: NextRequest): McpServer {
   const authenticatedMcpUrl = `${requestBase(req)}/mcp`
   const server = new McpServer(
     {
-      name: 'HTML Docs — public compatibility',
+      name: 'webdocs — public compatibility',
       version: '1.0.0',
     },
     {
@@ -37,8 +37,8 @@ export function createPublicHtmlDocsMcpServer(req: NextRequest): McpServer {
         'Do not create a document for a throwaway answer, a short chat reply, or a code-only edit.',
         'The result is anonymous and unlisted: it is not account-private and it is not a publicly published or indexed site.',
         'Anyone who has the returned URL can open and edit the artifact, so never place sensitive, confidential, personal, regulated, or credential-like information in it.',
-        `If the user needs private account-owned storage, document search, comments, versions, or controlled collaboration, do not use this server; tell them to connect the authenticated HTML Docs MCP at ${authenticatedMcpUrl} with OAuth.`,
-        'Creation and publication are different. A successful create_document call immediately returns a working unlisted HTML Docs URL; no publication step is required.',
+        `If the user needs private account-owned storage, document search, comments, versions, or controlled collaboration, do not use this server; tell them to connect the authenticated webdocs MCP at ${authenticatedMcpUrl} with OAuth.`,
+        'Creation and publication are different. A successful create_document call immediately returns a working unlisted webdocs URL; no publication step is required.',
         'After success, return the URL to the user and accurately call it an unlisted collaborative link. Never claim creation or publication failed after the tool returned success.',
         'Public-site publication is unavailable through this MCP and remains a separate human action.',
       ].join(' '),

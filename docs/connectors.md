@@ -1,13 +1,13 @@
-# HTML Docs connectors
+# webdocs connectors
 
-HTML Docs exposes a first-party remote MCP server at:
+webdocs exposes a first-party remote MCP server at:
 
 ```text
 https://www.html-docs.com/mcp
 ```
 
 It uses the MCP Streamable HTTP transport and OAuth 2.1. Each user signs into
-HTML Docs in the browser. The server also accepts existing `hdk_` agent keys for
+webdocs in the browser. The server also accepts existing `hdk_` agent keys for
 developer and automated testing, but no tool accepts a credential as input.
 
 ## Client setup
@@ -26,9 +26,9 @@ developer mode or approve the connector.
 ## Meeting imports
 
 Granola can be connected at `/settings/integrations` with a personal or
-enterprise API key. HTML Docs polls completed notes every five minutes and
+enterprise API key. webdocs polls completed notes every five minutes and
 imports summaries and transcripts. Granola’s Zapier trigger can alternatively
-POST its fields to `/api/v1/meeting-imports` with an HTML Docs agent key.
+POST its fields to `/api/v1/meeting-imports` with a webdocs agent key.
 
 Zoom is connected with OAuth at `/settings/integrations`. Configure its webhook
 receiver as `/api/integrations/zoom/webhook` and subscribe to:
@@ -49,7 +49,7 @@ the stored OAuth connection and imported Zoom source documents.
 1. Apply `scripts/sql/meeting_integrations.sql`.
 2. Set `NEXT_PUBLIC_APP_URL`, `INTEGRATION_ENCRYPTION_KEY`, and the Zoom values
    documented in `.env.example`.
-3. HTML Docs serves its own OAuth 2.1 authorization server and dynamic client
+3. webdocs serves its own OAuth 2.1 authorization server and dynamic client
    registration endpoints; no Supabase dashboard OAuth toggle is required.
 4. Add the Zoom callback URL
    `https://www.html-docs.com/api/integrations/zoom/callback`.

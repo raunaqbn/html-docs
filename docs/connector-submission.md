@@ -1,4 +1,4 @@
-# HTML Docs Plugin Directory submission packet
+# webdocs Plugin Directory submission packet
 
 This is the copy-ready review packet for the initial public, MCP-backed HTML
 Docs plugin. Never commit reviewer passwords, OAuth tokens, API keys, or the
@@ -7,11 +7,11 @@ submission portal.
 
 ## Listing
 
-- **Plugin name:** HTML Docs
+- **Plugin name:** webdocs
 - **Category:** Productivity
-- **Short description:** Search, create, and collaborate on HTML Docs from ChatGPT and Codex.
-- **Long description:** Connect your HTML Docs account to search personal or team knowledge, read source documents, create private collaborative HTML documents and meeting notes, update exact document blocks, add comments, and restore version history. Read tools are permission-scoped. Write tools act only on an explicit request and remain subject to host approvals.
-- **Developer:** HTML Docs (use the matching verified Platform identity)
+- **Short description:** Search, create, and collaborate on webdocs from ChatGPT and Codex.
+- **Long description:** Connect your webdocs account to search personal or team knowledge, read source documents, create private collaborative HTML documents and meeting notes, update exact document blocks, add comments, and restore version history. Read tools are permission-scoped. Write tools act only on an explicit request and remain subject to host approvals.
+- **Developer:** webdocs (use the matching verified Platform identity)
 - **Website:** `https://www.html-docs.com`
 - **Support:** `https://www.html-docs.com/support`
 - **Privacy:** `https://www.html-docs.com/privacy`
@@ -23,7 +23,7 @@ submission portal.
 
 ## Starter prompts
 
-1. Find our prior decisions about enterprise onboarding and cite the source HTML Docs.
+1. Find our prior decisions about enterprise onboarding and cite the source webdocs.
 2. Turn these meeting notes into a private HTML Doc with decisions and action items.
 3. Review my latest product brief and add a comment where the launch criteria are unclear.
 
@@ -43,7 +43,7 @@ submission portal.
 
 | Tool | readOnly | openWorld | destructive | Justification |
 | --- | --- | --- | --- | --- |
-| `search` | true | false | false | Searches only the signed-in user's private HTML Docs and changes no state. |
+| `search` | true | false | false | Searches only the signed-in user's private webdocs and changes no state. |
 | `list_workspaces` | true | false | false | Lists only workspaces the user can access. |
 | `search_docs` | true | false | false | Searches personal or authorized workspace documents without mutation. |
 | `read_doc` | true | false | false | Reads one authorized document and changes no state. |
@@ -51,7 +51,7 @@ submission portal.
 | `list_documents` | true | false | false | Lists the user's private documents. |
 | `get_document_sharing` | true | false | false | Reads sharing settings for an authorized sharing manager. |
 | `update_document_sharing` | false | true | true | Changes link access and edit permissions; can expose a document publicly or revoke access. Workspace policies apply. |
-| `create_document` | false | false | false | Creates a private document inside HTML Docs; it does not publish externally. |
+| `create_document` | false | false | false | Creates a private document inside webdocs; it does not publish externally. |
 | `create_meeting_document` | false | false | false | Creates or merges private notes under a stable provider/external ID; it is retry-safe. |
 | `update_block` | false | false | true | Replaces one existing block and therefore overwrites prior content. |
 | `list_comments` | true | false | false | Reads comment threads with author IDs and emails removed from MCP output. |
@@ -61,8 +61,8 @@ submission portal.
 
 ## Positive review tests
 
-1. **Prompt:** “List my five most recently updated HTML Docs.” **Expected tools:** `list_documents`. **Expected result:** Up to five documents with title, URL, visibility, and update time; no document body or account identifiers.
-2. **Prompt:** “Find the Apollo launch decision in my HTML Docs and cite the best source.” **Expected tools:** `search_docs`, then `read_doc` for the best seeded result. **Expected result:** A grounded summary with the seeded document title and HTML Docs URL.
+1. **Prompt:** “List my five most recently updated webdocs.” **Expected tools:** `list_documents`. **Expected result:** Up to five documents with title, URL, visibility, and update time; no document body or account identifiers.
+2. **Prompt:** “Find the Apollo launch decision in my webdocs and cite the best source.” **Expected tools:** `search_docs`, then `read_doc` for the best seeded result. **Expected result:** A grounded summary with the seeded document title and webdocs URL.
 3. **Prompt:** “Create a private HTML Doc titled Review test with a heading and two paragraphs.” **Expected tool:** `create_document`. **Expected result:** One private document ID and URL that opens in the reviewer account.
 4. **Prompt:** “In the Review test document, replace only the second paragraph with ‘Approved for review.’” **Expected tools:** `fetch`, then `update_block` after approval. **Expected result:** The named block changes and all other blocks remain unchanged.
 5. **Prompt:** “Create private meeting notes for external ID openai-review-meeting-1 titled Plugin review sync with a summary, then repeat the same request.” **Expected tool:** `create_meeting_document` twice. **Expected result:** The same document ID is returned; the retry reports unchanged rather than creating a duplicate.
@@ -90,7 +90,7 @@ credentials before submission. Rotate or delete the account after review.
 
 ## Release notes
 
-Initial public submission of HTML Docs. The plugin provides permission-scoped
+Initial public submission of webdocs. The plugin provides permission-scoped
 document search and reading, private document and meeting-note creation,
 block-level editing, comments, and recoverable version restore through the
 production OAuth 2.1 MCP server. Tool schemas include per-tool OAuth scopes and

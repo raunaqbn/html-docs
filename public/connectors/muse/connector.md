@@ -1,6 +1,6 @@
-# HTML Docs connector for Meta Muse
+# webdocs connector for Meta Muse
 
-Use HTML Docs as the user's collaborative artifact drive: search, read, create
+Use webdocs as the user's collaborative artifact drive: search, read, create
 private documents, edit individual blocks, and add review comments.
 
 ## Install and authenticate
@@ -79,4 +79,4 @@ Every request requires `Authorization: Bearer <credential surrogate>` and
   request may have succeeded. Read the current state or search for the created
   title first; ask the user if the outcome remains ambiguous.
 - API keys have the account's document access. The user can revoke the dedicated
-  Muse key in HTML Docs settings to disconnect. Do not claim narrower key scopes.
+  Muse key in webdocs settings to disconnect. Do not claim narrower key scopes.

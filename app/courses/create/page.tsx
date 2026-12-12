@@ -5,9 +5,9 @@ import { SiteFooter } from '@/components/site-footer'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Create a course — HTML Docs',
+  title: 'Create a course — webdocs',
   description:
-    'Turn a folder, document, website, or research topic into a source-grounded HTML Docs course with lessons, videos, practice, and progress.',
+    'Turn a folder, document, website, or research topic into a source-grounded webdocs course with lessons, videos, practice, and progress.',
   path: '/courses/create',
   keywords: ['AI course generator', 'source-grounded course creator'],
 })
@@ -24,7 +24,7 @@ const STEPS = [
   {
     number: '02',
     title: 'Ask your agent',
-    body: 'Use the HTML Docs skill in Codex or Claude Code. The agent researches, structures, writes, builds, and audits the course from the source.',
+    body: 'Use the webdocs skill in Codex or Claude Code. The agent researches, structures, writes, builds, and audits the course from the source.',
   },
   {
     number: '03',
@@ -55,7 +55,7 @@ export default function CreateCourseGuidePage() {
               </h1>
             </div>
             <p className="leading-7 text-white/60">
-              HTML Docs courses combine grounded lesson pages, narrated visual
+              webdocs courses combine grounded lesson pages, narrated visual
               explanations, practice, feedback, citations, and progress in one
               learning site.
             </p>
@@ -93,7 +93,7 @@ export default function CreateCourseGuidePage() {
               href="/agents#install"
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent hover:text-accent-deep"
             >
-              Install the HTML Docs skill <ArrowRight className="size-4" />
+              Install the webdocs skill <ArrowRight className="size-4" />
             </Link>
           </div>
 
@@ -126,7 +126,7 @@ export default function CreateCourseGuidePage() {
 
           <div className="rounded-2xl border border-border bg-card p-7">
             <ShieldCheck className="size-6 text-accent" />
-            <h2 className="mt-5 font-serif text-3xl font-semibold">What HTML Docs builds</h2>
+            <h2 className="mt-5 font-serif text-3xl font-semibold">What webdocs builds</h2>
             <ul className="mt-5 space-y-3 text-sm leading-6 text-muted-foreground">
               {[
                 'A cumulative course map with observable learning outcomes',

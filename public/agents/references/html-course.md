@@ -1,4 +1,4 @@
-# Source-grounded HTML Docs courses
+# Source-grounded webdocs courses
 
 Use this reference for curricula, training, onboarding, multi-lesson
 explanations, and learning sites.
@@ -19,7 +19,7 @@ Produce:
 - Two to four grounded checks per lesson.
 - Progress state and source citations.
 - Quality reports and contact sheets.
-- Private HTML Docs learning-site preview.
+- Private webdocs learning-site preview.
 - Short course trailer after lessons pass.
 
 Target four-to-ten-minute lesson videos. Split narration above roughly 1,500

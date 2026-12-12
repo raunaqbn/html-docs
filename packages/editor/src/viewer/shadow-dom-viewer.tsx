@@ -1016,7 +1016,7 @@ export function ShadowDomViewer({
     shadowContent += `<div class="shadow-content ${bodyClass}" style="${bodyInlineStyle}">${bodyContent}</div>`
 
     // Shadow DOM is a style boundary, not a security boundary. Running
-    // imported scripts here gives them the HTML Docs origin and access to the
+    // imported scripts here gives them the webdocs origin and access to the
     // parent application. Block-edit mode is therefore deliberately script-
     // inert; interactive scripts run only in the opaque sandboxed iframe view.
     shadowContent = shadowContent.replace(

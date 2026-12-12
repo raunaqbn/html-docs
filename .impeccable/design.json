@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-07-30T06:51:26Z",
-  "title": "Design System: HTML Docs",
+  "title": "Design System: webdocs",
   "extensions": {
     "colorMeta": {
       "paper": {
@@ -216,13 +216,13 @@
       "name": "Success Callout",
       "kind": "custom",
       "description": "A margin-note treatment for a completed or verified state.",
-      "html": "<aside class=\"ds-callout-success\"><strong>Listing verified.</strong><span>The public page now links to HTML Docs.</span></aside>",
+      "html": "<aside class=\"ds-callout-success\"><strong>Listing verified.</strong><span>The public page now links to webdocs.</span></aside>",
       "css": ".ds-callout-success { display: grid; gap: 4px; padding: 12px 16px; border-left: 4px solid var(--callout-green, #4c8a55); border-radius: 8px; background: var(--callout-green-bg, #e1ede2); color: var(--foreground, #151513); font: 400 14px/1.5 Inter, system-ui, sans-serif; } .ds-callout-success:hover { background: color-mix(in srgb, var(--callout-green-bg, #e1ede2) 88%, var(--callout-green, #4c8a55)); } .ds-callout-success:focus-within { outline: 3px solid color-mix(in srgb, var(--ring, #ffd84d) 50%, transparent); outline-offset: 2px; } .ds-callout-success strong { font-weight: 600; } .ds-callout-success span { color: color-mix(in srgb, var(--foreground, #151513) 72%, transparent); }"
     }
   ],
   "narrative": {
     "northStar": "The Editorial Workbench",
-    "overview": "HTML Docs should feel like a purposeful work surface where documents, decisions, and operational evidence stay visible. Warm paper establishes calm, ink provides structure, and citron behaves like a real editor's highlighter: rare, precise, and attached to something actionable.\n\nThe system pairs editorial typography with compact application controls. Pages can be information-dense, but hierarchy comes from ruled sections, clear labels, and asymmetric grouping rather than a wall of interchangeable cards. The backlink dashboard's deal-desk composition is a local expression of this world, not a universal page template.",
+    "overview": "webdocs should feel like a purposeful work surface where documents, decisions, and operational evidence stay visible. Warm paper establishes calm, ink provides structure, and citron behaves like a real editor's highlighter: rare, precise, and attached to something actionable.\n\nThe system pairs editorial typography with compact application controls. Pages can be information-dense, but hierarchy comes from ruled sections, clear labels, and asymmetric grouping rather than a wall of interchangeable cards. The backlink dashboard's deal-desk composition is a local expression of this world, not a universal page template.",
     "keyCharacteristics": [
       "Warm, paper-like foundations instead of sterile white canvases",
       "Ink-led hierarchy with restrained citron annotation",

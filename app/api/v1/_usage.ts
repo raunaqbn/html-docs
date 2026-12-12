@@ -5,12 +5,12 @@
  */
 
 export const USAGE = {
-  service: 'HTML Docs Collaboration API',
+  service: 'webdocs Collaboration API',
   version: 'v1',
   base_url: '/api/v1',
   discovery_url: '/api/v1/help',
   description:
-    'HTML Docs collaboration API — lets agents create, read, edit, comment ' +
+    'webdocs collaboration API — lets agents create, read, edit, comment ' +
     'on, and version documents alongside human collaborators.',
   auth: {
     'agent-key':
@@ -105,7 +105,7 @@ export const USAGE = {
     'POST   /api/v1/courses/:id/uploads': 'Prepare signed uploads for private versioned course-project files.',
     'PUT    /api/v1/courses/:id/uploads': 'Verify and register completed private course-project uploads.',
     'POST   /api/v1/courses/:id/materialize':
-      'Create/update the private HTML Docs folder, rich lesson documents, and private folder site from the uploaded course version.',
+      'Create/update the private webdocs folder, rich lesson documents, and private folder site from the uploaded course version.',
     'POST   /api/v1/courses/:id/publish':
       "Explicitly publish, unlist, or return a course to preview. JSON: { visibility: 'private'|'unlisted'|'public' }.",
     'GET    /api/v1/videos/:id/versions': 'List immutable project versions for one logical video.',

@@ -126,7 +126,7 @@ export async function createWorkspace(
   if (!title) throw new Error('Workspace name is required')
   if (title.length > 80) throw new Error('Workspace name must be 80 characters or fewer')
   if (tier === 'enterprise' && !isAdmin(user)) {
-    throw new Error('Enterprise workspaces are provisioned by HTML Docs')
+    throw new Error('Enterprise workspaces are provisioned by webdocs')
   }
 
   const admin = createAdminClient()

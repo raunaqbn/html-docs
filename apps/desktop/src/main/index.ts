@@ -17,7 +17,7 @@ function createWindow(): BrowserWindow {
     height: 920,
     minWidth: 800,
     minHeight: 560,
-    title: 'HTML Docs',
+    title: 'webdocs',
     // macOS: hide the OS title bar but keep the traffic lights, pinned so the
     // whole group (3×12px buttons + 2×8px gaps ≈ 52px) sits INSIDE the 64px
     // icon rail — above its icons, never straddling the rail border or any

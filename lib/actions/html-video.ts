@@ -83,8 +83,8 @@ export async function prepareLocalHtmlVideoUpload(
     (composition.width === 1080 && composition.height === 1080)
   )
   if (!supportedSize) throw new Error('Use landscape 1280×720, portrait 720×1280, or square 1080×1080.')
-  if (composition.fps !== 30) throw new Error('HTML Docs videos must use 30 fps.')
-  if (composition.durationMs < 3_000) throw new Error('HTML Docs videos must be at least 3 seconds long.')
+  if (composition.fps !== 30) throw new Error('webdocs videos must use 30 fps.')
+  if (composition.durationMs < 3_000) throw new Error('webdocs videos must be at least 3 seconds long.')
   const validationReport = validateCompositionStatic(composition)
   if (!validationReport.ok) {
     throw new Error(

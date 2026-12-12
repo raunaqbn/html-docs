@@ -100,7 +100,7 @@ test('library voice mode searches and creates with the same Docsmith identity', 
     tools.map((tool) => tool.name),
     ['search_my_documents', 'create_document'],
   )
-  assert.match(JSON.stringify(tools), /indexed HTML Docs library/)
+  assert.match(JSON.stringify(tools), /indexed webdocs library/)
   assert.match(JSON.stringify(tools), /semantic HTML/)
 
   const instructions = buildDocsmithLibraryInstructions()

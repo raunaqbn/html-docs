@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
 
 export const metadata = {
-  title: 'Docsmith — Ask or Create | HTML Docs',
-  description: 'Ask across your HTML Docs library or create a new document.',
+  title: 'Docsmith — Ask or Create | webdocs',
+  description: 'Ask across your webdocs library or create a new document.',
 }
 
 /**

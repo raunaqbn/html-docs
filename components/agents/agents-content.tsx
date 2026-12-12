@@ -189,7 +189,7 @@ function CapabilityMap() {
     <figure className="rounded-2xl border bg-[#f4f2e8] p-4 sm:p-6">
       <figcaption className="flex items-center justify-between gap-4 border-b pb-4 text-xs font-semibold text-muted-foreground">
         <span>Source</span>
-        <span>HTML Docs production path</span>
+        <span>webdocs production path</span>
         <span>Private result</span>
       </figcaption>
 
@@ -256,14 +256,14 @@ export function AgentsContent() {
           <div className="grid gap-12 lg:grid-cols-[.88fr_1.12fr] lg:items-center">
             <div>
               <p className="text-sm font-semibold text-muted-foreground">
-                HTML Docs agent skill · Codex and Claude Code
+                webdocs agent skill · Codex and Claude Code
               </p>
               <h1 className="mt-5 max-w-3xl text-balance font-sans text-[clamp(2.7rem,5.5vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
                 Transform any source into a clear explanation with one simple,
                 powerful skill.
               </h1>
               <p className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground">
-                Install HTML Docs into the coding agent you already use. It
+                Install webdocs into the coding agent you already use. It
                 gives that agent a complete process for researching, teaching,
                 designing, narrating, checking, and handing off a private result.
               </p>
@@ -288,7 +288,7 @@ export function AgentsContent() {
 
           <p className="mt-8 max-w-4xl text-sm leading-6 text-muted-foreground">
             This is not a separate prompt box or a hidden authoring model. Codex
-            or Claude does the research and creative work; HTML Docs supplies
+            or Claude does the research and creative work; webdocs supplies
             the open production instructions and local tools that turn it into
             a finished artifact.
           </p>
@@ -313,7 +313,7 @@ export function AgentsContent() {
                   for a quick fact or throwaway note.
                 </p>
                 <p className="mt-3 text-muted-foreground">
-                  Use HTML Docs when the answer needs evidence, structure,
+                  Use webdocs when the answer needs evidence, structure,
                   visuals, narration, collaboration, or a place to keep living.
                 </p>
               </div>
@@ -604,7 +604,7 @@ export function AgentsContent() {
                   <div>
                     <p className="text-sm font-semibold">Need a revision later?</p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                      Give the agent the HTML Docs link and the requested change or review comments.
+                      Give the agent the webdocs link and the requested change or review comments.
                     </p>
                   </div>
                 </div>
@@ -636,7 +636,7 @@ export function AgentsContent() {
               href="#install"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#f0dc55] px-6 text-sm font-semibold text-[#171814] transition hover:bg-[#ffe97f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0dc55] focus-visible:ring-offset-2 focus-visible:ring-offset-[#171814]"
             >
-              <Terminal className="size-4" /> Add HTML Docs
+              <Terminal className="size-4" /> Add webdocs
             </a>
             <Link
               href="/showcase"

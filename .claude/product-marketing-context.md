@@ -4,7 +4,7 @@
 
 ## Product Overview
 
-**One-liner:** HTML Docs is the shared drive for AI artifacts: people and agents organize, edit, review, comment on, and share generated work together in one place.
+**One-liner:** webdocs is the shared drive for AI artifacts: people and agents organize, edit, review, comment on, and share generated work together in one place.
 **What it does:** AI-generated documents, images, audio, video, webpages, research, and plans live in one organized drive instead of separate tool libraries and chat threads. Teams share the same artifact, edit together, comment on exact sections, review versions, and let a person or connected agent make the next revision. The same collaboration layer supports spec-driven development, reports, dashboards, explainers, and other substantial agent output.
 **Product category:** Collaborative drive for AI-generated artifacts.
 **Product type:** SaaS web application with API, MCP, CLI, and desktop integrations.
@@ -71,7 +71,7 @@
 - Comments, versions, sharing, realtime collaboration, and agent APIs around the same artifact.
 - A familiar shared-drive model for organizing every AI artifact while people and agents collaborate on the same source.
 - Both document-style structured editing and arbitrary imported HTML workflows.
-**How we do it differently:** HTML Docs treats the specification as a collaborative, programmable document rather than a static handoff or only a deployed web page.
+**How we do it differently:** webdocs treats the specification as a collaborative, programmable document rather than a static handoff or only a deployed web page.
 **Why that's better:** Product intent, review feedback, and implementation context remain attached to one durable source that people and agents can revisit.
 **Why customers choose us:** Clear specifications, contextual review, visual fidelity, fast publishing, and programmable follow-up.
 
@@ -79,9 +79,9 @@
 
 | Objection | Response |
 |---|---|
-| "Can I trust it with private documents?" | Explain access controls, subprocessors, AI boundaries, retention, and the fact that HTML Docs is not zero-knowledge or end-to-end encrypted. |
-| "Why not deploy it myself?" | Self-hosting solves delivery; HTML Docs adds editing, comments, versions, sharing controls, and agent workflows. |
-| "Will imported HTML still work?" | HTML Docs preserves the shell and supported interactions, while isolating untrusted executable content and exposing editable regions. |
+| "Can I trust it with private documents?" | Explain access controls, subprocessors, AI boundaries, retention, and the fact that webdocs is not zero-knowledge or end-to-end encrypted. |
+| "Why not deploy it myself?" | Self-hosting solves delivery; webdocs adds editing, comments, versions, sharing controls, and agent workflows. |
+| "Will imported HTML still work?" | webdocs preserves the shell and supported interactions, while isolating untrusted executable content and exposing editable regions. |
 
 **Anti-persona (NOT a good fit):** Workloads requiring a zero-knowledge service, customer-managed encryption keys, regulated-data support without the required agreements, or a production application platform with backend compute and uptime guarantees.
 
@@ -119,21 +119,21 @@ No verified voice-of-customer quote corpus is stored in this repository. Do not 
 ## Style Guide
 
 **Grammar:** Active voice, short paragraphs, sentence case headings, and contractions where natural.
-**Capitalization:** Product name is “HTML Docs.” Use “AI,” “API,” “MCP,” and “HTML” in capitals.
+**Capitalization:** Product name is “webdocs.” Use “AI,” “API,” “MCP,” and “HTML” in capitals.
 **Formatting:** Use compact sections, descriptive links, and bullets for procedures or exact commitments.
 **Preferred terms:** private document, shared link, public page, authorized operator, service provider, AI feature, document content.
 
 ## Proof Points
 
 **Verified product evidence:**
-- HTML Docs includes a first-party skill installation path for OpenClaw.
+- webdocs includes a first-party skill installation path for OpenClaw.
 - Imported HTML is split into independently editable regions while preserving a surrounding shell.
 - The product supports comments, versions, realtime synchronization, sharing controls, sites, webhooks, API, MCP, and agent workflows.
 - Production database tables use row-level security and the application has a repeatable anonymous-access verification probe.
 
 Do not claim customer counts, time savings, compliance certifications, or security outcomes without current evidence.
 
-**User-reported traction:** A meaningful group of current HTML Docs users uses OpenClaw. This is strong positioning input, but the exact count and usage pattern are not documented here; quantify them before using numerical public claims.
+**User-reported traction:** A meaningful group of current webdocs users uses OpenClaw. This is strong positioning input, but the exact count and usage pattern are not documented here; quantify them before using numerical public claims.
 
 | Value Theme | Supporting Proof |
 |---|---|
@@ -154,7 +154,7 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 | Collaboration | HTML collaboration | comment on HTML, editable HTML review | Commercial |
 | Agents | agent artifact publishing | MCP HTML documents, Codex HTML publishing | Commercial/informational |
 | Personal agents | format OpenClaw output | OpenClaw HTML report, Instinct agent output | Commercial/informational |
-| Trust | HTML Docs data privacy | private HTML publishing, AI document privacy | Informational |
+| Trust | webdocs data privacy | private HTML publishing, AI document privacy | Informational |
 
 **Internal links map:**
 
@@ -173,6 +173,6 @@ Do not claim customer counts, time savings, compliance certifications, or securi
 
 ## Goals
 
-**Business goal:** Make HTML Docs the default shared drive and collaboration layer for AI artifacts, with spec-driven development as a high-value workflow inside that broader category.
+**Business goal:** Make webdocs the default shared drive and collaboration layer for AI artifacts, with spec-driven development as a high-value workflow inside that broader category.
 **Conversion action:** Add an AI artifact to a shared drive, invite collaborators, and keep edits, comments, versions, and agent revisions connected to the same source.
 **Current metrics:** Not documented in this context; verify analytics before quoting.

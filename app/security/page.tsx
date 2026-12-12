@@ -29,18 +29,18 @@ const faqs = [
       'Yes. Published artifacts can preserve browser interactions and scripts. Treat HTML as executable code, review it before publishing, and never embed credentials or private secrets.',
   },
   {
-    question: 'Does HTML Docs claim a compliance certification?',
+    question: 'Does webdocs claim a compliance certification?',
     answer:
       'This page does not claim SOC 2, ISO 27001, HIPAA, or another certification. Enterprise buyers should validate required controls during rollout planning.',
   },
 ]
 
 export const metadata = createPageMetadata({
-  title: 'Security and Publishing Controls — HTML Docs',
+  title: 'Security and Publishing Controls — webdocs',
   description:
-    'Understand HTML Docs visibility, search indexing, executable HTML, access controls, sharing links, and enterprise governance before you publish.',
+    'Understand webdocs visibility, search indexing, executable HTML, access controls, sharing links, and enterprise governance before you publish.',
   path: '/security',
-  keywords: ['HTML Docs security', 'HTML publishing privacy', 'AI artifact access controls'],
+  keywords: ['webdocs security', 'HTML publishing privacy', 'AI artifact access controls'],
 })
 
 export const revalidate = 3600
@@ -71,7 +71,7 @@ export default function SecurityPage() {
             Know what a link means before you publish it.
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
-            HTML Docs supports private collaboration, link sharing, and public
+            webdocs supports private collaboration, link sharing, and public
             publishing. These controls solve different problems. This page
             explains the boundaries plainly—including the risks of executable HTML.
           </p>
@@ -138,7 +138,7 @@ export default function SecurityPage() {
                 Practical boundary
               </div>
               <p className="mt-2 text-sm leading-6">
-                Use HTML Docs for reviewable artifacts. Use a production deployment
+                Use webdocs for reviewable artifacts. Use a production deployment
                 platform and your normal application-security process for software
                 with backend services, sensitive runtime data, or uptime requirements.
               </p>

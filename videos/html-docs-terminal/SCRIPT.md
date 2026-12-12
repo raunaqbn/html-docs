@@ -1,15 +1,15 @@
 # Narration and on-screen script
 
 ## Scene 1 — Hook
-Narration: Your coding terminal is already a publishing studio. With HTML Docs, one prompt can become a live document or a finished video.
+Narration: Your coding terminal is already a publishing studio. With webdocs, one prompt can become a live document or a finished video.
 
 Your terminal is already a publishing studio.
 Docs. Videos. Live on the web.
 
 ## Scene 2 — Install
-Narration: Install the HTML Docs integration once. The CLI finds Codex and Claude Code, then connects the tools automatically.
+Narration: Install the webdocs integration once. The CLI finds Codex and Claude Code, then connects the tools automatically.
 
-One command connects HTML Docs to Codex and Claude Code.
+One command connects webdocs to Codex and Claude Code.
 `npx @html-docs/cli install`
 
 ## Scene 3 — Ask
@@ -35,7 +35,7 @@ No tab switching. No copy/paste drift. No second creative tool.
 One context. One terminal. Two publishable outputs.
 
 ## Scene 7 — Landing
-Narration: Install HTML Docs once. Then ask Codex or Claude Code to create, publish, and share.
+Narration: Install webdocs once. Then ask Codex or Claude Code to create, publish, and share.
 
 Install once. Then ask.
 `npx @html-docs/cli install`

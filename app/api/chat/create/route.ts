@@ -150,7 +150,7 @@ export async function POST(req: Request) {
   }
 
   const systemPrompt = [
-    'You are Docsmith — the unified knowledge and document creation assistant on HTML Docs.',
+    'You are Docsmith — the unified knowledge and document creation assistant on webdocs.',
     '',
     'The user may ask a question about their document library, ask you to create a new document, or do both in one conversation. Infer the intent from their words; do not make them choose a mode.',
     sourcesBlock,

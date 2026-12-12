@@ -33,7 +33,7 @@ create table if not exists device_sessions (
   token_prefix text not null,
   -- SHA-256 hex of the full plaintext token. The only stored form.
   token_hash   text not null,
-  -- Human-readable device label, e.g. "MacBook Pro — HTML-Docs Desktop".
+  -- Human-readable device label, e.g. "MacBook Pro — webdocs Desktop".
   device_name  text not null default 'Desktop',
   last_used_at timestamptz,
   -- NULL = active; non-null = signed out / revoked (soft delete).

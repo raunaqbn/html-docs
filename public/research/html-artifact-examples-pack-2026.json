@@ -4,7 +4,7 @@
   "published_at": "2026-08-30",
   "updated_at": "2026-10-24",
   "author": "Raunaq Naidu",
-  "publisher": "HTML Docs",
+  "publisher": "webdocs",
   "license": "CC0-1.0",
   "url": "https://www.html-docs.com/guides/html-artifact-examples-pack",
   "bundle_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.zip",
@@ -16,9 +16,9 @@
   "citation_file_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.cff",
   "checksum_manifest_url": "https://www.html-docs.com/research/html-artifact-examples-pack-2026.sha256",
   "citation": {
-    "plain": "Raunaq Naidu, ‘Open HTML Artifact Examples Pack 2026,’ version 2.2, HTML Docs, October 24, 2026.",
-    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 2.2, updated 24 Oct. 2026.",
-    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, HTML Docs, version 2.2, updated 24 Oct. 2026."
+    "plain": "Raunaq Naidu, ‘Open HTML Artifact Examples Pack 2026,’ version 2.2, webdocs, October 24, 2026.",
+    "markdown": "[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, webdocs, version 2.2, updated 24 Oct. 2026.",
+    "html": "<cite><a href=\"https://www.html-docs.com/guides/html-artifact-examples-pack\">Open HTML Artifact Examples Pack 2026</a></cite> — Raunaq Naidu, webdocs, version 2.2, updated 24 Oct. 2026."
   },
   "methodology": "Each synthetic example starts with a dependency-free source HTML file. A clearly labeled demonstration review prompt identifies one testable weakness. The revised file addresses only that prompt so readers can inspect the change without a fabricated customer, reviewer, or outcome. Version 2.0 added one downloadable archive with all ten HTML files, a plain-language README, and an internal SHA-256 checksum manifest. Version 2.1 added a standalone Markdown edition with the full method, every source and revised URL, all review prompts and revision notes, archive verification instructions, license, and citation. Version 2.2 adds a draft 2020-12 JSON Schema that validates the manifest metadata, citation formats, bundle digest, five example records, source and revised URLs, file digests, review prompts, and revision notes.",
   "examples": [

@@ -7,7 +7,7 @@ import {
   createPageMetadata,
 } from '@/lib/seo'
 
-const LANDING_TITLE = 'HTML Docs — The Shared Drive for AI Artifacts'
+const LANDING_TITLE = 'webdocs — The Shared Drive for AI Artifacts'
 const LANDING_DESCRIPTION =
   'Keep every AI-generated document, image, audio file, video, and webpage in one place. Edit together, comment, review versions, and share the same artifact with people and agents.'
 

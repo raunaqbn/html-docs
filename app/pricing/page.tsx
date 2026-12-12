@@ -4,7 +4,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Pricing — HTML Docs',
+  title: 'Pricing — webdocs',
   description:
     'Create collaborative HTML review documents with AI, comments, and version history. ' +
     'Start free, then upgrade for more pages, API access, and AI credits.',
@@ -24,7 +24,7 @@ export default function PricingPage() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
-          name: 'HTML Docs',
+          name: 'webdocs',
           url: SITE_URL,
           applicationCategory: 'BusinessApplication',
           operatingSystem: 'Web, macOS',

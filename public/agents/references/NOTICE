@@ -1,10 +1,10 @@
-HTML Docs — Agent Design System
+webdocs — Agent Design System
 ================================
 
 The agent design-system reference library under public/agents/references/
 incorporates ideas and guidance adapted from the following open-source
 projects. The material has been substantially rewritten and recast for
-HTML Docs' self-contained (inline CSS / inline SVG, no external dependencies)
+webdocs' self-contained (inline CSS / inline SVG, no external dependencies)
 publishing model; no source code was copied.
 
 --------------------------------------------------------------------------------
@@ -91,5 +91,5 @@ mattpocock/skills
 
 --------------------------------------------------------------------------------
 
-Adaptation © HTML Docs. The adapted reference files are part of the HTML Docs
-project and are distributed under the HTML Docs project terms.
+Adaptation © webdocs. The adapted reference files are part of the webdocs
+project and are distributed under the webdocs project terms.

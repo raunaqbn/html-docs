@@ -5,7 +5,7 @@ import { IntegrationsManager } from '@/components/settings/integrations-manager'
 
 export const metadata = {
   title: 'Integrations',
-  description: 'Connect HTML Docs to AI assistants and meeting-note tools.',
+  description: 'Connect webdocs to AI assistants and meeting-note tools.',
 }
 
 export default async function IntegrationsPage() {
@@ -28,7 +28,7 @@ export default async function IntegrationsPage() {
         Integrations
       </h1>
       <p className="mb-8 mt-1 max-w-xl text-sm text-muted-foreground">
-        Connect the tools you already use to HTML Docs.
+        Connect the tools you already use to webdocs.
       </p>
       <IntegrationsManager
         mcpUrl={`${appUrl}/mcp`}

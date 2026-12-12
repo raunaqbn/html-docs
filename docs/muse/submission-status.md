@@ -2,9 +2,9 @@
 
 Submitted on September 19, 2026 via https://muse.ai/platform.
 
-Meta displayed: **“Thank you for your submission! We’ll review HTML Docs and get in touch.”**
+Meta displayed: **“Thank you for your submission! We’ll review webdocs and get in touch.”**
 
-- Connector and company: HTML Docs
+- Connector and company: webdocs
 - Connection: Existing MCP — https://www.html-docs.com/mcp
 - Authentication: OAuth with PKCE and API keys
 - Docs: https://www.html-docs.com/developers#mcp-server
@@ -12,7 +12,7 @@ Meta displayed: **“Thank you for your submission! We’ll review HTML Docs and
 - Terms: https://www.html-docs.com/terms
 - Support: https://www.html-docs.com/support
 - Payments: connector does not accept payments
-- Icon: HTML Docs vector file mark, supplied as a 512×512 SVG
+- Icon: webdocs vector file mark, supplied as a 512×512 SVG
 - Contact: the review email supplied by the owner in this task
 
 The owner explicitly authorized acceptance of the Muse Connector Terms and

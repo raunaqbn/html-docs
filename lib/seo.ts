@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
-export const SITE_NAME = 'HTML Docs'
+export const SITE_NAME = 'webdocs'
 export const SITE_URL = 'https://www.html-docs.com'
 export const DEFAULT_TITLE =
-  'HTML Docs — Publish and Review AI-Generated HTML'
+  'webdocs — Publish and Review AI-Generated HTML'
 export const DEFAULT_DESCRIPTION =
   'Publish AI-generated HTML with one command, collect comments on the live page, and let your team or agent revise the same link.'
 export const DEFAULT_OG_IMAGE = '/opengraph-image'

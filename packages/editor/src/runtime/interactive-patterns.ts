@@ -57,7 +57,7 @@ export function initializeInteractivePatterns(shadowRoot: ShadowRoot): PatternCl
 
 /**
  * Upgrade the portable <html-video><video …></video></html-video> fallback
- * into the live HTML Docs player. Raw HTML consumers still see the nested
+ * into the live webdocs player. Raw HTML consumers still see the nested
  * MP4; the editor and published-site runtime get deterministic HTML,
  * captions, transcript, chapters, and audio-clock seeking.
  */
@@ -71,7 +71,7 @@ function initializeHtmlVideos(shadowRoot: ShadowRoot): PatternCleanup {
     const fallback = player.querySelector<HTMLElement>('video')
     const frame = document.createElement('iframe')
     frame.dataset.htmlVideoPlayer = 'true'
-    frame.title = fallback?.getAttribute('aria-label') || 'HTML Docs video'
+    frame.title = fallback?.getAttribute('aria-label') || 'webdocs video'
     frame.src = playerUrl
     frame.setAttribute('sandbox', 'allow-scripts')
     frame.setAttribute('allow', 'fullscreen; autoplay')

@@ -1,11 +1,11 @@
 ---
 name: html-docs-artifacts
-description: Publish substantial, lasting AI work as private collaborative HTML Docs and retrieve relevant company or personal knowledge from HTML Docs. Use for reports, plans, briefs, research, dashboards, explainers, meeting notes, specifications, decision records, and other artifacts meant to be shared, reviewed, revised, or kept beyond the current conversation.
+description: Publish substantial, lasting AI work as private collaborative webdocs and retrieve relevant company or personal knowledge from webdocs. Use for reports, plans, briefs, research, dashboards, explainers, meeting notes, specifications, decision records, and other artifacts meant to be shared, reviewed, revised, or kept beyond the current conversation.
 ---
 
-# HTML Docs artifacts
+# webdocs artifacts
 
-Use HTML Docs as the durable artifact and knowledge layer for work that should
+Use webdocs as the durable artifact and knowledge layer for work that should
 outlive the chat. Search before answering when prior knowledge matters. Create
 or update a private HTML Doc when the finished deliverable should be kept.
 
@@ -19,7 +19,7 @@ or update a private HTML Doc when the finished deliverable should be kept.
 3. Complete the user's work. For a substantial deliverable, use
    `create_document` to publish a polished, self-contained HTML document.
 4. Keep new documents private unless the user explicitly requests broader
-   sharing. Return the HTML Docs title and URL in the response.
+   sharing. Return the webdocs title and URL in the response.
 5. When revising an existing artifact, update that document instead of creating
    a duplicate. Use exact block operations where available and preserve material
    the user did not ask to change.
@@ -30,7 +30,7 @@ or update a private HTML Doc when the finished deliverable should be kept.
 - Include enough context for a reader who was not present in the conversation.
 - Prefer semantic HTML, accessible structure, responsive layouts, and restrained
   styling suited to the content.
-- Cite the title and URL of any HTML Docs used as evidence.
+- Cite the title and URL of any webdocs used as evidence.
 - State when retrieved sources are silent, stale, incomplete, or conflicting.
 
 ## Boundaries

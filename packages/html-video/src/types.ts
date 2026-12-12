@@ -6,7 +6,7 @@ const LEGACY_SEMANTIC_ID_ATTRIBUTE = ['data', 'hv', 'id'].join('-')
 /**
  * Older project bundles used a shorter semantic attribute. Normalize them at
  * the schema boundary so stored compositions keep rendering while all newly
- * compiled output uses the descriptive HTML Docs attribute.
+ * compiled output uses the descriptive webdocs attribute.
  */
 export function normalizeLegacySemanticInput(value: unknown): unknown {
   if (typeof value === 'string') {

@@ -2,7 +2,7 @@ import { SlidesPage } from '@/components/slides/slides-page'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Make slides — HTML Docs',
+  title: 'Make slides — webdocs',
   description:
     'Turn a presentation — Google Slides, PDF, PowerPoint, or pasted content — into a prettier slide deck or document.',
   path: '/slides',

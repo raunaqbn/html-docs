@@ -7,7 +7,7 @@ is not a claim that every line in the repository was reviewed.
 
 ## Decision
 
-Build HTML Docs around **a durable artifact identity, preserved revisions,
+Build webdocs around **a durable artifact identity, preserved revisions,
 format-aware collaboration, and permission-aware retrieval**. Let different
 agents contribute to the same artifact and return later with useful context.
 The Muse-style library is how people browse this system.
@@ -377,6 +377,6 @@ node --import tsx --test packages/editor/src/structured/markdown.test.ts apps/de
 Implement steps 0–2 first as one coherent foundation: fix the trust boundaries,
 ship a universal save/revision contract, and prove it on Markdown including large
 files. Then extend that same identity, anchor, and index model to all common
-artifact types. This gives HTML Docs a durable shared artifact layer without
+artifact types. This gives webdocs a durable shared artifact layer without
 discarding its strongest existing capability: people and agents collaborating
 on the same work.

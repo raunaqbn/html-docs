@@ -7,7 +7,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
 import manifest from '@/public/research/html-artifact-examples-pack-2026.json'
 
-const title = 'Open HTML Artifact Examples Pack 2026 | HTML Docs'
+const title = 'Open HTML Artifact Examples Pack 2026 | webdocs'
 const description =
   'Five reproducible, single-file HTML examples with before and after files, transparent review prompts, revision notes, and one verifiable download bundle.'
 const path = '/guides/html-artifact-examples-pack'

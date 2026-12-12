@@ -1,6 +1,6 @@
 # HTML Video
 
-`@html-docs/html-video` is the deterministic rendering core behind HTML Docs' generated-video feature. A language model authors ordinary HTML, CSS, and a small seek-driven JavaScript function. This package validates that source, opens it in an isolated Chromium page, seeks to every frame, and pipes PNG frames into FFmpeg.
+`@html-docs/html-video` is the deterministic rendering core behind webdocs' generated-video feature. A language model authors ordinary HTML, CSS, and a small seek-driven JavaScript function. This package validates that source, opens it in an isolated Chromium page, seeks to every frame, and pipes PNG frames into FFmpeg.
 
 The model is the author, not the renderer. The renderer is fully local and open source: Puppeteer/Chromium produces pixels and FFmpeg encodes MP4, WebM, or GIF. A hosted service is optional operational infrastructure, not part of the composition format.
 
@@ -98,18 +98,18 @@ Calling `renderFrame` at the same timestamp must always produce the same pixels.
 ## Local-agent pipeline
 
 1. The owner creates a persistent private production project in the document editor.
-2. Codex or Claude reads its queued brief with `html-docs-video studio requests <video-id>` and authors the project. HTML Docs does not call a separate hosted model.
+2. Codex or Claude reads its queued brief with `html-docs-video studio requests <video-id>` and authors the project. webdocs does not call a separate hosted model.
 3. Static and browser validation run on the user's computer.
 4. Local Chromium captures each frame and local FFmpeg encodes the MP4.
-5. The CLI registers the composition and receives one-use Supabase upload tokens from HTML Docs.
+5. The CLI registers the composition and receives one-use Supabase upload tokens from webdocs.
 6. The MP4 and poster upload directly from the user's computer to Supabase Storage; they never pass through Vercel.
-7. Completion inserts a portable `<html-video>` block with nested MP4 fallback; HTML Docs enhances it into the live seek-safe player.
+7. Completion inserts a portable `<html-video>` block with nested MP4 fallback; webdocs enhances it into the live seek-safe player.
 8. Guided Studio adds storyboard cards, a live frame, waveform/cue/caption lanes, stable selection, overrides, edit requests, and rollback.
 
 ## Local requirements
 
 - Set `HTML_VIDEO_CHROMIUM_PATH` or `HTML_VIDEO_FFMPEG_PATH` only when automatic binary discovery is unsuitable.
-- Set `HTMLDOCS_API_KEY` to an account API key created in HTML Docs settings (or pass `--api-key`).
+- Set `HTMLDOCS_API_KEY` to an account API key created in webdocs settings (or pass `--api-key`).
 - The document must be owned by the API-key account.
 
 Run `scripts/sql/html_video.sql`, `scripts/sql/html_video_share_code.sql`, and

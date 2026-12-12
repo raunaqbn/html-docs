@@ -2,7 +2,7 @@ import { AgentsContent } from '@/components/agents/agents-content'
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'HTML Docs agent skill for documents, videos, and courses',
+  title: 'webdocs agent skill for documents, videos, and courses',
   description:
     'Give Codex or Claude Code a complete production system for turning code, websites, PDFs, documents, and research into source-grounded documents, narrated videos, and courses.',
   path: '/agents',

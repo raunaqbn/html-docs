@@ -85,7 +85,7 @@ comment on table public.structured_document_updates is
   'Append-only durable Yjs updates. Writes go through the authorized application endpoint; Supabase Broadcast fans committed updates out to peers.';
 
 -- Clients never read or write the update log directly. The service-role API
--- validates HTML Docs permissions and returns a merged Yjs state.
+-- validates webdocs permissions and returns a merged Yjs state.
 alter table public.structured_document_updates enable row level security;
 
 -- A committed update is the broadcast source. That ordering prevents peers

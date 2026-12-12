@@ -2,7 +2,7 @@
 
 AI makes the artifact. Collaboration makes it useful.
 
-Muse × HTML Docs brings drafts, human feedback and revisions into one shared place.
+Muse × webdocs brings drafts, human feedback and revisions into one shared place.
 
 Several Muses. One shared artifact.
 
@@ -13,7 +13,7 @@ Directory review pending.
 
 The collaboration gap: a great draft gets scattered across chats, screenshots and versions.
 
-With the HTML Docs connector, publish the artifact, review it together, then ask Muse to revise that same document using the feedback.
+With the webdocs connector, publish the artifact, review it together, then ask Muse to revise that same document using the feedback.
 
 Create → review → revise → repeat.
 

@@ -39,7 +39,7 @@ export function MuseCollaboration() {
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-12 sm:px-8 sm:pt-16">
         <header className="grid items-end gap-8 pb-10 lg:grid-cols-[1.5fr_1fr]">
           <div>
-            <p className="flex items-center gap-2.5 text-sm font-medium"><Image src="/images/tool-logos/muse.svg" width={24} height={24} alt="" />Muse + HTML Docs</p>
+            <p className="flex items-center gap-2.5 text-sm font-medium"><Image src="/images/tool-logos/muse.svg" width={24} height={24} alt="" />Muse + webdocs</p>
             <h1 className="mt-5 max-w-3xl text-balance font-serif text-5xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl">Muse makes the draft.<br />Make it yours, together.</h1>
           </div>
           <div>
@@ -97,7 +97,7 @@ export function MuseCollaboration() {
 
             <section aria-labelledby="prompts-heading" className="mt-12 border-t border-foreground/15 pt-7">
               <h2 id="prompts-heading" className="font-serif text-2xl font-semibold">Try this with your own material.</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Connect HTML Docs first. Give Muse your source material, then invite collaborators using the document’s sharing controls.</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Connect webdocs first. Give Muse your source material, then invite collaborators using the document’s sharing controls.</p>
               <div className="divide-y divide-foreground/10">
                 <Prompt title="1. Create the artifact" text={example.create} />
                 <Prompt title="2. Revise after review" text={example.revise} />
@@ -109,12 +109,12 @@ export function MuseCollaboration() {
         <section className="mt-10 grid gap-8 border-y border-foreground/15 py-9 md:grid-cols-[1fr_1.3fr]" aria-labelledby="workflow-heading">
           <h2 id="workflow-heading" className="max-w-sm font-serif text-3xl font-semibold">The useful part starts<br />after the first draft.</h2>
           <ol className="space-y-5 text-sm leading-6">
-            <li><strong>Create privately.</strong><span className="text-muted-foreground"> Ask Muse to save the work to your connected HTML Docs account.</span></li>
+            <li><strong>Create privately.</strong><span className="text-muted-foreground"> Ask Muse to save the work to your connected webdocs account.</span></li>
             <li><strong>Invite the right people.</strong><span className="text-muted-foreground"> Choose who can view or edit. Leave comments on the exact passage that needs attention.</span></li>
             <li><strong>Make the next revision explicit.</strong><span className="text-muted-foreground"> Give Muse the document link and the changes you approve. Review the result and keep working from the same artifact.</span></li>
           </ol>
         </section>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-5"><p className="max-w-xl text-sm leading-6 text-muted-foreground">The examples are HTML documents. Native image, audio, and video editing are not demonstrated here. Muse availability and connector approval depend on Meta.</p><Link href="/plugins#muse" className={button}>Set up HTML Docs for Muse <ArrowRight className="size-4" aria-hidden="true" /></Link></div>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-5"><p className="max-w-xl text-sm leading-6 text-muted-foreground">The examples are HTML documents. Native image, audio, and video editing are not demonstrated here. Muse availability and connector approval depend on Meta.</p><Link href="/plugins#muse" className={button}>Set up webdocs for Muse <ArrowRight className="size-4" aria-hidden="true" /></Link></div>
       </div>
       <SiteFooter />
     </main>

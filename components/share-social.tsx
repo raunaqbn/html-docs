@@ -170,7 +170,7 @@ export function ShareSocial({ shareUrl, documentTitle }: ShareSocialProps) {
   }, [])
 
   const title = documentTitle || 'Untitled'
-  const shareText = `${title} — on HTML Docs`
+  const shareText = `${title} — on webdocs`
 
   const handlePlatformClick = (platform: Platform) => {
     const url = platform.getUrl(shareUrl, shareText)

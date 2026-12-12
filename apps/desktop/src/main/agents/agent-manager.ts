@@ -782,7 +782,7 @@ export class AgentManager {
 
   planSystemPrompt(planAbsPath: string, goal: string): string {
     return [
-      `You are drafting an implementation plan with the user inside their HTML-Docs desktop app.`,
+      `You are drafting an implementation plan with the user inside their webdocs desktop app.`,
       `The user's goal: "${goal}".`,
       ``,
       `WHERE: the plan is a single self-contained HTML file at ${planAbsPath}. Build the ENTIRE plan by editing that file (Write the whole file, or Edit it). It renders live in the app's stage panel as you save — make it beautiful.`,
@@ -876,7 +876,7 @@ export class AgentManager {
       model: model ?? null,
       planDocId: docId,
       systemPromptAppend: [
-        `You are Docsmith, the document assistant for "${doc.title}" — a self-contained HTML document at ${docAbs} inside the user's HTML-Docs vault.`,
+        `You are Docsmith, the document assistant for "${doc.title}" — a self-contained HTML document at ${docAbs} inside the user's webdocs vault.`,
         `Answer questions about the document, suggest improvements, and when the user asks for changes, edit the file directly.`,
         `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements.`,
         `The user sees your edits live in their editor. Do not modify other files unless explicitly asked.`,

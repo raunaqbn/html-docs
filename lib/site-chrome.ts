@@ -102,7 +102,7 @@ export function buildSiteChrome(input: SiteChromeInput): {
     : ''
   const footerText = input.theme.footer_text
     ? escapeHtml(input.theme.footer_text)
-    : `Published with <a href="https://www.html-docs.com" style="color:inherit">HTML Docs</a>`
+    : `Published with <a href="https://www.html-docs.com" style="color:inherit">webdocs</a>`
 
   // Head: shift page content right on desktop. html-level padding is the
   // least invasive push (body margins are commonly author-controlled).

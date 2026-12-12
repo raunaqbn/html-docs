@@ -88,10 +88,10 @@ npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 \
 
 Released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-Naidu, Raunaq. “Open HTML Artifact Examples Pack 2026.” HTML Docs, version 2.2, updated 24 Oct. 2026. https://www.html-docs.com/guides/html-artifact-examples-pack
+Naidu, Raunaq. “Open HTML Artifact Examples Pack 2026.” webdocs, version 2.2, updated 24 Oct. 2026. https://www.html-docs.com/guides/html-artifact-examples-pack
 
 Copy-ready Markdown:
 
 ```md
-[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, HTML Docs, version 2.2, updated 24 Oct. 2026.
+[Open HTML Artifact Examples Pack 2026](https://www.html-docs.com/guides/html-artifact-examples-pack) — Raunaq Naidu, webdocs, version 2.2, updated 24 Oct. 2026.
 ```

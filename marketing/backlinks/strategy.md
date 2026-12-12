@@ -1,4 +1,4 @@
-# HTML Docs Backlink Strategy
+# webdocs Backlink Strategy
 
 **Started:** 2026-07-29
 
@@ -11,7 +11,7 @@
 ## Outcome
 
 Build a durable base of relevant referring domains that send qualified visitors
-and help search engines understand HTML Docs as:
+and help search engines understand webdocs as:
 
 1. an agent-native way to publish and collaborate on HTML artifacts;
 2. an installable skill for Codex and Claude Code;
@@ -34,9 +34,9 @@ is worth more than dozens of unmoderated directory links.
 
 - No paid links, private blog networks, comment spam, reciprocal-link schemes,
   mass guest-post blasts, fake reviews, or fabricated identities.
-- No submission to a list whose documented quality bar HTML Docs does not meet.
+- No submission to a list whose documented quality bar webdocs does not meet.
 - Disclose agent assistance when a repository or publication requests it.
-- Keep anchor text natural: mostly `HTML Docs`, page titles, or naked URLs.
+- Keep anchor text natural: mostly `webdocs`, page titles, or naked URLs.
 - Prefer the `www` canonical domain and deep-link to the page that satisfies the
   reader's intent.
 - Every recurring run must check `campaign.json` and open PRs before acting so
@@ -46,7 +46,7 @@ is worth more than dozens of unmoderated directory links.
 
 ### One sentence
 
-HTML Docs turns AI-generated HTML and source material into live collaborative
+webdocs turns AI-generated HTML and source material into live collaborative
 pages that agents and people can publish, read, update, comment on, and turn
 into narrated explanations or courses.
 
@@ -137,7 +137,7 @@ directory only after the recipe is published and tested.
 
 ### 5. Selective product directories and launch communities
 
-Use free, moderated listings where HTML Docs has a natural category. Complete
+Use free, moderated listings where webdocs has a natural category. Complete
 profiles once, then update only when the product materially changes. Avoid
 directories that require a homepage badge solely to exchange links.
 
@@ -152,7 +152,7 @@ documentation. One workflow that is not represented is what teams do after an
 AI produces a polished HTML artifact: publish it, edit it with collaborators,
 collect inline comments, and let the agent update the same page.
 
-HTML Docs is built for that workflow. A reader can test it without a sales call:
+webdocs is built for that workflow. A reader can test it without a sales call:
 
 `npx @html-docs/cli publish page.html`
 
@@ -167,7 +167,7 @@ affiliate arrangement requested.
 
 ### MCP or agent directory
 
-HTML Docs is an installable agent skill and MCP server for publishing HTML as
+webdocs is an installable agent skill and MCP server for publishing HTML as
 collaborative pages, reading and updating document regions, managing inline
 comments, and producing narrated videos or courses. The public repository
 contains the skill, CLI/MCP source, examples, and MIT license:
@@ -175,7 +175,7 @@ https://github.com/raunaqbn/html-docs-skill
 
 ### Partner integration
 
-Your users already create {{artifact}}. HTML Docs can add a one-command
+Your users already create {{artifact}}. webdocs can add a one-command
 publishing and review step without replacing that workflow. I prepared a
 concrete integration recipe using your public interface and can publish it with
 joint attribution. If the recipe passes your technical review, would it fit

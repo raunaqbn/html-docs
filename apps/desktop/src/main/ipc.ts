@@ -431,7 +431,7 @@ export function registerIpcHandlers(): void {
   let signInGeneration = 0
   ipcMain.handle('sync:signIn', async () => {
     const generation = ++signInGeneration
-    const deviceName = `${os.hostname()} — HTML-Docs Desktop`
+    const deviceName = `${os.hostname()} — webdocs Desktop`
     const started = await startDeviceSignIn(deviceName)
     void shell.openExternal(started.verificationUrl)
 

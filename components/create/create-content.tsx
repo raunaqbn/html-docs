@@ -83,23 +83,23 @@ const DOC_PROMPTS = [
   {
     title: 'Implementation notes',
     desc: 'A living doc the agent updates as it works — design decisions, tradeoffs, open questions. You follow along and comment in real time.',
-    prompt: `Implement <SPEC>. As you work, keep a running notes doc on HTML Docs that captures anything I should know — design decisions, deviations from the spec, tradeoffs, and open questions. Create it once, then update it as you go so I can follow along live and comment.`,
+    prompt: `Implement <SPEC>. As you work, keep a running notes doc on webdocs that captures anything I should know — design decisions, deviations from the spec, tradeoffs, and open questions. Create it once, then update it as you go so I can follow along live and comment.`,
     badge: 'Popular — going viral on X right now',
   },
   {
     title: 'Product requirements doc',
     desc: 'Point your agent at a codebase and get a full PRD — personas, user stories, journeys.',
-    prompt: `Reverse-engineer a product requirements document from this codebase — personas, features as user stories, journeys — and create it as a private HTML Docs document.`,
+    prompt: `Reverse-engineer a product requirements document from this codebase — personas, features as user stories, journeys — and create it as a private webdocs document.`,
   },
   {
     title: 'Research report',
     desc: 'Deep-dive research on any topic, prepared as a private report with diagrams and citations.',
-    prompt: `Research [TOPIC] in depth and create a comprehensive private report in HTML Docs — include key findings, analysis, CSS diagrams where helpful, and a summary of implications.`,
+    prompt: `Research [TOPIC] in depth and create a comprehensive private report in webdocs — include key findings, analysis, CSS diagrams where helpful, and a summary of implications.`,
   },
   {
     title: 'Design review',
     desc: 'Get a web page design, then steer it with comments instead of re-prompting from scratch.',
-    prompt: `Design a landing page for [X] and create it as a private HTML Docs document. I'll review the design with comments — then read my comments and revise the page from them.`,
+    prompt: `Design a landing page for [X] and create it as a private webdocs document. I'll review the design with comments — then read my comments and revise the page from them.`,
   },
 ]
 
@@ -107,23 +107,23 @@ const WEBSITE_PROMPTS = [
   {
     title: 'Live dashboard',
     desc: 'A real-time dashboard that fetches live data via the built-in CORS proxy.',
-    prompt: `Build a live dashboard that tracks [SUBJECT] and create it as a private HTML Docs document. Use the HTML Docs proxy at /api/proxy?url= for any external API calls that would otherwise be blocked by CORS.`,
+    prompt: `Build a live dashboard that tracks [SUBJECT] and create it as a private webdocs document. Use the webdocs proxy at /api/proxy?url= for any external API calls that would otherwise be blocked by CORS.`,
     badge: 'Includes live data via CORS proxy',
   },
   {
     title: 'Landing page',
     desc: 'A complete marketing or product landing page prepared for private review.',
-    prompt: `Build a landing page for [PRODUCT] and create it as a private HTML Docs document. Make it polished and production-ready — hero section, features, social proof, and a CTA.`,
+    prompt: `Build a landing page for [PRODUCT] and create it as a private webdocs document. Make it polished and production-ready — hero section, features, social proof, and a CTA.`,
   },
   {
     title: 'Interactive tool',
     desc: 'A calculator, converter, quiz, or any interactive single-page app.',
-    prompt: `Build an interactive [TOOL TYPE] as a private HTML Docs document. Make it self-contained HTML with inline CSS and JS — no external dependencies.`,
+    prompt: `Build an interactive [TOOL TYPE] as a private webdocs document. Make it self-contained HTML with inline CSS and JS — no external dependencies.`,
   },
   {
     title: 'Portfolio / showcase',
     desc: 'A personal portfolio, project showcase, or resume site.',
-    prompt: `Build a portfolio website showcasing [PROJECTS/WORK] as a private HTML Docs document. Keep it clean, responsive, and ready for review.`,
+    prompt: `Build a portfolio website showcasing [PROJECTS/WORK] as a private webdocs document. Keep it clean, responsive, and ready for review.`,
   },
 ]
 

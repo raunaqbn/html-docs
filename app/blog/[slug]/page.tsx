@@ -28,7 +28,7 @@ export async function generateMetadata({
   if (!article) return {}
 
   return createPageMetadata({
-    title: `${article.title} — HTML Docs`,
+    title: `${article.title} — webdocs`,
     description: article.description,
     path: `/blog/${article.slug}`,
     keywords: [article.category, article.title],
@@ -50,8 +50,8 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
     datePublished: article.publishedAt,
     dateModified: article.updatedAt,
     mainEntityOfPage: `https://www.html-docs.com/blog/${article.slug}`,
-    author: { '@type': 'Organization', name: 'HTML Docs' },
-    publisher: { '@type': 'Organization', name: 'HTML Docs' },
+    author: { '@type': 'Organization', name: 'webdocs' },
+    publisher: { '@type': 'Organization', name: 'webdocs' },
   }
 
   return (

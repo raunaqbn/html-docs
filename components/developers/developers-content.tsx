@@ -265,25 +265,25 @@ const RECIPES = [
     id: 'recipe-host',
     title: 'Private previews for agent work',
     body: 'Create an HTML document for review without putting it on a public site. The API returns an unlisted or private document link that supports comments and revisions.',
-    prompt: `Build an interactive dashboard showing <TOPIC> with Chart.js charts and create it as an HTML Docs document. Use the API: curl -X POST https://www.html-docs.com/api/v1/docs -H 'Content-Type: text/html' --data-binary @dashboard.html. Give me the private document URL.`,
+    prompt: `Build an interactive dashboard showing <TOPIC> with Chart.js charts and create it as a webdocs document. Use the API: curl -X POST https://www.html-docs.com/api/v1/docs -H 'Content-Type: text/html' --data-binary @dashboard.html. Give me the private document URL.`,
   },
   {
     id: 'recipe-notes',
     title: 'A living implementation log',
     body: 'The agent keeps a notes doc current as it codes — design decisions, deviations, open questions — so you can follow along and comment in real time instead of reading a wall of diffs at the end.',
-    prompt: `Implement <SPEC>. Create one HTML Docs page as a running implementation log and PATCH its regions as you go — capture design decisions, deviations from the spec, tradeoffs, and open questions. Give me the link now so I can comment while you work.`,
+    prompt: `Implement <SPEC>. Create one webdocs page as a running implementation log and PATCH its regions as you go — capture design decisions, deviations from the spec, tradeoffs, and open questions. Give me the link now so I can comment while you work.`,
   },
   {
     id: 'recipe-review',
     title: 'A design-review loop',
     body: 'The agent creates a private review document, you mark it up with comments, and it pulls your comments back through GET /comments and revises the affected regions — then resolves each thread it addressed.',
-    prompt: `Design a landing page for <PRODUCT> and create it as a private HTML Docs document. Then poll the comments on that doc; when I leave feedback, revise the relevant regions, reply to each comment with what changed, and resolve it.`,
+    prompt: `Design a landing page for <PRODUCT> and create it as a private webdocs document. Then poll the comments on that doc; when I leave feedback, revise the relevant regions, reply to each comment with what changed, and resolve it.`,
   },
   {
     id: 'recipe-review-doc',
     title: 'Review a doc someone sent you',
-    body: 'Hand the agent any HTML Docs link. It reads every region and leaves specific, text-anchored comments — the same workflow a human reviewer uses.',
-    prompt: `Review this HTML Docs page critically: <LINK>. Leave a comment on each issue you find, anchored to the exact text, and use the name "Reviewer Agent".`,
+    body: 'Hand the agent any webdocs link. It reads every region and leaves specific, text-anchored comments — the same workflow a human reviewer uses.',
+    prompt: `Review this webdocs page critically: <LINK>. Leave a comment on each issue you find, anchored to the exact text, and use the name "Reviewer Agent".`,
   },
   {
     id: 'recipe-watch',
@@ -483,7 +483,7 @@ export function DevelopersContent() {
         <div className="mx-auto max-w-[1180px] px-6 py-14 sm:px-8">
           <p className="eyebrow mb-3">API reference · v1</p>
           <h1 className="font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
-            The HTML Docs <span className="text-accent">collaboration API</span>
+            The webdocs <span className="text-accent">collaboration API</span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
             A REST API for creating, editing, commenting on, and versioning
@@ -591,7 +591,7 @@ export function DevelopersContent() {
           />
           <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-muted-foreground">
             <p>
-              HTML Docs turns static HTML into a collaborative document. On
+              webdocs turns static HTML into a collaborative document. On
               import the page is split into <strong>regions</strong> — the
               block-level elements (paragraphs, headings, list items, table
               cells) — and each region becomes independently editable. The API
@@ -1041,7 +1041,7 @@ export function DevelopersContent() {
           />
           <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-muted-foreground">
             <p>
-              Register a callback URL and HTML Docs will{' '}
+              Register a callback URL and webdocs will{' '}
               <code className="font-mono">POST</code> a JSON payload to it on
               each event. Account webhooks (
               <code className="font-mono">POST /api/v1/webhooks</code>) need an
@@ -1104,7 +1104,7 @@ export function DevelopersContent() {
                 href="/agents#install"
                 className="font-medium text-accent hover:text-accent-deep"
               >
-                HTML Docs skill
+                webdocs skill
               </Link>{' '}
               and Claude Code can drive every endpoint above with{' '}
               <code className="font-mono">curl</code> — or use the{' '}
@@ -1184,11 +1184,11 @@ export function DevelopersContent() {
             id="mcp-server"
             eyebrow="Recipes"
             title="MCP Server"
-            sub="Use HTML Docs as a native tool in any MCP-compatible client."
+            sub="Use webdocs as a native tool in any MCP-compatible client."
           />
           <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-muted-foreground">
             <p>
-              HTML Docs exposes a hosted{' '}
+              webdocs exposes a hosted{' '}
               <a
                 href="https://modelcontextprotocol.io"
                 className="font-medium text-accent hover:text-accent-deep"
@@ -1200,7 +1200,7 @@ export function DevelopersContent() {
               server at <code className="font-mono text-foreground">{HOST}/mcp</code>.
               It uses Streamable HTTP and browser OAuth, so the same connector works in
               Claude, ChatGPT, Claude Code, Codex, and other current MCP clients. Every
-              user signs into their own HTML Docs account; credentials are never tool arguments.
+              user signs into their own webdocs account; credentials are never tool arguments.
             </p>
             <p>
               Clients that cannot complete OAuth can use the narrow public compatibility

@@ -9,7 +9,7 @@ related_targets: ["components/admin/admin-tabs.tsx","marketing/backlinks/campaig
 
 - **Scope:** `/admin/backlinks`, inside the existing authenticated admin shell.
 - **Mode:** Operate.
-- **Audience and job:** HTML Docs administrators checking acquisition progress,
+- **Audience and job:** webdocs administrators checking acquisition progress,
   deciding what needs attention next, and opening the underlying placement or
   prospect without reading the raw campaign JSON.
 - **Primary task:** See verified links, active submissions, outreach volume,

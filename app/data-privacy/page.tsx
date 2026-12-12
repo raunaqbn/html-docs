@@ -28,12 +28,12 @@ const guarantees = [
   {
     icon: Database,
     title: 'Data is protected in transit and at rest',
-    body: 'HTML Docs uses HTTPS in transit, hosted database encryption at rest, row-level database policies, restricted service credentials, and application authorization checks. Encryption does not make the service zero-knowledge.',
+    body: 'webdocs uses HTTPS in transit, hosted database encryption at rest, row-level database policies, restricted service credentials, and application authorization checks. Encryption does not make the service zero-knowledge.',
   },
   {
     icon: ShieldCheck,
     title: 'Private content is not an advertising asset',
-    body: 'We do not sell private document content, use it for targeted advertising, or use it to train an HTML Docs model. We do not intentionally copy private document bodies into product analytics or security-event metadata.',
+    body: 'We do not sell private document content, use it for targeted advertising, or use it to train a webdocs model. We do not intentionally copy private document bodies into product analytics or security-event metadata.',
   },
   {
     icon: Bot,
@@ -54,19 +54,19 @@ const guarantees = [
 
 const faqs = [
   {
-    question: 'Can the HTML Docs operator read my private documents?',
+    question: 'Can the webdocs operator read my private documents?',
     answer:
-      'Technically, yes. Authorized production credentials and database administration can access stored content. HTML Docs is not a zero-knowledge service. The commitment is to restrict that access to defined operational, support, security, reliability, and legal purposes—not to claim that access is cryptographically impossible.',
+      'Technically, yes. Authorized production credentials and database administration can access stored content. webdocs is not a zero-knowledge service. The commitment is to restrict that access to defined operational, support, security, reliability, and legal purposes—not to claim that access is cryptographically impossible.',
   },
   {
     question: 'Are documents end-to-end encrypted?',
     answer:
-      'No. Connections and hosted storage are encrypted, but HTML Docs must process document content on its servers to render, edit, search, synchronize, export, and apply requested AI features. Do not describe the product as end-to-end encrypted or zero-knowledge.',
+      'No. Connections and hosted storage are encrypted, but webdocs must process document content on its servers to render, edit, search, synchronize, export, and apply requested AI features. Do not describe the product as end-to-end encrypted or zero-knowledge.',
   },
   {
-    question: 'Does HTML Docs train AI models on my documents?',
+    question: 'Does webdocs train AI models on my documents?',
     answer:
-      'HTML Docs does not use private document content to train an HTML Docs model. If you use an AI-powered feature, the content needed for that request may be processed by the selected provider. As of this page’s review date, OpenAI’s API and Anthropic’s commercial offerings state that customer inputs and outputs are not used for model training by default, subject to their current terms and opt-in or feedback exceptions.',
+      'webdocs does not use private document content to train a webdocs model. If you use an AI-powered feature, the content needed for that request may be processed by the selected provider. As of this page’s review date, OpenAI’s API and Anthropic’s commercial offerings state that customer inputs and outputs are not used for model training by default, subject to their current terms and opt-in or feedback exceptions.',
   },
   {
     question: 'Does noindex make a page private?',
@@ -74,19 +74,19 @@ const faqs = [
       'No. Noindex is a search-engine instruction, not an access control. A public or unlisted page can still be opened by someone who has its URL. Use private access for confidential material.',
   },
   {
-    question: 'What should I avoid storing in HTML Docs?',
+    question: 'What should I avoid storing in webdocs?',
     answer:
-      'Do not store passwords, private keys, API tokens, or secrets in document markup. Do not use HTML Docs for regulated or highly sensitive data unless the required contracts, product configuration, and internal controls have been reviewed and approved.',
+      'Do not store passwords, private keys, API tokens, or secrets in document markup. Do not use webdocs for regulated or highly sensitive data unless the required contracts, product configuration, and internal controls have been reviewed and approved.',
   },
 ]
 
 export const metadata = createPageMetadata({
-  title: '7 Simple Privacy Guarantees for Your HTML Docs Data',
+  title: '7 Simple Privacy Guarantees for Your webdocs Data',
   description:
-    'A candid explanation of who can access private HTML Docs data, when content reaches AI providers, what we do not do with documents, and where the privacy limits are.',
+    'A candid explanation of who can access private webdocs data, when content reaches AI providers, what we do not do with documents, and where the privacy limits are.',
   path: '/data-privacy',
   keywords: [
-    'HTML Docs data privacy',
+    'webdocs data privacy',
     'private HTML documents',
     'AI document privacy',
   ],
@@ -119,7 +119,7 @@ export default function DataPrivacyPage() {
               Data privacy, in plain language
             </div>
             <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
-              7 simple privacy guarantees for your HTML Docs data.
+              7 simple privacy guarantees for your webdocs data.
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
               The useful question is not whether a cloud service says your data is
@@ -139,12 +139,12 @@ export default function DataPrivacyPage() {
                 The honest answer
               </p>
               <h2 className="mt-3 font-serif text-4xl font-semibold tracking-tight">
-                Your data is not inaccessible to HTML Docs.
+                Your data is not inaccessible to webdocs.
               </h2>
             </div>
             <div className="space-y-5 text-base leading-8 text-muted-foreground">
               <p>
-                HTML Docs is not end-to-end encrypted or zero-knowledge. The service
+                webdocs is not end-to-end encrypted or zero-knowledge. The service
                 has to process document content to store, render, edit, synchronize,
                 search, export, and apply features you request. Authorized production
                 operators also have technical means to access stored data.
@@ -212,7 +212,7 @@ export default function DataPrivacyPage() {
               <div className="overflow-hidden rounded-xl border border-border">
                 {[
                   ['You and collaborators', 'According to the document, folder, link, and workspace permissions you choose.'],
-                  ['HTML Docs application services', 'When needed to provide storage, rendering, sync, search, export, security, and other requested product behavior.'],
+                  ['webdocs application services', 'When needed to provide storage, rendering, sync, search, export, security, and other requested product behavior.'],
                   ['Authorized operators', 'Only for support you request, service reliability, security or abuse investigation, legal obligations, and tightly scoped administration.'],
                   ['Service providers', 'Only to operate the service or provide a feature you invoke, under their applicable contracts and policies.'],
                   ['Anyone with a public or unlisted link', 'Public pages are open. Unlisted links grant the configured access to whoever possesses the link or token.'],
@@ -242,7 +242,7 @@ export default function DataPrivacyPage() {
             </div>
             <div className="space-y-5 text-base leading-8 text-white/65">
               <p>
-                HTML Docs does not train an HTML Docs model on private document
+                webdocs does not train a webdocs model on private document
                 content. AI features are different: when you use or enable one, the
                 relevant prompt, document passage, transcript, image, or retrieved
                 context may be sent to the configured inference provider.
@@ -256,7 +256,7 @@ export default function DataPrivacyPage() {
                 exceptions, so their current terms remain part of the boundary.
               </p>
               <p className="text-sm text-white/45">
-                If content must never leave the core HTML Docs processors, do not use
+                If content must never leave the core webdocs processors, do not use
                 AI-dependent features for that content.
               </p>
             </div>

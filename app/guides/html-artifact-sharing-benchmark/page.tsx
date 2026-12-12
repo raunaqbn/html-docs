@@ -7,7 +7,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
 import protocol from '@/public/research/html-artifact-sharing-benchmark-2026.json'
 
-const title = 'Open HTML Artifact Sharing Benchmark Protocol 2026 | HTML Docs'
+const title = 'Open HTML Artifact Sharing Benchmark Protocol 2026 | webdocs'
 const description =
   'A vendor-neutral, reproducible protocol for testing ten parts of an HTML artifact sharing workflow, with a frozen HTML fixture and downloadable evidence scorecard.'
 const path = '/guides/html-artifact-sharing-benchmark'
@@ -147,7 +147,7 @@ export default function HtmlArtifactSharingBenchmarkPage() {
               <h2 className="mt-4 font-serif text-2xl font-semibold">Timing boundary</h2>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">Start the clock before account setup, installation, or upload. Stop when a second person can open the first reviewable URL. Record human waiting time separately from active setup time.</p>
               <h3 className="mt-6 text-sm font-semibold">Required disclosure</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">Name the tester’s relationship to every evaluated product. HTML Docs results must be labeled first-party and should not be used as independent validation.</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Name the tester’s relationship to every evaluated product. webdocs results must be labeled first-party and should not be used as independent validation.</p>
             </aside>
           </div>
         </section>

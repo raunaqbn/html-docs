@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!document) {
     return {
-      title: 'Document — HTML Docs',
+      title: 'Document — webdocs',
       robots: { index: false, follow: false, noarchive: true },
     }
   }
@@ -57,24 +57,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     width: 1200,
     height: 630,
     type: 'image/png',
-    alt: `${title} — HTML Docs`,
+    alt: `${title} — webdocs`,
   }
 
   return {
-    title: `${title} — HTML Docs`,
-    description: `View and collaborate on "${title}" in HTML Docs.`,
+    title: `${title} — webdocs`,
+    description: `View and collaborate on "${title}" in webdocs.`,
     robots: { index: false, follow: false, noarchive: true },
     openGraph: {
-      title: `${title} — HTML Docs`,
-      description: `View and collaborate on "${title}" in HTML Docs.`,
+      title: `${title} — webdocs`,
+      description: `View and collaborate on "${title}" in webdocs.`,
       type: 'article',
-      siteName: 'HTML Docs',
+      siteName: 'webdocs',
       images: [ogImage],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} — HTML Docs`,
-      description: `View and collaborate on "${title}" in HTML Docs.`,
+      title: `${title} — webdocs`,
+      description: `View and collaborate on "${title}" in webdocs.`,
       images: [ogImage],
     },
   }

@@ -6,7 +6,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { SEO_GUIDES } from '@/lib/seo-guides'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
-const title = 'AI HTML Publishing and Review Guides | HTML Docs'
+const title = 'AI HTML Publishing and Review Guides | webdocs'
 const description =
   'Practical guides for hosting, sharing, reviewing, and revising AI-generated HTML from Claude, Codex, ChatGPT, Cursor, and the command line.'
 

@@ -14,9 +14,9 @@ const CLAUDE_INSTALL_URL =
 const CLI_INSTALL = 'npx @html-docs/cli install'
 const INSTINCT_WHATSAPP_NUMBER = '16508702892'
 const INSTINCT_MESSAGES_URL = 'sms:+16506139878'
-const INSTINCT_MESSAGE = `Use HTML Docs whenever you make a substantial report, brief, plan, dashboard, or explainer.
+const INSTINCT_MESSAGE = `Use webdocs whenever you make a substantial report, brief, plan, dashboard, or explainer.
 
-Connect to the public HTML Docs MCP at ${PUBLIC_MCP_URL}. It does not require OAuth. Use create_document, then send me the returned URL. A successful create_document call already created the artifact; do not wait for a separate publication step.
+Connect to the public webdocs MCP at ${PUBLIC_MCP_URL}. It does not require OAuth. Use create_document, then send me the returned URL. A successful create_document call already created the artifact; do not wait for a separate publication step.
 
 This public MCP creates an anonymous, unlisted collaborative link. Anyone with the link can view and edit it. It is not private and it is not a published public site. Never put sensitive or confidential information in it.
 
@@ -94,7 +94,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
             Give your agent an artifact drive.
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-            Connect once. Your agent can create and update HTML Docs, while every new document stays private by default.
+            Connect once. Your agent can create and update webdocs, while every new document stays private by default.
           </p>
         </header>
 
@@ -115,7 +115,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Install in one click</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Claude opens its connector setup with HTML Docs and the MCP endpoint already filled in. Sign in to HTML Docs when OAuth opens.
+                Claude opens its connector setup with webdocs and the MCP endpoint already filled in. Sign in to webdocs when OAuth opens.
               </p>
               <a
                 href={CLAUDE_INSTALL_URL}
@@ -137,7 +137,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Add the MCP endpoint</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Full MCP access, including HTML Docs write actions, is currently documented for ChatGPT Business and Enterprise/Edu on the web. Pro accounts can use custom apps for read and fetch in developer mode.
+                Full MCP access, including webdocs write actions, is currently documented for ChatGPT Business and Enterprise/Edu on the web. Pro accounts can use custom apps for read and fetch in developer mode.
                 {' '}
                 <a
                   href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt"
@@ -151,7 +151,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
               <ol className="mt-4 space-y-3">
                 <Step number={1}>Open ChatGPT settings and enable developer mode for apps.</Step>
                 <Step number={2}>Create a custom app and use <code className="text-foreground">{MCP_URL}</code> as its MCP server.</Step>
-                <Step number={3}>Complete the HTML Docs OAuth screen, then ask ChatGPT to create a private HTML Docs artifact.</Step>
+                <Step number={3}>Complete the webdocs OAuth screen, then ask ChatGPT to create a private webdocs artifact.</Step>
               </ol>
               <div className="mt-5 flex flex-wrap gap-2">
                 <CopyButton value={MCP_URL} label="Copy endpoint" />
@@ -176,10 +176,10 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Give Muse a place to save its work</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Search your docs, turn an answer into a private page, and make edits together. Give Muse the setup message below to build your HTML Docs connection.
+                Search your docs, turn an answer into a private page, and make edits together. Give Muse the setup message below to build your webdocs connection.
               </p>
               <ol className="mt-4 space-y-3">
-                <Step number={1}><Link href="/settings/api-keys" className={`rounded-sm text-foreground underline underline-offset-4 ${focus}`}>Create an API key</Link> named Muse in HTML Docs.</Step>
+                <Step number={1}><Link href="/settings/api-keys" className={`rounded-sm text-foreground underline underline-offset-4 ${focus}`}>Create an API key</Link> named Muse in webdocs.</Step>
                 <Step number={2}>Copy the setup message and paste it into Muse. Add the key when Muse opens its secure credential setup.</Step>
                 <Step number={3}>Muse checks your connection, creates a private welcome document, and sends you the link.</Step>
               </ol>
@@ -207,7 +207,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
               <p className="mt-1 text-xs text-muted-foreground">Send it a message</p>
             </div>
             <div className="max-w-2xl">
-              <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Tell Instinct to use HTML Docs</h2>
+              <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Tell Instinct to use webdocs</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Instinct can use the public compatibility MCP without an OAuth flow. The complete instruction is ready to send.
               </p>
@@ -258,7 +258,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
             <div className="max-w-2xl">
               <h2 className="font-sans text-xl font-semibold tracking-[-0.02em]">Use the installer</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                The installer detects supported coding agents and adds the HTML Docs connection.
+                The installer detects supported coding agents and adds the webdocs connection.
               </p>
               <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <code className="min-w-0 flex-1 overflow-x-auto rounded-md border border-foreground/10 bg-muted/40 px-3 py-2.5 text-sm">{CLI_INSTALL}</code>
@@ -280,7 +280,7 @@ export function PluginsContent({ compatibilityMatrix }: { compatibilityMatrix: R
         <aside className="border-y border-foreground/10 py-6" aria-label="Privacy note">
           <p className="text-sm font-semibold">Private by default means private.</p>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Agent-created documents require an authenticated HTML Docs connection and are visible only inside your account until you explicitly change sharing. Creating a document is not the same as publishing it to the web.
+            Agent-created documents require an authenticated webdocs connection and are visible only inside your account until you explicitly change sharing. Creating a document is not the same as publishing it to the web.
           </p>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             The public compatibility MCP is the explicit exception: it creates anonymous, unlisted links for clients that cannot complete OAuth. Anyone with one of those links can view and edit it.

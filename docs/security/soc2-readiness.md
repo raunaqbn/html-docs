@@ -5,7 +5,7 @@ Last reviewed: 2026-08-15
 ## Status and scope
 
 This repository now contains a strong application and Supabase security
-baseline, but it does **not** make HTML Docs SOC 2 certified. A SOC 2 report is
+baseline, but it does **not** make webdocs SOC 2 certified. A SOC 2 report is
 issued by an independent CPA after evaluating the system description, control
 design, and (for Type II) evidence that controls operated over the review
 period. The current technical work is one part of that program.

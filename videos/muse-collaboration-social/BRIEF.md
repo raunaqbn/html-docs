@@ -2,7 +2,7 @@
 workflow: product-launch-video
 flow: automation
 storyboard: no
-message: Muse can make the first draft; HTML Docs gives people and agents a shared place to review and revise it.
+message: Muse can make the first draft; webdocs gives people and agents a shared place to review and revise it.
 destination: X
 aspect: '1:1'
 language: en

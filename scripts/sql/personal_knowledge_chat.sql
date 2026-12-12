@@ -1,4 +1,4 @@
--- Persistent personal Ask HTML Docs conversations.
+-- Persistent personal Ask webdocs conversations.
 -- Retrieval still reads from document_chunks; these tables store only chat
 -- text and the bounded citation metadata returned with an answer.
 
@@ -36,9 +36,9 @@ alter table knowledge_chat_threads enable row level security;
 alter table knowledge_chat_messages enable row level security;
 
 comment on table knowledge_chat_threads is
-  'Personal Ask HTML Docs conversation threads owned by one user.';
+  'Personal Ask webdocs conversation threads owned by one user.';
 comment on table knowledge_chat_messages is
-  'Messages and bounded citations for personal Ask HTML Docs conversations.';
+  'Messages and bounded citations for personal Ask webdocs conversations.';
 
 -- Preserve the original one-question history by turning each saved answer
 -- into its own conversation. The legacy IDs make this migration idempotent.

@@ -5,14 +5,14 @@ primary_target: "app/prototype/page.tsx"
 related_targets: ["app/prototype/prototype.module.css","components/html-docs-logo.tsx"]
 ---
 
-# HTML Docs research-note landing prototype
+# webdocs research-note landing prototype
 
 - **Scope:** Public, no-index `/prototype` landing page. This is an isolated alternate direction; it does not define or replace the production visual system in `DESIGN.md`.
 - **Mode:** Persuade.
 - **Audience and job:** People and teams building webpages with AI who need a durable place to organize, review, revise, and share the finished work. The page should make the product understandable before introducing the term “artifact.”
-- **Primary action:** Open an HTML Docs drive. The secondary action connects an AI agent through the existing plugins flow.
-- **Product story:** AI makes the webpage; HTML Docs keeps the page, review, and history together; the visitor opens a drive or connects an agent. Private-by-default creation is stated beside the first action and reinforced in the footer.
-- **Thesis:** Present HTML Docs as an artifact index, not a SaaS dashboard. The artifact drive is the product proof: a ruled, clearly illustrative ledger of HTML pages, purposes, update times, and review states.
+- **Primary action:** Open a webdocs drive. The secondary action connects an AI agent through the existing plugins flow.
+- **Product story:** AI makes the webpage; webdocs keeps the page, review, and history together; the visitor opens a drive or connects an agent. Private-by-default creation is stated beside the first action and reinforced in the footer.
+- **Thesis:** Present webdocs as an artifact index, not a SaaS dashboard. The artifact drive is the product proof: a ruled, clearly illustrative ledger of HTML pages, purposes, update times, and review states.
 - **Direction:** A calm research-paper index on warm white paper. Black sans-serif carries the proposition, gray metadata explains the system, thin rules organize the page, monospace marks indexes and process, and the canonical citron terminal mark supplies the only accent. Controls are square and compact. Avoid cards, gradients, glass, logo walls, decorative imagery, and invented product screenshots.
 - **Form:** Approved composition B, “index/catalog,” from `.impeccable/mocks/html-docs-research-note-directions.png`. Use a narrow, left-led reading column inside a 1100px page and ruled-ledger staging. A generative seed was intentionally omitted because the user brief pinned the visual direction.
 - **First viewport:** Quiet 1100px header; left-aligned proposition; direct primary and secondary actions; private-by-default note; compact four-stage workflow. The artifact index begins at or immediately below the first viewport, depending on device height.

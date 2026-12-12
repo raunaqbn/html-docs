@@ -15,7 +15,7 @@ import { EnterpriseContactForm } from '@/components/enterprise/enterprise-contac
 import { createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'Enterprise — HTML Docs',
+  title: 'Enterprise — webdocs',
   description:
     'Governed HTML document workspaces with controlled external sharing, SAML SSO, team onboarding, and an auditable administration layer.',
   path: '/enterprise',
@@ -205,7 +205,7 @@ export default function EnterprisePage() {
       <section id="contact" className="scroll-mt-20 bg-[#efeddc]">
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:py-20">
           <div className="self-center">
-            <p className="text-sm font-semibold">Contact HTML Docs</p>
+            <p className="text-sm font-semibold">Contact webdocs</p>
             <h2 className="mt-3 font-serif text-4xl font-semibold leading-tight tracking-[-0.025em]">
               Tell us what “ready” means for your company.
             </h2>

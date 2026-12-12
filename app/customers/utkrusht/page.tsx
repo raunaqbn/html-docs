@@ -14,9 +14,9 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
 export const metadata = createPageMetadata({
-  title: 'How Utkrusht Uses HTML Docs — Customer Story',
+  title: 'How Utkrusht Uses webdocs — Customer Story',
   description:
-    'How technical assessment company Utkrusht uses HTML Docs to turn complex work into clear, reviewable, and revisable HTML artifacts.',
+    'How technical assessment company Utkrusht uses webdocs to turn complex work into clear, reviewable, and revisable HTML artifacts.',
   path: '/customers/utkrusht',
   keywords: ['HTML collaboration customer story', 'technical review workflow'],
   type: 'article',
@@ -49,14 +49,14 @@ export default function UtkrushtCustomerStoryPage() {
         data={{
           '@context': 'https://schema.org',
           '@type': 'Article',
-          headline: 'How Utkrusht Uses HTML Docs',
+          headline: 'How Utkrusht Uses webdocs',
           description:
             'How technical assessment company Utkrusht turns complex work into clear, reviewable, and revisable HTML artifacts.',
           mainEntityOfPage: `${SITE_URL}/customers/utkrusht`,
           datePublished: '2026-07-29',
           dateModified: '2026-07-30',
-          author: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
-          publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
+          author: { '@type': 'Organization', name: 'webdocs', url: SITE_URL },
+          publisher: { '@type': 'Organization', name: 'webdocs', url: SITE_URL },
         }}
       />
       <AppNav active="customers" />
@@ -123,7 +123,7 @@ export default function UtkrushtCustomerStoryPage() {
                 feedback less precise.
               </p>
               <p>
-                HTML Docs gives Utkrusht a practical middle layer: the fidelity of a web
+                webdocs gives Utkrusht a practical middle layer: the fidelity of a web
                 page with the review behavior of a collaborative document.
               </p>
             </div>

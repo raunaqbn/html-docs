@@ -27,7 +27,7 @@ region collaboration, and structured-document collaboration continue to work.
    the session, collapse the character while it keeps listening, or type a
    message into the same live voice conversation.
 7. The latest transcript stays on the device. Raw audio is not persisted by
-   HTML Docs.
+   webdocs.
 
 ## Realtime architecture
 
@@ -52,7 +52,7 @@ credit allowance, attaches a privacy-preserving safety identifier, and returns
 only a short-lived client secret.
 
 The browser uses the secret to establish a direct WebRTC connection. Audio does
-not pass through the HTML Docs server. The WebRTC data channel carries session
+not pass through the webdocs server. The WebRTC data channel carries session
 updates, live transcripts, response lifecycle events, and function calls.
 
 ## Editing arbitrary imported HTML

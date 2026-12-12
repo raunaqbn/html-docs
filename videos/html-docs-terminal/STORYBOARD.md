@@ -2,7 +2,7 @@
 
 ## Video direction
 
-Paper, ink, and citron. Source Serif/Georgia is the display voice; system sans is the utility voice; monospace owns commands. Thick black rules, square editorial framing, and yellow highlighter marks carry the HTML Docs brand. Layout rhythm: layered hook → asymmetric install → diagram workflow → split collaboration → full-width render pipeline → triptych contrast → centered landing. Motion verbs: type, draw, route, stamp, and lock. Transitions use push for process, crossfade for state change, and cuts for claims. No floating-card wallpaper, no decorative drift, and no important content below the bottom 12%.
+Paper, ink, and citron. Source Serif/Georgia is the display voice; system sans is the utility voice; monospace owns commands. Thick black rules, square editorial framing, and yellow highlighter marks carry the webdocs brand. Layout rhythm: layered hook → asymmetric install → diagram workflow → split collaboration → full-width render pipeline → triptych contrast → centered landing. Motion verbs: type, draw, route, stamp, and lock. Transitions use push for process, crossfade for state change, and cuts for claims. No floating-card wallpaper, no decorative drift, and no important content below the bottom 12%.
 
 ## Scene 1 — The terminal is the studio
 
@@ -28,14 +28,14 @@ Visual: prompt → authored HTML → live URL, built sequentially along one rout
 ## Scene 4 — The link stays collaborative
 
 Job: explain the human-agent review loop.
-Why: HTML Docs is not only an export destination.
+Why: webdocs is not only an export destination.
 Layout: split.
 Visual: selected copy on the left, anchored comment and agent revision on the right.
 
 ## Scene 5 — The same terminal makes video
 
 Job: reveal the HTML video pipeline.
-Why: differentiates HTML Docs from document-only publishing.
+Why: differentiates webdocs from document-only publishing.
 Layout: full-width.
 Visual: scene modules flow through deterministic Chromium frames and FFmpeg into MP4.
 
@@ -51,5 +51,5 @@ Visual: three old-workflow frictions are struck out, then doc and video converge
 Job: close with a copyable next action.
 Why: makes the next step unambiguous.
 Layout: centered.
-Visual: the installer command, a blinking block cursor, and the HTML Docs wordmark.
+Visual: the installer command, a blinking block cursor, and the webdocs wordmark.
 

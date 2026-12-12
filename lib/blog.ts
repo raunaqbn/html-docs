@@ -75,7 +75,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         heading: 'Review the page without CSS',
         paragraphs: [
           'A useful final check is to disable styles or inspect the accessibility tree. The reading order should still make sense, every region should have a clear purpose, and interactive controls should still identify what they do.',
-          'HTML Docs preserves this kind of structure when a page is imported, which makes region-level editing and review much easier than working with one opaque HTML blob.',
+          'webdocs preserves this kind of structure when a page is imported, which makes region-level editing and review much easier than working with one opaque HTML blob.',
         ],
       },
     ],
@@ -519,7 +519,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   "@type": "BlogPosting",
   "headline": "How to Add Structured Data to an HTML Page",
   "datePublished": "2026-07-29",
-  "author": { "@type": "Organization", "name": "HTML Docs" }
+  "author": { "@type": "Organization", "name": "webdocs" }
 }
 </script>`,
       },
@@ -747,7 +747,7 @@ body {
         heading: 'Revisit the policy when features change',
         paragraphs: [
           'A page sanitized under an older policy may become unsafe if the renderer later enables new attributes, custom elements, or URL handling. Store provenance when possible and re-sanitize when the trust boundary changes.',
-          'HTML Docs separates imported shell structure from editable regions and renders in an isolated surface, but product-specific policies still need to decide which behaviors are allowed.',
+          'webdocs separates imported shell structure from editable regions and renders in an isolated surface, but product-specific policies still need to decide which behaviors are allowed.',
         ],
       },
     ],
@@ -929,13 +929,13 @@ root.append(style, documentFragment)`,
         heading: 'Close the loop on the same artifact',
         paragraphs: [
           'Apply revisions to the existing link, record a new version, and answer or resolve each comment. A short change summary lets reviewers focus on what moved instead of rereading the entire page.',
-          'HTML Docs is built around this loop: publish the HTML, collect anchored comments, revise with a human or agent, and preserve the history behind the current page.',
+          'webdocs is built around this loop: publish the HTML, collect anchored comments, revise with a human or agent, and preserve the history behind the current page.',
         ],
       },
     ],
     sources: [
       { label: 'W3C WAI: Involving users in evaluation', href: 'https://www.w3.org/WAI/test-evaluate/involving-users/' },
-      { label: 'HTML Docs: Agent workflow', href: 'https://www.html-docs.com/agents' },
+      { label: 'webdocs: Agent workflow', href: 'https://www.html-docs.com/agents' },
     ],
   },
   {
@@ -1154,7 +1154,7 @@ root.append(style, documentFragment)`,
         heading: 'Test outside the authoring environment',
         paragraphs: [
           'Open the file from a clean folder, then serve it from a simple local server. Disconnect from the network to see which parts fail. Finally, import it into the delivery or review system that will hold the canonical copy.',
-          'HTML Docs can host the resulting artifact as a durable link while keeping the imported regions editable and reviewable.',
+          'webdocs can host the resulting artifact as a durable link while keeping the imported regions editable and reviewable.',
         ],
       },
     ],
@@ -1199,7 +1199,7 @@ root.append(style, documentFragment)`,
       },
     ],
     sources: [
-      { label: 'HTML Docs: Create', href: 'https://www.html-docs.com/create' },
+      { label: 'webdocs: Create', href: 'https://www.html-docs.com/create' },
       { label: 'W3C WAI: Review process', href: 'https://www.w3.org/WAI/test-evaluate/' },
     ],
   },

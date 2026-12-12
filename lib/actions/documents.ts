@@ -428,7 +428,7 @@ async function fetchWebPageHtml(url: string): Promise<{ html: string; title: str
  * footers, categories, navigation/sidebars. Headings, links, images and
  * references inside the main content are preserved.
  *
- * Fixes the "Wiki-to-HTML-Docs" import bug where converting a
+ * Fixes the "Wiki-to-webdocs" import bug where converting a
  * Wikipedia/wiki page pulled in the entire page structure. Prefers the
  * most specific known content container (Wikipedia's #mw-content-text,
  * then <main>/<article>/[role=main], then #content), and only falls back
@@ -1856,7 +1856,7 @@ export async function importFromLink(
     }
 
     const { html, title } = await fetchWebPageHtml(url)
-    // HTML-Docs /site pages are self-contained authored artifacts, not
+    // webdocs /site pages are self-contained authored artifacts, not
     // articles wrapped in third-party site chrome. Preserve their CSS, SVGs,
     // hero, and navigation; parseHtml still applies the URL-import sanitizer
     // below, including removal of inline scripts. Other sites retain readable

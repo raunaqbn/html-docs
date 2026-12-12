@@ -3,7 +3,7 @@ import type { MouseEventHandler } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * The HTML Docs brand marks.
+ * The webdocs brand marks.
  *
  * Renders as an inline-flex element so it tucks neatly into nav bars and
  * toolbars. The badge is drawn with type and utility classes, not an image,
@@ -17,10 +17,10 @@ interface HtmlDocsLogoProps {
   href?: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
   /**
-   * `brackets` — the legacy inline `<HTML Docs/>` angle-bracket mark.
+   * `brackets` — the legacy inline `<webdocs/>` angle-bracket mark.
    * `knockout` — the wordmark reversed out of a solid ink block with a
    * citron `/>`, for hero placements that need a large, weighty mark.
-   * `storage` — an original archive-box mark paired with the HTML Docs wordmark.
+   * `storage` — an original archive-box mark paired with the webdocs wordmark.
    * `terminal` (default) — `$ html-docs` set in mono on a dark shell chip.
    */
   variant?: 'brackets' | 'knockout' | 'storage' | 'terminal'
@@ -127,7 +127,7 @@ function StorageMark({ size = 'md' }: { size?: LogoSize }) {
         />
       </svg>
       <span className={cn('font-sans font-semibold tracking-[-0.02em] text-foreground', s.text)}>
-        HTML Docs
+        webdocs
       </span>
     </span>
   )
@@ -147,7 +147,7 @@ function LogoMark({ size = 'md' }: { size?: LogoSize }) {
         )}
         style={{ borderColor: '#ca8a04' }}
       >
-        HTML Docs
+        webdocs
       </span>
       <span className={cn(s.bracket, 'font-light select-none')} style={{ color: '#ca8a04' }}>/&gt;</span>
     </span>
@@ -167,7 +167,7 @@ function KnockoutMark({ size = 'md' }: { size?: LogoSize }) {
         s.block,
       )}
     >
-      <span className={s.knockText}>HTML Docs</span>
+      <span className={s.knockText}>webdocs</span>
       <span
         className={cn(s.slash, 'font-mono font-bold leading-none')}
         style={{ color: 'var(--citron-mark)' }}

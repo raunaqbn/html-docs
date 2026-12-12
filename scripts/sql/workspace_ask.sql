@@ -1,4 +1,4 @@
--- Persistent, permission-scoped history and feedback for Ask HTML Docs.
+-- Persistent, permission-scoped history and feedback for Ask webdocs.
 -- Answers store only the bounded source metadata shown to the user; the
 -- document_chunks table remains the canonical retrieval store.
 
@@ -33,4 +33,4 @@ create index if not exists workspace_ask_queries_user_scope_time_idx
 alter table workspace_ask_queries enable row level security;
 
 comment on table workspace_ask_queries is
-  'Saved Ask HTML Docs answers, citations, and member feedback. All reads/writes pass through application membership checks.';
+  'Saved Ask webdocs answers, citations, and member feedback. All reads/writes pass through application membership checks.';

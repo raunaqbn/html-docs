@@ -1,4 +1,4 @@
-# Muse × HTML Docs social launch kit
+# Muse × webdocs social launch kit
 
 30-second square, silent promo and 12-second teaser, two social images, and ready-to-post copy in TWEET.md. Official Muse icon appears as several contributors around one shared artifact.
 
@@ -19,7 +19,7 @@ These are concept animations and an illustrative review workflow, not a live Mus
 
 ## Provenance
 - Official Muse icon: https://muse.ai/images/favicon/app-squiggle.svg (copied from existing deployed repository asset).
-- HTML Docs icon: repository `public/icon.svg`.
+- webdocs icon: repository `public/icon.svg`.
 - Inter and JetBrains Mono: Google Fonts, downloaded from fonts.gstatic.com via official CSS endpoint.
 - Product reference capture: https://www.html-docs.com/muse.
 - Social illustrations: OpenAI ImageGen; several-muses image uses official Muse mark as reference, then was edited to ensure an opaque ivory background. Generated art can interpret mark edges; video uses the original SVG unchanged.

@@ -12,7 +12,7 @@ import {
 
 export const metadata = {
   title: 'Billing',
-  description: 'Manage your HTML Docs subscription and usage',
+  description: 'Manage your webdocs subscription and usage',
 }
 
 const PLAN_LABELS: Record<string, string> = {

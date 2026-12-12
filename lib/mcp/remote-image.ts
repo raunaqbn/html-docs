@@ -131,7 +131,7 @@ export async function downloadRemoteRasterImage(
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       })
     } catch {
-      throw new Error('HTML Docs could not download the image URL.')
+      throw new Error('webdocs could not download the image URL.')
     }
 
     if (REDIRECT_STATUSES.has(response.status)) {

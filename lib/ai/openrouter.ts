@@ -36,7 +36,7 @@ export const OPENROUTER_CHAT_URL = `${OPENROUTER_BASE_URL}/chat/completions`
 
 /** Attribution — shows up in the openrouter.ai rankings for this app. */
 const SITE_URL = process.env.OPENROUTER_SITE_URL || 'https://www.html-docs.com'
-const SITE_TITLE = 'HTML Docs'
+const SITE_TITLE = 'webdocs'
 
 export function openrouterApiKey(): string | undefined {
   return process.env.OPENROUTER_API_KEY?.trim() || undefined

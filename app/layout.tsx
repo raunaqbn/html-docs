@@ -71,7 +71,7 @@ export const metadata: Metadata = {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: 'HTML Docs — publish and review AI-generated HTML',
+        alt: 'webdocs — publish and review AI-generated HTML',
       },
     ],
   },

@@ -5,7 +5,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-foreground/10">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-5 py-6 text-xs text-muted-foreground sm:px-8">
-        <span>© {new Date().getFullYear()} HTML Docs</span>
+        <span>© {new Date().getFullYear()} webdocs</span>
         <Link href="/plugins" className="hover:text-foreground">Install</Link>
         <Link href="/support" className="hover:text-foreground">Support</Link>
         <Link href="/privacy" className="hover:text-foreground">Privacy</Link>

@@ -9,7 +9,7 @@ if [[ "${renderer_args[0]:-}" == "publish" ]] || {
   [[ "${renderer_args[0]:-}" == "course" ]] &&
   [[ "${renderer_args[1]:-}" == "publish" ]]
 }; then
-  echo "Publication is not available from the HTML Docs skill. Use the document editor's Settings > Advanced > Publish control." >&2
+  echo "Publication is not available from the webdocs skill. Use the document editor's Settings > Advanced > Publish control." >&2
   exit 2
 fi
 target_index=1
@@ -27,7 +27,7 @@ for ((i = 0; i < ${#renderer_args[@]}; i++)); do
   fi
 done
 
-# Prefer a checked-out HTML Docs workspace so skill development and released
+# Prefer a checked-out webdocs workspace so skill development and released
 # renderer builds use the exact same open-source implementation. A custom
 # checkout can be selected without editing this skill.
 video_repo="${HTMLDOCS_VIDEO_REPO:-}"

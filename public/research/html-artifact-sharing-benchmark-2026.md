@@ -1,6 +1,6 @@
 # Open HTML Artifact Sharing Benchmark Protocol 2026
 
-Version 1.4 · Updated 2026-10-19 · Raunaq Naidu, HTML Docs · CC0 1.0
+Version 1.4 · Updated 2026-10-19 · Raunaq Naidu, webdocs · CC0 1.0
 
 Canonical edition: [www.html-docs.com/guides/html-artifact-sharing-benchmark](https://www.html-docs.com/guides/html-artifact-sharing-benchmark)
 
@@ -78,7 +78,7 @@ The supplied example is intentionally blank and contains no vendor result.
 
 ## Citation
 
-Naidu, Raunaq. “Open HTML Artifact Sharing Benchmark Protocol 2026.” HTML Docs, version 1.4, updated 19 Oct. 2026. https://www.html-docs.com/guides/html-artifact-sharing-benchmark
+Naidu, Raunaq. “Open HTML Artifact Sharing Benchmark Protocol 2026.” webdocs, version 1.4, updated 19 Oct. 2026. https://www.html-docs.com/guides/html-artifact-sharing-benchmark
 
 - [BibTeX](https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.bib)
 - [Citation File Format](https://www.html-docs.com/research/html-artifact-sharing-benchmark-2026.cff)

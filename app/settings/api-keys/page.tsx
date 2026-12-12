@@ -5,7 +5,7 @@ import { ApiKeysManager } from '@/components/settings/api-keys-manager'
 
 export const metadata = {
   title: 'API Keys',
-  description: 'Manage agent API keys for the HTML Docs collaboration API',
+  description: 'Manage agent API keys for the webdocs collaboration API',
 }
 
 /**

@@ -1232,7 +1232,7 @@ export function DocsmithVoiceMode({
           )}
 
           <p className="mt-3 text-center text-[10px] leading-relaxed text-muted-foreground/80">
-            Audio streams directly to OpenAI over WebRTC and is not stored by HTML Docs.
+            Audio streams directly to OpenAI over WebRTC and is not stored by webdocs.
             The text transcript stays on this device.
           </p>
         </div>
