@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 
 export const SITE_NAME = 'webdocs'
-export const SITE_URL = 'https://www.html-docs.com'
+export const SITE_URL = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '') ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : 'https://www.html-docs.com')
 export const DEFAULT_TITLE =
   'webdocs — Publish and Review AI-Generated HTML'
 export const DEFAULT_DESCRIPTION =

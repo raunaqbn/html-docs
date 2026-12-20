@@ -512,11 +512,7 @@ export function BeautifyDocumentDialog({
             Cancel
           </Button>
           <Button type="button" onClick={handleGeneratePreview} disabled={busy}>
-            {phase === 'generating' ? (
-              <><Loader2 className="size-4 animate-spin" /> Generating preview…</>
-            ) : (
-              <><Wand2 className="size-4" /> Generate Preview</>
-            )}
+            <Wand2 className="size-4" /> Generate Preview
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,7 +2,7 @@
 // Hooks must never disturb the session: every export swallows network errors
 // and every fetch carries a hard timeout.
 
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { execSync } from "node:child_process";
 import path from "node:path";
 
@@ -40,9 +40,15 @@ export function loadState(dir, sessionId) {
   }
 }
 
+function writePrivateFile(file, contents) {
+  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, contents, { mode: 0o600 });
+  // mode only applies on creation. Tighten older installations on update too.
+  chmodSync(file, 0o600);
+}
+
 export function saveState(dir, sessionId, state) {
-  mkdirSync(stateDir(dir), { recursive: true });
-  writeFileSync(statePath(dir, sessionId), JSON.stringify(state, null, 2));
+  writePrivateFile(statePath(dir, sessionId), JSON.stringify(state, null, 2));
 }
 
 export async function api(pathname, { method = "GET", token, body, headers = {} } = {}) {
@@ -71,8 +77,7 @@ function mirrorSlotLocally(state, slot, html) {
   if (!MIRRORED_SLOTS.has(slot) || !state.sessionId) return;
   try {
     const dir = stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd());
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, `${state.sessionId}.${slot}.html`), html);
+    writePrivateFile(path.join(dir, `${state.sessionId}.${slot}.html`), html);
   } catch {
     // local mirror is best-effort; never disturb the session
   }
@@ -271,8 +276,7 @@ export async function ensureFleet(dir, templateDir) {
   if (!grid) return null;
 
   const fleet = { docId: created.id, token: created.token, url, gridRegion: grid.region_key, sessions: {} };
-  mkdirSync(path.dirname(fleetPath(dir)), { recursive: true });
-  writeFileSync(fleetPath(dir), JSON.stringify(fleet, null, 2));
+  writePrivateFile(fleetPath(dir), JSON.stringify(fleet, null, 2));
   return fleet;
 }
 
@@ -303,7 +307,7 @@ export async function updateFleet(dir, sessionId, patch) {
   for (const [sid, s] of Object.entries(fleet.sessions)) {
     if (now - (s.updatedAt || 0) > FLEET_TTL_MS) delete fleet.sessions[sid];
   }
-  writeFileSync(fleetPath(dir), JSON.stringify(fleet, null, 2));
+  writePrivateFile(fleetPath(dir), JSON.stringify(fleet, null, 2));
   await api(`/api/v1/docs/${fleet.docId}/regions/${fleet.gridRegion}`, {
     method: "PATCH",
     token: fleet.token,

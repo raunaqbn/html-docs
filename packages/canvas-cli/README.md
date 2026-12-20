@@ -6,8 +6,17 @@ steer it.
 
 ```bash
 cd your-repo
-npx @html-docs/canvas init
+node /path/to/html-docs/packages/canvas-cli/bin/init.mjs init
 ```
+
+The command above uses the CLI from this checkout. Published package versions
+may use different defaults. This version installs hooks in your local
+`.claude/settings.local.json`.
+Once approved, they send prompts, replies, and tool activity to the configured
+service. Only enable them for work you can share. Anyone with the session
+link can read the conversation and send instructions. Treat the link as private.
+If upgrading from a shared installation, remove the old Canvas entries from
+`.claude/settings.json` before installing locally to avoid running hooks twice.
 
 Then start a Claude Code session in that repo. You'll see:
 
@@ -37,6 +46,6 @@ never refresh.
 
 ## Options
 
-- `npx @html-docs/canvas init --force` — overwrite previously installed files
+- `init --force` — overwrite previously installed files
 - `CANVAS_DISABLED=1` — disable for a session
 - `CANVAS_API_BASE=https://your-host` — point at a self-hosted html-docs

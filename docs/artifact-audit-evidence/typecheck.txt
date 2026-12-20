@@ -34,10 +34,10 @@ lib/actions/domains.ts(170,43): error TS2322: Type 'string | undefined' is not a
   Type 'undefined' is not assignable to type 'string'.
 lib/actions/domains.ts(227,43): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
   Type 'undefined' is not assignable to type 'string'.
-lib/actions/sections.ts(79,22): error TS2694: Namespace '"/Users/raunaqnaidu/projects/html-docs/node_modules/.pnpm/cheerio@1.2.0/node_modules/cheerio/dist/esm/index"' has no exported member 'AnyNode'.
+lib/actions/sections.ts(79,22): error TS2694: Namespace '"./node_modules/.pnpm/cheerio@1.2.0/node_modules/cheerio/dist/esm/index"' has no exported member 'AnyNode'.
 lib/pdf/render-pdf.ts(46,7): error TS2322: Type '"networkidle0"' is not assignable to type '"load" | "domcontentloaded" | ("load" | "domcontentloaded")[] | undefined'.
 lib/pdf/render-pdf.ts(90,35): error TS2322: Type '"networkidle0"' is not assignable to type '"load" | "domcontentloaded" | ("load" | "domcontentloaded")[] | undefined'.
-lib/pdf/setup.ts(50,9): error TS7016: Could not find a declaration file for module 'pdfjs-dist/legacy/build/pdf.worker.mjs'. '/Users/raunaqnaidu/projects/html-docs/node_modules/.pnpm/pdfjs-dist@4.10.38/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs' implicitly has an 'any' type.
+lib/pdf/setup.ts(50,9): error TS7016: Could not find a declaration file for module 'pdfjs-dist/legacy/build/pdf.worker.mjs'. './node_modules/.pnpm/pdfjs-dist@4.10.38/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs' implicitly has an 'any' type.
   If the 'pdfjs-dist' package actually exposes this module, try adding a new declaration (.d.ts) file containing `declare module 'pdfjs-dist/legacy/build/pdf.worker.mjs';`
 packages/editor/src/parser/html-parser.ts(11,14): error TS2737: BigInt literals are not available when targeting lower than ES2020.
 packages/editor/src/parser/html-parser.ts(14,38): error TS2737: BigInt literals are not available when targeting lower than ES2020.

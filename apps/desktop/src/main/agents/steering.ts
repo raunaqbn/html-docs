@@ -46,8 +46,8 @@ export async function sendSteering(
     text,
   }
   const file = steeringFile(vaultRoot, sessionId)
-  await fs.mkdir(path.dirname(file), { recursive: true })
-  await fs.appendFile(file, JSON.stringify(msg) + '\n', 'utf8')
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
+  await fs.appendFile(file, JSON.stringify(msg) + '\n', { mode: 0o600 })
   return { ...msg, delivered: false }
 }
 

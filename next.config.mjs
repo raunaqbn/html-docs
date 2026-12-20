@@ -1,3 +1,10 @@
+// Public variables are inlined at build time. Fail before bundling a server key.
+const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+if (publicKey && (publicKey.startsWith('sb_secret_') ||
+  publicKey === process.env.SUPABASE_SERVICE_ROLE_KEY?.trim())) {
+  throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY requires a Supabase publishable or anon key.')
+}
+
 const chromiumTraceAssets = [
   // pnpm keeps the real package behind a symlink. Vercel's file tracer does
   // not follow that symlink for the large Brotli assets. Include only the
@@ -63,10 +70,12 @@ const nextConfig = {
           },
         ],
       },
+      // Keep share codes and document query strings out of referrer headers.
+      {
+        source: '/:kind(d|s|v)/:path*',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
     ]
-  },
-  typescript: {
-    ignoreBuildErrors: true,
   },
   // The shared editing engine ships as TypeScript source from the
   // workspace package; Next must transpile it like app code.

@@ -1,0 +1,17 @@
+{
+  "campaign": {
+    "name": "Example campaign",
+    "started_at": "2026-01-01",
+    "domain": "https://example.org",
+    "target_referring_domains": 30
+  },
+  "placements": [],
+  "prospects": [],
+  "outreach": [],
+  "last_run": { "at": "", "summary": "No runs yet" },
+  "automation": {
+    "status": "disabled",
+    "schedule": "Manual",
+    "notification_policy": "Off"
+  }
+}

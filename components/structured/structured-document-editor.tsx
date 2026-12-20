@@ -309,10 +309,10 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
             height: Math.round(height),
           })
         }
-        cleanupResize = () => {
+        cleanupResize = function removeResizeListeners() {
           document.removeEventListener('pointermove', onPointerMove)
           document.removeEventListener('pointerup', finishResize)
-          document.removeEventListener('pointercancel', cleanupResize)
+          document.removeEventListener('pointercancel', removeResizeListeners)
           cleanupResize = null
         }
         document.addEventListener('pointermove', onPointerMove)

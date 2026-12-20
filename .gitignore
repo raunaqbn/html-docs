@@ -4,36 +4,54 @@ __v0_devtools.tsx
 __v0_jsx-dev-runtime.ts
 .snowflake/
 .v0-trash/
-.vercel/
 
-# Environment variables
-.env*.local
+# Environment, local credentials and signing materials
+.env*
+!/.env.example
+!/apps/desktop/.env.notarize.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
 
 # Common ignores
 node_modules
 .next/
 .DS_Store
 .vercel
-tsconfig.tsbuildinfo
+*.tsbuildinfo
+coverage/
+*.log
+.context/
 apps/desktop/out/
 apps/desktop/dist/
 
-# macOS notarization credentials (desktop packaging)
-.env.notarize
-
-# Session Canvas per-session state (doc tokens)
-.claude/canvas/state/
+# Session Canvas is installed locally on request
+.claude/canvas/
+.claude/hooks/canvas-*.mjs
+.claude/skills/canvas/
+.claude/settings.json
 .claude/settings.local.json
-.claude/canvas/fleet.json
+.codex/hooks.json
+.codex/hooks/canvas-*.mjs
+.agents/skills/canvas/
 
 # Local webdocs CLI/session state
 .htmldocs/
+/canvas/
+/cloud/
+/debriefs/
+/plans/*.html
+/untitled.html
+/audits/
+/.impeccable/screenshots/
+/marketing/backlinks/campaign.json
 
 # Local release-harness checkouts and build artifacts
 .release-harness-build/
 .release-harness-build-v2/
 
-.env*
 .merged_document-api-ops.ts
 .merged_documents.ts
 admin-analytics.patch

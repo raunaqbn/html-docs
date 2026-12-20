@@ -145,7 +145,7 @@ const SIDEBAR_SECTIONS = [
       { id: 'generate', label: 'Generate with AI' },
       { id: 'import', label: 'Import from anywhere' },
       { id: 'blank', label: 'Start blank' },
-      { id: 'demo', label: 'Try the demo' },
+      ...(getDemoDocUrl() ? [{ id: 'demo', label: 'Try the demo' }] : []),
     ],
   },
 ]
@@ -1234,26 +1234,28 @@ export function CreateContent() {
           </section>
 
           {/* ── 4. Try the demo ──────────────────────────────────── */}
-          <section id="demo" className="scroll-mt-28 py-10 border-b" style={{ borderColor: 'var(--border)' }}>
-            <div className="rounded-2xl border bg-card p-8 text-center shadow-sm" style={{ borderColor: 'var(--border)' }}>
-              <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
-                Want to see it in action?
-              </h2>
-              <p className="mb-6 text-sm text-muted-foreground">
-                Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
-              </p>
-              <a
-                href={demoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                Try the demo
-                <ExternalLink className="size-4" />
-              </a>
-            </div>
-          </section>
+          {demoUrl && (
+            <section id="demo" className="scroll-mt-28 py-10 border-b" style={{ borderColor: 'var(--border)' }}>
+              <div className="rounded-2xl border bg-card p-8 text-center shadow-sm" style={{ borderColor: 'var(--border)' }}>
+                <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
+                  Want to see it in action?
+                </h2>
+                <p className="mb-6 text-sm text-muted-foreground">
+                  Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
+                </p>
+                <a
+                  href={demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  Try the demo
+                  <ExternalLink className="size-4" />
+                </a>
+              </div>
+            </section>
+          )}
 
         </main>
       </div>

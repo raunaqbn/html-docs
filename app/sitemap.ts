@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createAdminClient, isUnconfiguredPreview } from '@/lib/supabase/admin'
 import { BLOG_ARTICLES } from '@/lib/blog'
 import { SEO_GUIDES } from '@/lib/seo-guides'
 import { SITE_URL, isSearchQualitySlug } from '@/lib/seo'
@@ -16,17 +16,6 @@ import { SITE_URL, isSearchQualitySlug } from '@/lib/seo'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL
   const contentUpdatedAt = new Date('2026-07-30')
-
-  const admin = createAdminClient()
-  const { data, error } = await admin
-    .from('documents')
-    .select('published_slug, updated_at')
-    .not('published_slug', 'is', null)
-    .not('published_at', 'is', null)
-    .eq('shared_to_articles', true)
-    .is('site_id', null)
-    .order('updated_at', { ascending: false })
-    .limit(50_000)
 
   // Static high-value pages — landing + learn — surfaced first so
   // crawlers always pick them up regardless of how many published
@@ -141,6 +130,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.75,
     })),
   ]
+
+  if (isUnconfiguredPreview()) return staticEntries
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('documents')
+    .select('published_slug, updated_at')
+    .not('published_slug', 'is', null)
+    .not('published_at', 'is', null)
+    .eq('shared_to_articles', true)
+    .is('site_id', null)
+    .order('updated_at', { ascending: false })
+    .limit(50_000)
 
   if (error || !data) return staticEntries
 

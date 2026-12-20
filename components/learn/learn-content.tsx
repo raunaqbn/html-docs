@@ -280,26 +280,28 @@ export function LearnContent() {
       </section>
 
       {/* Demo CTA */}
-      <section className="border-t pb-16 pt-10" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-[720px] px-6 text-center sm:px-8">
-          <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
-            Want to see it in action?
-          </h2>
-          <p className="mb-6 text-sm text-muted-foreground">
-            Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
-          </p>
-          <a
-            href={demoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            Try the demo
-            <ExternalLink className="size-4" />
-          </a>
-        </div>
-      </section>
+      {demoUrl && (
+        <section className="border-t pb-16 pt-10" style={{ borderColor: 'var(--border)' }}>
+          <div className="mx-auto max-w-[720px] px-6 text-center sm:px-8">
+            <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
+              Want to see it in action?
+            </h2>
+            <p className="mb-6 text-sm text-muted-foreground">
+              Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
+            </p>
+            <a
+              href={demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              Try the demo
+              <ExternalLink className="size-4" />
+            </a>
+          </div>
+        </section>
+      )}
 
       <ImportDialog
         open={importOpen}

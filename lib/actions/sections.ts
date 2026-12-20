@@ -76,7 +76,7 @@ export async function getSectionContent(
   const targetLevel = parseInt(targetTag.replace('h', ''), 10)
 
   // Find the next heading of the same or higher level after target
-  let endEl: cheerio.AnyNode | null = null
+  let endEl: typeof targetEl | null = null
   for (let i = headingIndex + 1; i < validHeadings.length; i++) {
     const elTag = (validHeadings[i] as { tagName?: string }).tagName?.toLowerCase() ?? 'h6'
     const elLevel = parseInt(elTag.replace('h', ''), 10)

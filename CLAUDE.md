@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-webdocs is a collaborative HTML document editor. Users import static HTML, which gets broken into editable regions rendered in a Shadow DOM, with real-time collaboration via Liveblocks and persistence in Supabase (PostgreSQL).
+webdocs is a collaborative HTML document editor. Imported HTML becomes editable regions in a Shadow DOM. Supabase provides persistence and default realtime sync. Liveblocks is optional.
 
 **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Supabase (Auth + DB), Liveblocks, shadcn/ui + Radix UI
 
@@ -14,10 +14,11 @@ webdocs is a collaborative HTML document editor. Users import static HTML, which
 pnpm dev              # Dev server on localhost:3000
 pnpm build            # Production build
 pnpm lint             # ESLint
-pnpm exec tsc --noEmit  # Type check
+pnpm typecheck        # Root TypeScript project
+pnpm test             # Web, desktop, and shared package tests
 ```
 
-Package manager is **pnpm**. No test framework is configured.
+Use Node.js 24 and the **pnpm** version pinned in package.json. Tests use the Node test runner with tsx.
 
 ## Architecture
 
@@ -28,7 +29,7 @@ The core concept: imported HTML is split into independently editable **regions**
 1. **Import:** `lib/html-parser.ts` uses Cheerio to parse HTML → produces `shellHtml` (with `{{region-xxx}}` placeholders) + a `regions` map (region_key → content)
 2. **Storage:** `documents` table holds the shell HTML; `editable_regions` table holds each region's content separately
 3. **Rendering:** `components/shadow-dom-viewer.tsx` renders in a Shadow DOM for style isolation, replaces placeholders with actual content, makes each region `contenteditable`
-4. **Sync:** Liveblocks `LiveMap<string, string>` broadcasts region edits in real-time. On blur/debounce, content persists to Supabase
+4. **Sync:** Edits persist to Supabase on blur or debounce. Supabase Realtime or Liveblocks distributes updates to peers.
 
 ### Key Files
 
@@ -79,7 +80,7 @@ Documents can have 1000+ regions. Supabase caps query results at 1000 rows. Alwa
 
 ## Environment Variables
 
-Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `LIVEBLOCKS_SECRET_KEY`, `POSTGRES_URL`. Stored in `.env.local` (never committed).
+Tests and public previews run without credentials. To enable accounts and storage, fill in the Supabase section of `.env.example` in a local `.env.local` (never committed).
 
 Optional: `NEXT_PUBLIC_COLLAB_BACKEND` — `supabase` (default) or `liveblocks`. Selects the real-time region-sync backend (see Real-Time Collaboration). `LIVEBLOCKS_SECRET_KEY` is only needed when set to `liveblocks`.
 
@@ -103,7 +104,7 @@ mechanism change, are in `docs/openrouter-gateway.md`.
 
 ## Build Notes
 
-- `next.config.mjs` ignores TypeScript build errors (`ignoreBuildErrors: true`)
+- Next.js checks TypeScript during production builds.
 - Images are unoptimized (`unoptimized: true`)
 - Tailwind v4 uses the PostCSS plugin (`@tailwindcss/postcss`), not the classic config file
 - Server external packages: `@tailwindcss/oxide`, `lightningcss`

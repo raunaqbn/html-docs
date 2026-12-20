@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   const sessionId = formData.get('sessionId') as string | null
   const segmentIndexRaw = formData.get('segmentIndex') as string | null
 
-  if (!audio || !(audio instanceof File || audio instanceof Blob)) {
+  if (!(audio instanceof Blob)) {
     return NextResponse.json(
       { error: '`audio` file is required.' },
       { status: 400 },

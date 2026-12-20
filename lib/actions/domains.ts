@@ -77,7 +77,7 @@ export async function attachDomain(
   rawDomain: string,
 ): Promise<{ ok: true; status: DomainStatus } | { ok: false; error: string }> {
   const ctx = await requireSiteOwner(siteId)
-  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.site) return { ok: false, error: ctx.error }
   const { admin, site, user } = ctx
 
   const domain = rawDomain.trim().toLowerCase().replace(/\.$/, '')
@@ -167,7 +167,7 @@ export async function checkDomain(
   siteId: string,
 ): Promise<{ ok: true; status: DomainStatus } | { ok: false; error: string }> {
   const ctx = await requireSiteOwner(siteId)
-  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.site) return { ok: false, error: ctx.error }
   const { admin, site } = ctx
   const domain = site.custom_domain
   if (!domain) return { ok: true, status: { domain: null, verified: false } }
@@ -224,7 +224,7 @@ export async function removeDomain(
   siteId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const ctx = await requireSiteOwner(siteId)
-  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.site) return { ok: false, error: ctx.error }
   const { admin, site } = ctx
   const domain = site.custom_domain
   if (!domain) return { ok: true }

@@ -3,6 +3,7 @@ import { ImageResponse } from 'next/og'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { renderOgScreenshot } from '@/lib/og/render-og-screenshot'
+import { extractBodyText } from '@/lib/og/body-text'
 
 /**
  * Dynamic Open Graph image for documents.
@@ -41,40 +42,6 @@ const CREAM = '#F0EEE6'
 /* ------------------------------------------------------------------ */
 /*  Fallback: Satori card (used when Chromium is unavailable)          */
 /* ------------------------------------------------------------------ */
-
-function stripTags(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function extractBodyText(html: string, maxChars = 280): string {
-  let cleaned = html
-    .replace(/<(script|style|nav|header|footer|aside|svg|noscript)[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(button|input|select|textarea|form)[^>]*>[\s\S]*?<\/\2>/gi, '')
-  const pTags = [...cleaned.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
-  const chunks: string[] = []
-  let total = 0
-  for (const m of pTags) {
-    const text = stripTags(m[1]).trim()
-    if (text.length < 10) continue
-    chunks.push(text)
-    total += text.length
-    if (total >= maxChars) break
-  }
-  let result = chunks.join(' ')
-  if (result.length > maxChars) {
-    result = result.slice(0, maxChars).replace(/\s+\S*$/, '') + '…'
-  }
-  return result
-}
 
 function titleFontSize(len: number): number {
   if (len <= 30) return 42

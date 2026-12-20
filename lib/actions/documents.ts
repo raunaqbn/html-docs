@@ -13,6 +13,7 @@ import { isSpaCandidate, snapshotSpaHtml } from '@/lib/spa-snapshot'
 // as text. The mermaid CDN is on SCRIPT_SRC_ALLOWLIST so the <script>
 // survives sanitization and renders in the shadow DOM / iframe viewer.
 import { isAdmin } from '@/lib/auth/admin'
+import { canBeautifyDocument } from '@/lib/beautify-core'
 import {
   bustDocumentCache as invalidateDocumentCache,
   docCacheTag,
@@ -660,6 +661,7 @@ function cleanGoogleDocExport(html: string, exportUrl: string): { title: string;
   const allowedAttrs = new Set(['href', 'src', 'alt', 'colspan', 'rowspan'])
 
   $('*').each((_, el) => {
+    if (!('tagName' in el)) return
     const $el = $(el)
     const tagName = el.tagName?.toLowerCase()
 
@@ -4136,25 +4138,6 @@ async function createRollbackDocumentCopyAdmin(
 
   await bustDocumentCache(backup.id)
   return backup.id
-}
-
-async function canBeautifyDocument(
-  admin: ReturnType<typeof createAdminClient>,
-  documentId: string,
-  ownerId: string | null,
-  user: { id: string; email: string | null | undefined },
-) {
-  if (isAdmin(user) || ownerId === user.id) return true
-
-  const { data: collaborator } = await admin
-    .from('document_collaborators')
-    .select('id')
-    .eq('document_id', documentId)
-    .eq('user_id', user.id)
-    .in('role', ['editor', 'admin'])
-    .maybeSingle()
-
-  return Boolean(collaborator)
 }
 
 /**

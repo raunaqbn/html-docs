@@ -64,8 +64,8 @@ export async function POST(req: NextRequest) {
   const admin = auth.admin
 
   // Resolve or bootstrap the folder.
-  let folderId = body.folder_id ?? null
-  if (!folderId) {
+  let folderId: string
+  if (!body.folder_id) {
     if (!body.folder_title) {
       return jsonError(400, 'Provide folder_id, or folder_title to create one.')
     }
@@ -74,9 +74,10 @@ export async function POST(req: NextRequest) {
       .insert({ owner_id: auth.userId, title: body.folder_title })
       .select('id')
       .single()
-    if (error || !folder) return jsonError(500, 'Failed to create folder.')
+    if (error || !folder?.id) return jsonError(500, 'Failed to create folder.')
     folderId = folder.id
   } else {
+    folderId = body.folder_id
     const { data: folder } = await admin
       .from('folders')
       .select('id, owner_id')

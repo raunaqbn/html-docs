@@ -1,0 +1,7 @@
+# Source archives omit local project examples and collected reference material.
+/source-materials export-ignore
+/courses export-ignore
+/videos export-ignore
+/.impeccable export-ignore
+/marketing/backlinks/strategy.md export-ignore
+/plans export-ignore

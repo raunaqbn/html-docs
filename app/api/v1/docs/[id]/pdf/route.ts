@@ -99,7 +99,7 @@ export async function GET(
     return jsonError(502, 'PDF generation failed. Please try again.')
   }
 
-  const notesHeader = result.notes.length
+  const notesHeader: Record<string, string> = result.notes.length
     ? { 'X-PDF-Notes': encodeURIComponent(result.notes.join(' ')) }
     : {}
 

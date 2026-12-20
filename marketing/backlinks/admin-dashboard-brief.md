@@ -7,8 +7,9 @@
   prospect without reading the raw campaign JSON.
 - **Primary task:** See verified links, active submissions, outreach volume,
   referring-domain coverage, and the highest-priority next actions at a glance.
-- **Source of truth:** `marketing/backlinks/campaign.json`, maintained by the
-  twice-daily campaign automation and manual campaign work.
+- **Source of truth:** Start with `campaign.example.json` and provision a private
+  `marketing/backlinks/campaign.json` on the server. Git and Vercel uploads
+  exclude the ledger. Without one the dashboard displays an empty state.
 - **Direction:** An editorial deal desk: an asymmetric outcome strip leads into
   a prioritized action queue and a dense placement ledger. Paper, ink, and
   citron remain the visual authority. Status is communicated by text, icon, and

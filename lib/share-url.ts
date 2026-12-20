@@ -63,31 +63,8 @@ export function generateShareCode(): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 10)
 }
 
-/**
- * Curated demo doc — the canonical "see it in action" page that the
- * /learn route deep-links into. The doc is shared via unlisted-token
- * link so anyone (signed in or not) can view + comment without an
- * account. If the token rotates or the doc is deleted, swap these
- * constants.
- *
- * Kept here rather than as env vars so the demo is reproducible across
- * dev / preview / prod without per-environment config — the doc itself
- * lives in the prod database and is reachable from any base URL.
- */
-export const DEMO_DOC_ID = 'b68531df-ef7b-4ef4-96a8-af014f6a913d'
-export const DEMO_DOC_TOKEN = '2d256af0'
-
-/**
- * Tips the demo doc knows how to react to. Each one routes to a small
- * coachmark + opens the relevant surface in the editor (e.g. opening
- * the comments panel for `comments`). Adding a new tip means handling
- * the value in document-viewer.tsx's tip-consumption effect.
- */
-export type DemoTip = 'slash' | 'comments' | 'collab' | 'publish'
-
-export function getDemoDocUrl(tip?: DemoTip): string {
-  const base = getShareBaseUrl()
-  let path = `/d/${DEMO_DOC_ID}?token=${DEMO_DOC_TOKEN}`
-  if (tip) path += `&tip=${tip}`
-  return base ? `${base}${path}` : path
+/** Only configure this with a document intended for unrestricted public viewing. */
+export function getDemoDocUrl(): string | null {
+  const code = process.env.NEXT_PUBLIC_DEMO_SHARE_CODE?.trim()
+  return code && /^[a-zA-Z0-9_-]+$/.test(code) ? getShortShareUrl(code) : null
 }

@@ -412,7 +412,7 @@ export async function canBeautifyDocument(
   admin: ReturnType<typeof createAdminClient>,
   documentId: string,
   ownerId: string | null,
-  user: { id: string; email: string | null | undefined },
+  user: { id: string; email?: string | null },
 ): Promise<boolean> {
   if (isAdmin(user) || ownerId === user.id) return true
   const { data: collaborator } = await admin

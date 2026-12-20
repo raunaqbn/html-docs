@@ -11,7 +11,11 @@ import {
   Radar,
   Target,
 } from 'lucide-react'
-import campaignJson from '@/marketing/backlinks/campaign.json'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { notFound } from 'next/navigation'
+import { isAdmin } from '@/lib/auth/admin'
+import { createClient } from '@/lib/supabase/server'
 
 type Placement = {
   destination: string
@@ -66,7 +70,20 @@ type CampaignData = {
   }
 }
 
-const data = campaignJson as CampaignData
+// The outreach ledger contains personal contact details. Provision it privately.
+async function readCampaign(): Promise<CampaignData | null> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!isAdmin(user)) notFound()
+
+  try {
+    const file = path.join(process.cwd(), 'marketing/backlinks/campaign.json')
+    return JSON.parse(await readFile(file, 'utf8'))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  }
+}
 
 const VERIFIED_STATUSES = new Set(['live', 'merged'])
 const ACTIVE_STATUSES = new Set([
@@ -173,7 +190,11 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-export default function AdminBacklinksPage() {
+export default async function AdminBacklinksPage() {
+  const data = await readCampaign()
+  if (!data) {
+    return <p>No campaign configured. Add a private marketing/backlinks/campaign.json to this deployment.</p>
+  }
   const placements = data.placements
   const prospects = data.prospects
   const outreach = data.outreach ?? []
@@ -245,9 +266,9 @@ export default function AdminBacklinksPage() {
               target="_blank"
               rel="noreferrer"
             >
-              html-docs.com
+              {hostname(data.campaign.domain)}
             </a>
-            . Every number below comes from the versioned campaign ledger.
+            . Every number below comes from the campaign ledger.
           </p>
         </div>
         <div className="flex items-center gap-3 self-start rounded-lg bg-muted px-4 py-3 md:self-auto">

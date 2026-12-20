@@ -42,10 +42,8 @@ export async function renderPdf(
     await page.setViewport({ width: 1280, height: 900 })
 
     // Load the HTML content directly
-    await page.setContent(html, {
-      waitUntil: 'networkidle0',
-      timeout: 30_000,
-    })
+    await page.setContent(html, { waitUntil: 'load', timeout: 30_000 })
+    await page.waitForNetworkIdle({ timeout: 30_000 })
 
     // Wait a beat for fonts and any async CSS to settle
     await new Promise((r) => setTimeout(r, 500))
@@ -87,7 +85,8 @@ export async function renderPdfPaged(
   try {
     const page = await browser.newPage()
     await page.setViewport({ width: 1280, height: 900 })
-    await page.setContent(html, { waitUntil: 'networkidle0', timeout: 60_000 })
+    await page.setContent(html, { waitUntil: 'load', timeout: 60_000 })
+    await page.waitForNetworkIdle({ timeout: 60_000 })
     // Wait for Paged.js to finish fragmenting the DOM into page boxes.
     await page.waitForFunction('window.PAGED_DONE === true', { timeout: timeoutMs })
     const pdfBuffer = await page.pdf({

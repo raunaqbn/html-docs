@@ -12,3 +12,13 @@ apps/desktop/
 plans/
 debriefs/
 cloud/
+.context/
+.env*
+.agent-tools/
+.impeccable/
+audits/
+/canvas/
+/source-materials/
+/courses/
+/videos/
+marketing/backlinks/campaign.json

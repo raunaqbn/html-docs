@@ -608,7 +608,6 @@ export function DocsmithVoiceMode({
           updateAgentCursor('Refreshing the live document', 'syncing')
           await onBlocksInserted?.({
             previousHtml: result.previousHtml,
-            previousRegions: result.previousRegions,
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })
@@ -664,6 +663,7 @@ export function DocsmithVoiceMode({
           updateAgentCursor('Refreshing the live document', 'syncing')
           await onBlocksInserted?.({
             previousHtml: result.previousHtml,
+            previousRegions: result.previousRegions,
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })

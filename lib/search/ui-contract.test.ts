@@ -37,8 +37,9 @@ test('personal Ask and Docsmith creation share one persistent chat surface', asy
   )
   assert.doesNotMatch(dashboard, /PersonalKnowledgeSearch/)
   assert.match(page, /redirect\(session \? `\/chat\?session=/)
-  assert.match(sidebar, /href="\/chat"/)
-  assert.match(sidebar, /Ask or create/)
+  // The dashboard shares the top-level Docsmith link with the chat page.
+  assert.match(dashboard, /<AppNav active="documents"/)
+  assert.match(appNav, /href="\/chat"[^>]*>\s*Docsmith\s*<\/Link>/)
   assert.doesNotMatch(sidebar, /href="\/ask"/)
   assert.match(mobileNav, /Docsmith — ask or create/)
   assert.doesNotMatch(mobileNav, /href: '\/ask'/)
@@ -67,7 +68,6 @@ test('personal Ask and Docsmith creation share one persistent chat surface', asy
   assert.match(surface, /<AppNav active="chat"/)
   assert.match(surface, /Back to document library/)
   assert.match(appNav, /href="\/documents"/)
-  assert.match(appNav, /href="\/chat"/)
   assert.match(appNav, /active === 'chat'/)
   assert.match(history, /updateChatSessionTitle/)
   assert.match(history, /This cannot be undone/)
@@ -149,7 +149,9 @@ test('Docsmith can render safe visual explanations directly in chat', async () =
 
 test('Workspace Ask uses the repository AI provider with an extractive fallback', async () => {
   const answer = await readFile(path.join(root, 'lib/search/answer.ts'), 'utf8')
-  assert.match(answer, /OPENAI_API_KEY/)
+  assert.match(answer, /if \(isOpenRouterConfigured\(\)\)\s*\{\s*return openrouterChatModel\(/)
+  assert.match(answer, /process\.env\.OPENROUTER_WORKSPACE_ASK_MODEL/)
+  assert.doesNotMatch(answer, /process\.env\.OPENAI_API_KEY/)
   assert.match(answer, /MODEL_API_KEY/)
   assert.match(answer, /muse-spark-1\.2/)
   assert.match(answer, /extractiveKnowledgeAnswer/)

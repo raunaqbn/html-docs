@@ -29,9 +29,18 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse
   }
 
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    // These public pages only use auth for personalization.
+    if (pathname === '/' || pathname === '/create') return supabaseResponse
+    return new NextResponse('Authentication unavailable. Configure Supabase to continue.', {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookies: {
         getAll() {

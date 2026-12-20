@@ -6,6 +6,7 @@ import {
 } from '@/lib/actions/articles'
 import { extractDescription, estimateReadingTime, extractCoverImage } from '@/lib/article-utils'
 import { getPublishedUrl } from '@/lib/share-url'
+import { isUnconfiguredPreview } from '@/lib/supabase/admin'
 import { ArtifactsHeader } from '@/components/artifacts/artifacts-header'
 import { createPageMetadata } from '@/lib/seo'
 
@@ -214,7 +215,7 @@ function FeaturedArticle({ article }: { article: ArticleItem }) {
 }
 
 export default async function ArtifactsPage() {
-  const articles = await getArticles()
+  const articles = isUnconfiguredPreview() ? [] : await getArticles()
   const allTags = [...new Set(articles.flatMap((a) => a.article_tags))].sort()
   const featured = articles[0] ?? null
   const rest = articles.slice(1)
