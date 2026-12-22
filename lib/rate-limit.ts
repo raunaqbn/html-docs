@@ -19,6 +19,7 @@ const LIMITS: Record<'read' | 'write', number> = {
 type Bucket = { count: number; windowStart: number }
 
 const buckets = new Map<string, Bucket>()
+let nextPrune = 0
 
 export type RateLimitResult =
   | { ok: true }
@@ -57,7 +58,8 @@ export function checkRateLimit(
  */
 export function pruneRateLimitBuckets(): void {
   const now = Date.now()
-  if (buckets.size < 5000) return
+  if (buckets.size < 5000 || now < nextPrune) return
+  nextPrune = now + 10_000
   for (const [key, bucket] of buckets) {
     if (now - bucket.windowStart >= WINDOW_MS) buckets.delete(key)
   }

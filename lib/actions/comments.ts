@@ -9,7 +9,9 @@ import { revalidatePath } from 'next/cache'
 // 'use server' file. Re-exported here so existing importers
 // (`@/lib/actions/comments`) keep working unchanged.
 import type { Comment, DbCommentRow } from '@/lib/comment-shape'
-import { rowToComment, buildCommentTree } from '@/lib/comment-shape'
+import { listCommentsAdmin } from '@/lib/comments-api-ops'
+import { readPages } from '@/lib/db-pages'
+import { rowToComment } from '@/lib/comment-shape'
 import { notifyCommentActivity } from '@/lib/actions/mentions'
 import { resolveServerActionDocumentAccess } from '@/lib/access/server-action-document-access'
 
@@ -27,44 +29,7 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
   if (!authorization.access.canView) return []
   const { admin } = authorization
 
-  const { data: comments, error } = await admin
-    .from('document_comments')
-    .select('*')
-    .eq('document_id', documentId)
-    .order('created_at', { ascending: true })
-
-  if (error || !comments) {
-    console.error('[v0] Get comments error:', error)
-    return []
-  }
-
-  // Resolve display names for any logged-in authors.
-  const userIds = Array.from(
-    new Set((comments as DbCommentRow[]).map((c) => c.user_id).filter(Boolean)),
-  ) as string[]
-
-  let userMap: Record<string, { name: string; email: string }> = {}
-  if (userIds.length > 0) {
-    const { data: users } = await admin
-      .from('users')
-      .select('id, display_name, email')
-      .in('id', userIds)
-
-    if (users) {
-      userMap = users.reduce(
-        (acc, u: { id: string; display_name: string | null; email: string | null }) => {
-          acc[u.id] = {
-            name: u.display_name || u.email?.split('@')[0] || 'Unknown',
-            email: u.email || '',
-          }
-          return acc
-        },
-        {} as Record<string, { name: string; email: string }>,
-      )
-    }
-  }
-
-  return buildCommentTree(comments as DbCommentRow[], userMap)
+  return listCommentsAdmin(admin, documentId)
 }
 
 /**
@@ -292,15 +257,13 @@ export async function getCommentCountsByRegion(
   if (!authorization.access.canView) return {}
   const { admin } = authorization
 
-  const { data: comments, error } = await admin
+  const comments = await readPages((from, to) => admin
     .from('document_comments')
     .select('region_key')
     .eq('document_id', documentId)
     .is('parent_id', null)
-
-  if (error || !comments) {
-    return {}
-  }
+    .order('id')
+    .range(from, to))
 
   return comments.reduce(
     (acc, row: { region_key: string | null }) => {

@@ -10,6 +10,7 @@
  * Row mapping / tree building is shared via lib/comment-shape.ts.
  */
 
+import { idBatches, mapBounded, readPages } from './db-pages'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import type { Comment, DbCommentRow } from '@/lib/comment-shape'
 import { buildCommentTree, rowToComment } from '@/lib/comment-shape'
@@ -47,11 +48,10 @@ async function buildUserMap(
   ) as string[]
   if (userIds.length === 0) return {}
 
-  const { data: users } = await admin
-    .from('users')
-    .select('id, display_name, email')
-    .in('id', userIds)
-  if (!users) return {}
+  const users = (await mapBounded(idBatches(userIds), 3, async ids => {
+    const { data } = await admin.from('users').select('id, display_name, email').in('id', ids)
+    return data ?? []
+  })).flat()
 
   return users.reduce(
     (acc, u: { id: string; display_name: string | null; email: string | null }) => {
@@ -75,18 +75,14 @@ export async function listCommentsAdmin(
   documentId: string,
   opts: ListCommentsOptions = {},
 ): Promise<Comment[]> {
-  const { data, error } = await admin
+  // Keep replies even when they lack the root's region_key/resolved flag.
+  const rows = await readPages<DbCommentRow>((from, to) => admin
     .from('document_comments')
     .select('*')
     .eq('document_id', documentId)
-    .order('created_at', { ascending: true })
-
-  if (error || !data) {
-    console.error('[comments-api-ops] list error:', error)
-    return []
-  }
-
-  const rows = data as DbCommentRow[]
+    .order('created_at')
+    .order('id')
+    .range(from, to))
   const userMap = await buildUserMap(admin, rows)
   let roots = buildCommentTree(rows, userMap)
 

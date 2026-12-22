@@ -11,7 +11,7 @@ export function docCacheTag(id: string): string {
  */
 export async function bustDocumentCache(id: string): Promise<void> {
   try {
-    revalidateTag(docCacheTag(id), 'max')
+    revalidateTag(docCacheTag(id), { expire: 0 })
   } catch (error) {
     // A committed document mutation must never be reported as failed merely
     // because a dev/custom runtime did not install Next's static-generation

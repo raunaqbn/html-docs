@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { resolveBearerPrincipal } from '../_auth'
-import { createDocumentFromApi } from '@/lib/document-api-ops'
+import { RegionPayloadError } from '@/lib/html-parser'
+import { timedRead } from '../_read'
+import { apiActor, resolveBearerPrincipal } from '../_auth'
+import {
+  createDocumentFromApi,
+  replaceDocumentContent,
+  DocumentRevisionConflictError,
+  type SnapshotAuthor,
+} from '@/lib/document-api-ops'
 import { parseDocPayload, buildDocUrl } from './_shared'
 import { USAGE } from '../_usage'
 import { getShareBaseUrl } from '@/lib/share-url'
@@ -33,11 +40,15 @@ import { markdownToStructuredContent } from '@html-docs/editor/structured/markdo
  */
 
 export async function GET(req: NextRequest) {
+  return timedRead(req, signal => readDocuments(req, signal))
+}
+
+async function readDocuments(req: NextRequest, signal: AbortSignal) {
   // If ?slug= is provided, look up the document by published slug
   const slug = req.nextUrl.searchParams.get('slug')?.trim()
   if (slug) {
     try {
-      const admin = createAdminClient()
+      const admin = createAdminClient(signal)
       const { data: doc } = await admin
         .from('documents')
         .select('id, title, published_slug, published_at, updated_at, visibility, share_token, share_code')
@@ -71,7 +82,7 @@ export async function GET(req: NextRequest) {
   const bearerKey = extractBearerKey(req)
   if (bearerKey) {
     try {
-      const admin = createAdminClient()
+      const admin = createAdminClient(signal)
       const principal = await resolveBearerPrincipal(admin, req, bearerKey)
       if (!principal.ok) {
         return NextResponse.json({ error: principal.error }, { status: principal.status })
@@ -91,6 +102,7 @@ export async function GET(req: NextRequest) {
         .select('id, title, updated_at, visibility, published_slug, share_token, folder_id')
         .eq('owner_id', principal.userId)
         .order('updated_at', { ascending: false })
+        .order('id')
         .range(offset, offset + limit - 1)
       if (error) throw error
 
@@ -214,6 +226,9 @@ export async function POST(req: NextRequest) {
           : undefined,
     })
   } catch (error) {
+    if (error instanceof RegionPayloadError) {
+      return NextResponse.json({ error: error.message }, { status: 422 })
+    }
     console.error('[v1/docs] create failed:', error)
     const message =
       error instanceof Error ? error.message : 'Failed to create document.'
@@ -272,10 +287,12 @@ export async function PUT(req: NextRequest) {
     const bearerKey = extractBearerKey(req)
     const docToken = req.headers.get('x-doc-token')?.trim()
     let authorized = false
+    let snapshotAuthor: SnapshotAuthor = { name: 'Agent' }
 
     if (bearerKey) {
       const principal = await resolveBearerPrincipal(admin, req, bearerKey)
       if (principal.ok && principal.userId === doc.owner_id) {
+        snapshotAuthor = apiActor(principal)
         authorized = true
       }
     }
@@ -336,20 +353,9 @@ export async function PUT(req: NextRequest) {
           { status: 409 },
         )
       }
-      // Update the document content
-      const { error: updateError } = await admin
-        .from('documents')
-        .update({
-          html_content: payload.html,
-          title: payload.title || doc.title,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', doc.id)
-
-      if (updateError) {
-        console.error('[v1/docs] slug update content failed:', updateError)
-        return NextResponse.json({ error: 'Failed to update document content.' }, { status: 500 })
-      }
+      await replaceDocumentContent(admin, doc.id, payload.html, payload.title || doc.title, {
+        snapshotAuthor,
+      })
     }
 
     // Revalidate the site page cache
@@ -369,6 +375,11 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json(response, { status: 200 })
   } catch (error) {
+    if (error instanceof RegionPayloadError || error instanceof DocumentRevisionConflictError) {
+      return NextResponse.json({ error: error.message }, {
+        status: error instanceof RegionPayloadError ? 422 : 412,
+      })
+    }
     console.error('[v1/docs] slug update failed:', error)
     const message = error instanceof Error ? error.message : 'Failed to update document.'
     return NextResponse.json({ error: message }, { status: 500 })

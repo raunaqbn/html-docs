@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { claimDocument } from '@/lib/actions/documents'
 import { loadDocumentSnapshot } from '@/lib/document-loader'
-import { createClient } from '@/lib/supabase/server'
+import { getCachedUser } from '@/lib/supabase/current-user'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
@@ -40,9 +40,8 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
   // saves don't invalidate it at all — and DocumentViewer keeps whatever it
   // was mounted with — so the editor would open missing recent content that
   // Present / PDF (which read the DB directly) already show.
-  const supabase = await createClient()
-  const [{ data: { user } }, document] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, document] = await Promise.all([
+    getCachedUser(),
     loadDocumentSnapshot(id),
   ])
 
@@ -68,30 +67,16 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
   }
 
   const isOwner = !!user?.id && document.owner_id === user.id
+  let workspaceGrantsAccess = false
   if (user && document.workspace_id && !isAdmin(user)) {
     const adminClient = createAdminClient()
-    const [workspaceAccess, membershipWithoutSso] = await Promise.all([
-      effectiveWorkspaceAccessForDoc(
-        adminClient,
-        { workspace_id: document.workspace_id },
-        {
-          userId: user.id,
-          email: user.email,
-          ssoProviderId: ssoProviderId(user),
-        },
-      ),
-      effectiveWorkspaceAccessForDoc(
-        adminClient,
-        { workspace_id: document.workspace_id },
-        {
-          userId: user.id,
-          email: user.email,
-          ssoProviderId: ssoProviderId(user),
-          allowServiceCredential: true,
-        },
-      ),
-    ])
-    if (membershipWithoutSso.canView && !workspaceAccess.canView) {
+    const workspace = { workspace_id: document.workspace_id }
+    const viewer = { userId: user.id, email: user.email, ssoProviderId: ssoProviderId(user) }
+    const access = await effectiveWorkspaceAccessForDoc(adminClient, workspace, viewer)
+    workspaceGrantsAccess = access.canView
+    if (!access.canView && (await effectiveWorkspaceAccessForDoc(adminClient, workspace, {
+      ...viewer, allowServiceCredential: true,
+    })).canView) {
       redirect(
         `/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}&sso=required`,
       )
@@ -99,7 +84,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
   }
 
   // For private docs, check if the user is an invited collaborator
-  if (document.visibility === 'private' && !isOwner) {
+  if (document.visibility === 'private' && !isOwner && !workspaceGrantsAccess) {
     if (!user) {
       redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}`)
     }
@@ -131,31 +116,10 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
       )
       folderGrantsAccess = fa.canView
     }
-    // Cascade: shared-workspace membership also grants access (org-scoped docs).
-    let workspaceGrantsAccess = false
-    if (!collab && !folderGrantsAccess) {
-      const { data: wsDoc } = await adminClient
-        .from('documents')
-        .select('workspace_id')
-        .eq('id', id)
-        .maybeSingle()
-      if (wsDoc?.workspace_id) {
-        const wa = await effectiveWorkspaceAccessForDoc(
-          adminClient,
-          { workspace_id: wsDoc.workspace_id },
-          {
-            userId: user.id,
-            email: user.email ?? null,
-            ssoProviderId: ssoProviderId(user),
-          },
-        )
-        workspaceGrantsAccess = wa.canView
-      }
-    }
     // A tab inherits the root document's sharing boundary. This also repairs
     // older tab rows that were created before owner/visibility inheritance.
     let tabRootGrantsAccess = false
-    if (!collab && !folderGrantsAccess && !workspaceGrantsAccess) {
+    if (!collab && !folderGrantsAccess) {
       const inherited = await resolveDocumentRealtimeAccess(adminClient, id, {
         userId: user.id,
         email: user.email,
@@ -167,7 +131,6 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
     if (
       !collab &&
       !folderGrantsAccess &&
-      !workspaceGrantsAccess &&
       !tabRootGrantsAccess
     ) {
       // Show Request Access page instead of 404

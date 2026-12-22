@@ -64,23 +64,20 @@ async function lookupCustomDomain(host: string): Promise<string | null> {
 export async function proxy(request: NextRequest) {
   const host = request.headers.get('host') ?? ''
 
+  // These paths are never rewritten. Avoid a cold domain RPC entirely.
+  const path = request.nextUrl.pathname
+  if (path.startsWith('/api/') || path.startsWith('/_next/') || path.startsWith('/site/')) {
+    return updateSession(request)
+  }
   if (host && !isOwnHost(host)) {
     const slug = await lookupCustomDomain(host.toLowerCase().split(':')[0])
     if (slug) {
       const url = request.nextUrl.clone()
       const path = url.pathname === '/' ? '' : url.pathname
-      // API + asset paths pass through untouched so the site search box
-      // and any same-origin fetches keep working on the custom domain.
-      if (
-        !url.pathname.startsWith('/api/') &&
-        !url.pathname.startsWith('/_next/') &&
-        !url.pathname.startsWith('/site/')
-      ) {
-        url.pathname = `/site/${slug}${path}`
-        const headers = new Headers(request.headers)
-        headers.set('x-hd-custom-domain', host.toLowerCase().split(':')[0])
-        return NextResponse.rewrite(url, { request: { headers } })
-      }
+      url.pathname = `/site/${slug}${path}`
+      const headers = new Headers(request.headers)
+      headers.set('x-hd-custom-domain', host.toLowerCase().split(':')[0])
+      return NextResponse.rewrite(url, { request: { headers } })
     }
   }
 

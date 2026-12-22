@@ -1,5 +1,7 @@
 'use server'
 
+import { replaceDocumentContent } from '@/lib/document-api-ops'
+import { fetchAllRegions, insertRegionsBatched } from '@/lib/region-rows'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
@@ -26,7 +28,7 @@ import {
   stripCommentHighlights,
   type MutationEffects,
 } from '@html-docs/editor/mutations'
-import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
+import { renderDocumentHtml, wrapBlankDocStylesIfNeeded } from '@/lib/render-document'
 import {
   blankDocumentEditorEngine,
   type CanvasStyle,
@@ -197,52 +199,6 @@ ${body}
   </article>
 </body>
 </html>`
-}
-
-// Supabase's PostgREST caps a single response at 1000 rows by default. Big
-// documents (the Voice AI brain dump has ~1500 paragraphs) silently lose
-// every region past that boundary, which then renders as raw `{{region-…}}`
-// text because the substitution map has no entry for them. Page through the
-// full set in 1000-row chunks instead.
-const REGIONS_PAGE_SIZE = 1000
-
-async function fetchAllRegions<T extends Pick<EditableRegion, 'region_key' | 'content'>>(
-  client: { from: (t: string) => any },
-  documentId: string,
-  columns: string,
-): Promise<T[]> {
-  const all: T[] = []
-  let from = 0
-  while (true) {
-    const { data, error } = await client
-      .from('editable_regions')
-      .select(columns)
-      .eq('document_id', documentId)
-      .order('region_key', { ascending: true })
-      .range(from, from + REGIONS_PAGE_SIZE - 1)
-    if (error) throw error
-    if (!data || data.length === 0) break
-    all.push(...(data as T[]))
-    if (data.length < REGIONS_PAGE_SIZE) break
-    from += REGIONS_PAGE_SIZE
-  }
-  return all
-}
-
-// Supabase will accept thousands of rows in one INSERT, but the request body
-// has a hard limit (~1MB on the default plan) and individual region content
-// can be a few KB. Batch in conservative chunks to stay safely under it.
-const REGIONS_INSERT_BATCH = 500
-
-async function insertRegionsBatched(
-  client: { from: (t: string) => any },
-  rows: Array<{ document_id: string; region_key: string; content: string }>,
-) {
-  for (let i = 0; i < rows.length; i += REGIONS_INSERT_BATCH) {
-    const chunk = rows.slice(i, i + REGIONS_INSERT_BATCH)
-    const { error } = await client.from('editable_regions').insert(chunk)
-    if (error) throw error
-  }
 }
 
 const GOOGLE_DOC_PERMISSION_ERROR =
@@ -2011,6 +1967,7 @@ export async function importDocument(
       // Preserve IDs emitted by agents/desktop round-trips so reimports do
       // not orphan region-key comments.
       recollectExistingRegions: true,
+      rejectRegionPlaceholders: true,
     })
 
     // Script-generated docs (SPAs) yield ~zero regions because their content
@@ -3099,7 +3056,7 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
     try {
       regions = await fetchAllRegions<EditableRegion>(supabase, id, '*')
     } catch (regionsError) {
-      console.error('[v0] Get regions error:', regionsError)
+      throw new Error('Failed to load document regions.', { cause: regionsError })
     }
   }
 
@@ -3529,47 +3486,7 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
     return ''
   }
 
-  if (document.editor_engine === 'structured') {
-    const projection = await refreshStructuredProjection(documentId, {
-      admin: client,
-      requireCurrent: true,
-    })
-    return projection?.compiled_html || ''
-  }
-
-  // Native files keep a lightweight text region so Docsmith, search, and
-  // comment-answering share the same context path as editable documents.
-  if (document.type === 'pdf' || document.type === 'audio' || document.type === 'video') {
-    let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
-    try {
-      regions = await fetchAllRegions(client, documentId, 'region_key, content')
-    } catch (e) {
-      console.error('[v0] getRenderedHtml native-file regions error:', e)
-      return ''
-    }
-    const contextRegion = regions.find(r =>
-      r.region_key === 'pdf-text' || r.region_key === 'media-metadata',
-    )
-    return contextRegion?.content || ''
-  }
-
-  let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
-  try {
-    regions = await fetchAllRegions(client, documentId, 'region_key, content')
-  } catch (regionsError) {
-    console.error('[v0] getRenderedHtml regions error:', regionsError)
-    return document.html_content
-  }
-
-  const regionMap = regions.reduce((acc, r) => {
-    // Strip on read too — older rows may already have comment-highlight
-    // marks baked in from before the save-time strip was added.
-    acc[r.region_key] = stripCommentHighlights(r.content)
-    return acc
-  }, {} as Record<string, string>)
-
-  const fullHtml = reconstructHtml(document.html_content, regionMap)
-  return injectMermaidCdnIfNeeded(wrapBlankDocStylesIfNeeded(fullHtml))
+  return renderDocumentHtml(client, documentId, document)
 }
 
 /**
@@ -3722,107 +3639,6 @@ export async function getStructuredDocumentForChat(
 }
 
 /**
- * Blank docs ship without any CSS in their html_content — the prose
- * stylesheet only lives inside ShadowDomViewer / IframeDocViewer and
- * never gets baked into the stored HTML. Anything that renders the doc
- * outside the editor (present mode, /site/[slug], download button,
- * Save as PDF) ends up showing browser-default Times New Roman with
- * no chrome — heading sizes wrong, no blockquote box, no callout
- * background, no cream canvas. Compounds badly with our new typed
- * blocks (todo, quote, callout) that look especially broken without
- * styles, which is what made the bug visible in present mode.
- *
- * Fix: when the rendered HTML has [data-blank-doc] anywhere, inject
- * the same stylesheet the editor uses, plus a body-level fallback for
- * the base palette (the in-shadow `:host, .shadow-content` selectors
- * don't match anything outside a shadow tree). For bare article
- * fragments — what `createBlankDocument` writes before any cheerio
- * pass wraps it — wrap with a minimal HTML5 doc so <style> has a
- * <head> to live in.
- *
- * Imported docs (no data-blank-doc attribute) keep their own CSS and
- * are returned unchanged.
- */
-/**
- * Legacy docs imported while the Kroki server-side pre-render was active
- * had their mermaid CDN `<script>` stripped. Successful renders became
- * `<div class="mermaid-rendered">` (inline SVGs — fine). Failed renders
- * became `<pre class="mermaid-fallback"><code>escaped definition</code></pre>`
- * — raw syntax in a styled box with the original `.mermaid` class AND
- * the script both gone. Detect both the normal and fallback cases,
- * restore fallback blocks to real `.mermaid` divs, and inject the CDN
- * so mermaid renders them client-side.
- */
-function injectMermaidCdnIfNeeded(html: string): string {
-  const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(html)
-  const hasFallbackBlocks = /class\s*=\s*["'][^"']*\bmermaid-fallback\b/i.test(html)
-
-  if (!hasMermaidBlocks && !hasFallbackBlocks) return html
-
-  let result = html
-
-  // Restore mermaid-fallback blocks: the pre-render escaped the mermaid
-  // syntax inside <pre class="mermaid-fallback"><code>...</code></pre>.
-  // Convert back to <pre class="mermaid">unescaped definition</pre>
-  // so the mermaid library can find and render them.
-  if (hasFallbackBlocks) {
-    result = result.replace(
-      /<pre\s+class="mermaid-fallback"[^>]*>\s*<code>([\s\S]*?)<\/code>\s*<\/pre>/gi,
-      (_match, escaped: string) => {
-        // Unescape the HTML entities the pre-render applied
-        const definition = escaped
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&quot;/g, '"')
-        return `<pre class="mermaid">${definition}</pre>`
-      },
-    )
-  }
-
-  // Already has a mermaid script? No injection needed.
-  if (/<script\b[^>]*\bsrc\s*=\s*["'][^"']*mermaid[^"']*["']/i.test(result)) return result
-
-  const mermaidTag = `<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>`
-
-  // Inject before </body> if present, otherwise append
-  if (/<\/body>/i.test(result)) {
-    return result.replace(/<\/body>/i, `${mermaidTag}\n</body>`)
-  }
-  return result + `\n${mermaidTag}`
-}
-
-function wrapBlankDocStylesIfNeeded(html: string): string {
-  if (!/data-blank-doc/i.test(html)) return html
-  const styleBlock =
-    `<style data-html-docs-blank-doc-styles>` +
-    BLANK_DOC_STYLESHEET +
-    // Outside shadow DOM the :host / .shadow-content rules don't apply
-    // to <body>. Restate the base palette here so present / share /
-    // export views match the editor canvas instead of falling back to
-    // a stark white iframe body that lets whatever is behind it show
-    // through (the symptom in the present-mode screenshot).
-    `\nbody{font-family:'Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1915;background:#faf9f5;margin:0;-webkit-font-smoothing:antialiased;}\n` +
-    `</style>`
-  if (/<\/head>/i.test(html)) {
-    return html.replace(/<\/head>/i, `${styleBlock}</head>`)
-  }
-  // No <head> — html_content is the bare article fragment from
-  // createBlankDocument (hasn't been through cheerio yet). Wrap in a
-  // proper HTML5 doc so the stylesheet has somewhere to live.
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Document</title>
-${styleBlock}
-</head>
-<body>${html}</body>
-</html>`
-}
-
-/**
  * Update document visibility. Owner-only by default; admins can change any
  * doc's visibility.
  */
@@ -3920,111 +3736,27 @@ export async function updateShareCanEdit(documentId: string, canEdit: boolean) {
  * from old regions to new ones where keys match.
  */
 export async function redetectRegions(documentId: string) {
-  const supabase = await createClient()
-  
-  // Fetch current document and its regions
-  const { data: document, error: docError } = await supabase
-    .from('documents')
-    .select('*')
-    .eq('id', documentId)
-    .single()
-  
-  if (docError || !document) {
-    throw new Error('Document not found')
-  }
-  
-  let oldRegions: EditableRegion[] = []
-  try {
-    oldRegions = await fetchAllRegions<EditableRegion>(supabase, documentId, '*')
-  } catch (e) {
-    console.error('[v0] redetectRegions fetch error:', e)
+  const { admin, access, user } = await resolveServerActionDocumentAccess(documentId)
+  if (!access.canEdit) throw new Error('Edit access required.')
+  const { data: document, error } = await admin.from('documents')
+    .select('html_content, source_html, source_artifact_html, content_revision, editor_engine')
+    .eq('id', documentId).single()
+  if (error) throw error
+  if (!document || document.editor_engine === 'structured') {
+    throw new Error('Region document not found.')
   }
 
-  // Reconstruct full HTML from current shell + region content
-  const oldRegionMap = oldRegions.reduce((acc, r) => {
-    acc[r.region_key] = r.content
-    return acc
-  }, {} as Record<string, string>)
-  
-  // For an auto-snapshotted SPA, the editable shell has no scripts (they were
-  // stripped at snapshot time), so reconstructing from it can't reproduce the
-  // app. Re-snapshot from the preserved original instead.
-  const existingSourceHtml: string | null = document.source_html ?? null
-  const fullHtml = existingSourceHtml
-    ? existingSourceHtml
-    : reconstructHtml(document.html_content, oldRegionMap)
-
-  // Run the Tailwind precompile in case the doc was imported before the
-  // precompile-resolution fix (commit ac161f4). Without this, hitting
-  // "redetect regions" on an old broken doc rebuilds the shell but leaves
-  // the unprocessed CDN script intact, so the doc still renders unstyled.
-  // No-op if the script's already been replaced.
-  const preparedHtml = await precompileTailwindForHtml(fullHtml)
-
-  // Re-parse with latest parser. Preserve inline scripts — the document
-  // already lives in our database, so we trust its existing content
-  // (same posture as paste/upload import). Without this, redetecting
-  // regions on a JS-driven SPA permanently strips its inline scripts.
-  let { shellHtml, regions: newRegions } = parseHtml(preparedHtml, { allowInlineScripts: true })
-
-  // Re-snapshot when this is (or becomes) a script-generated SPA: either it
-  // already had a preserved source, or the reparse shows the SPA signature
-  // (an older doc imported before auto-snapshot existed). Keep source_html
-  // pointing at the pre-render source.
-  let sourceHtml: string | null = existingSourceHtml
-  if (existingSourceHtml || isSpaCandidate(shellHtml, newRegions)) {
-    const snapshot = await snapshotSpaHtml(preparedHtml)
-    if (snapshot) {
-      sourceHtml = preparedHtml
-      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
-      shellHtml = reParsed.shellHtml
-      newRegions = reParsed.regions
-    }
-  }
-
-  // Update document's html_content to new shell
-  const { error: updateError } = await supabase
-    .from('documents')
-    .update({
-      html_content: shellHtml,
-      updated_at: new Date().toISOString(),
-      // Only touch the column when there's a source to record, so redetect on
-      // ordinary docs never depends on the migration.
-      ...(sourceHtml ? { source_html: sourceHtml } : {}),
-    })
-    .eq('id', documentId)
-  
-  if (updateError) {
-    console.error('[v0] Update document HTML error:', updateError)
-    throw updateError
-  }
-  
-  // Delete old regions and insert new ones
-  await supabase
-    .from('editable_regions')
-    .delete()
-    .eq('document_id', documentId)
-  
-  const regionInserts = Object.entries(newRegions).map(([regionKey, content]) => ({
-    document_id: documentId,
-    region_key: regionKey,
-    content,
-  }))
-  
-  if (regionInserts.length > 0) {
-    try {
-      await insertRegionsBatched(supabase, regionInserts)
-    } catch (insertError) {
-      console.error('[v0] Insert new regions error:', insertError)
-      throw insertError
-    }
-  }
-
-  await bustDocumentCache(documentId)
-  return {
-    regionCount: regionInserts.length,
-    previousCount: oldRegions.length,
-  }
+  // A partial read must never become the input to a replacement. Preserve
+  // edits on snapshotted pages rather than replaying an older SPA source.
+  const rows = await fetchAllRegions(admin, documentId)
+  const html = reconstructHtml(document.html_content,
+    Object.fromEntries(rows.map(row => [row.region_key, row.content])))
+  const result = await replaceDocumentContent(admin, documentId, html, undefined, {
+    expectedRevision: Number(document.content_revision),
+    snapshotAuthor: { type: 'user', userId: user?.id, name: 'User' },
+    redetect: { sourceHtml: document.source_html, artifact: document.source_artifact_html },
+  })
+  return { regionCount: result.regionCount, previousCount: rows.length }
 }
 
 async function createDocumentVersionSnapshotAdmin(

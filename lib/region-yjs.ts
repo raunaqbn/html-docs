@@ -1,4 +1,5 @@
 import 'server-only'
+import { fetchAllRegions as fetchAllRegionRows } from '@/lib/region-rows'
 
 import { createHash } from 'node:crypto'
 import * as Y from 'yjs'
@@ -16,7 +17,6 @@ import {
 type AdminClient = ReturnType<typeof createAdminClient>
 
 const UPDATE_PAGE_SIZE = 1_000
-const REGION_PAGE_SIZE = 1_000
 const MAX_UPDATE_BYTES = 1_000_000
 const COMPACT_AFTER_UPDATES = 100
 const SERVER_RECONCILE_ORIGIN = Symbol('region-yjs-server-reconcile')
@@ -63,28 +63,6 @@ function decodeUpdate(value: string): Uint8Array {
     )
   }
   return bytes
-}
-
-async function fetchAllRegionRows(
-  admin: AdminClient,
-  documentId: string,
-): Promise<Array<{ region_key: string; content: string }>> {
-  const rows: Array<{ region_key: string; content: string }> = []
-  let from = 0
-  while (true) {
-    const { data, error } = await admin
-      .from('editable_regions')
-      .select('region_key, content')
-      .eq('document_id', documentId)
-      .order('region_key', { ascending: true })
-      .range(from, from + REGION_PAGE_SIZE - 1)
-    if (error) throw error
-    const page = (data || []) as typeof rows
-    rows.push(...page)
-    if (page.length < REGION_PAGE_SIZE) break
-    from += REGION_PAGE_SIZE
-  }
-  return rows
 }
 
 async function fetchAllUpdates(
@@ -176,14 +154,18 @@ function rpcUnavailable(error: { code?: string; message?: string } | null) {
 export async function initializeRegionYjsDocument(options: {
   admin: AdminClient
   documentId: string
-  /**
-   * Retained for source compatibility with callers. The baseline is always
-   * rebuilt from current database rows so a concurrent legacy save cannot be
-   * lost during initialization.
-   */
   regions?: RegionContentMap
+  /** Only for the exact rows and revision returned by atomic replacement.
+   * Never pair a later revision read with an earlier in-memory region map. */
+  committedRevision?: number
 }): Promise<string | null> {
   if (!canCreateRegionYjsDocument()) return null
+
+  if (options.regions && options.committedRevision !== undefined && Number.isSafeInteger(options.committedRevision)) {
+    // The initialization RPC compares this revision under the document lock.
+    // A competing edit or replacement wins. Never reset a newer generation.
+    return (await initialize(options.regions, options.committedRevision)) ?? null
+  }
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const { data: before, error: beforeError } = await options.admin
@@ -215,6 +197,16 @@ export async function initializeRegionYjsDocument(options: {
     const currentRegions = Object.fromEntries(
       rows.map((row) => [row.region_key, row.content]),
     )
+    const generation = await initialize(currentRegions, expectedRevision)
+    if (generation !== undefined) return generation
+  }
+
+  console.warn(
+    '[region-yjs] document stayed active during initialization; keeping legacy sync',
+  )
+  return null
+
+  async function initialize(currentRegions: RegionContentMap, expectedRevision: number) {
     const ydoc = createRegionYDoc(currentRegions)
     const state = encodeUpdate(Y.encodeStateAsUpdate(ydoc))
     ydoc.destroy()
@@ -238,7 +230,7 @@ export async function initializeRegionYjsDocument(options: {
     }
     if (typeof data === 'string' && data) return data
     // Null means a row changed after the stable read; rebuild and retry.
-    if (data === null) continue
+    if (data === null) return undefined
 
     // An older draft of the migration returned a boolean and did not protect
     // updates with generations. Never leave a document routed into that
@@ -249,11 +241,6 @@ export async function initializeRegionYjsDocument(options: {
       .eq('id', options.documentId)
     return null
   }
-
-  console.warn(
-    '[region-yjs] document stayed active during initialization; keeping legacy sync',
-  )
-  return null
 }
 
 export async function getRegionYjsSyncState(options: {

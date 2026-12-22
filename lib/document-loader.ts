@@ -8,35 +8,11 @@
  */
 
 import 'server-only'
+import { fetchAllRegions } from '@/lib/region-rows'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStructuredProjection } from '@/lib/structured-documents'
 import type { DocumentWithRegions, EditableRegion } from '@/lib/types'
-
-const REGIONS_PAGE_SIZE = 1000
-
-/** Page through `editable_regions` (Supabase caps a single query at 1000 rows). */
-async function fetchAllRegionRows(
-  admin: ReturnType<typeof createAdminClient>,
-  documentId: string,
-): Promise<EditableRegion[]> {
-  const all: EditableRegion[] = []
-  let from = 0
-  while (true) {
-    const { data, error } = await admin
-      .from('editable_regions')
-      .select('*')
-      .eq('document_id', documentId)
-      .order('region_key', { ascending: true })
-      .range(from, from + REGIONS_PAGE_SIZE - 1)
-    if (error) throw error
-    if (!data || data.length === 0) break
-    all.push(...(data as EditableRegion[]))
-    if (data.length < REGIONS_PAGE_SIZE) break
-    from += REGIONS_PAGE_SIZE
-  }
-  return all
-}
 
 /**
  * Read a document and all of its regions straight from the database.
@@ -64,11 +40,15 @@ export async function loadDocumentSnapshot(
     structuredProjection = await getStructuredProjection(id, admin)
   } else {
     try {
-      regions = await fetchAllRegionRows(admin, id)
+      regions = await fetchAllRegions<EditableRegion>(admin, id, '*')
     } catch (regionsError) {
-      console.error('[v0] loadDocumentSnapshot regions error:', regionsError)
+      throw new Error('Failed to load document regions.', { cause: regionsError })
     }
   }
+  // Neither archived input nor full-text indexes are editor props. Large
+  // imports otherwise duplicate the entire HTML in RSC and Next's data cache.
+  delete document.source_artifact_html
+  delete document.title_tsv
   return {
     ...document,
     regions,

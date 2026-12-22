@@ -76,21 +76,20 @@ export async function resolveDocumentRealtimeAccess(
       }
     }
   }
-  if (viewer.userId) {
-    const { data } = await admin
-      .from('document_collaborators')
-      .select('role')
-      .in('document_id', accessDocumentIds)
-      .eq('user_id', viewer.userId)
-    keepStrongestRole(data)
-  }
-  if (viewer.email) {
-    const { data } = await admin
-      .from('document_collaborators')
-      .select('role')
-      .in('document_id', accessDocumentIds)
-      .ilike('email', viewer.email)
-    keepStrongestRole(data)
+  const isOwner = !!viewer.userId && (
+    document.owner_id === viewer.userId || rootDocument?.owner_id === viewer.userId
+  )
+  // Owners and system admins already have both direct grants. Workspace
+  // SSO is still enforced below, even for a document owner.
+  if (!isOwner && !viewer.isSystemAdmin) {
+    const grants = () => admin.from('document_collaborators')
+      .select('role').in('document_id', accessDocumentIds)
+    const [byId, byEmail] = await Promise.all([
+      viewer.userId ? grants().eq('user_id', viewer.userId) : null,
+      viewer.email ? grants().ilike('email', viewer.email) : null,
+    ])
+    keepStrongestRole(byId?.data ?? null)
+    keepStrongestRole(byEmail?.data ?? null)
   }
 
   const credential = viewer.shareCredential || null
@@ -135,7 +134,7 @@ export async function resolveDocumentRealtimeAccess(
   }
 
   const folderId = document.folder_id || rootDocument?.folder_id
-  if (folderId) {
+  if (folderId && !(canView && canEdit)) {
     const folderAccess = await effectiveFolderAccessForDoc(
       admin,
       { folder_id: folderId },
@@ -161,27 +160,14 @@ export async function resolveDocumentRealtimeAccess(
         allowServiceCredential: viewer.allowServiceCredential,
       },
     )
-    const membershipWithoutSso = await effectiveWorkspaceAccessForDoc(
+    // Only a denied session needs the second, SSO-independent membership
+    // check to distinguish workspace identities from outside guests.
+    const checkSso = !workspaceAccess.canView && !viewer.isSystemAdmin && !viewer.allowServiceCredential
+    if (checkSso && (isOwner || (await effectiveWorkspaceAccessForDoc(
       admin,
       { workspace_id: workspaceId },
-      {
-        userId: viewer.userId,
-        email: viewer.email,
-        ssoProviderId: viewer.ssoProviderId,
-        allowServiceCredential: true,
-      },
-    )
-    const isWorkspaceIdentity =
-      document.owner_id === viewer.userId ||
-      rootDocument?.owner_id === viewer.userId ||
-      membershipWithoutSso.canView
-
-    if (
-      isWorkspaceIdentity &&
-      !workspaceAccess.canView &&
-      !viewer.isSystemAdmin &&
-      !viewer.allowServiceCredential
-    ) {
+      { userId: viewer.userId, email: viewer.email, allowServiceCredential: true },
+    )).canView)) {
       canView = false
       canEdit = false
     } else {

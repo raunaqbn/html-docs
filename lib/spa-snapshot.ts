@@ -58,6 +58,10 @@ export function isSpaCandidate(
   shellHtml: string,
   regions: Record<string, string>,
 ): boolean {
+  // A small static page with enhancement JS is already editable. Taking
+  // a script-free snapshot here would silently disable its interactions.
+  if (Object.values(regions).some(content => content.trim())) return false
+
   // Inline <script> tags only (no src) — CDN <script src> libraries don't
   // themselves carry the app's content.
   const scriptMatches = shellHtml.match(
