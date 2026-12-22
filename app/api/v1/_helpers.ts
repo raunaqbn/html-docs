@@ -34,10 +34,11 @@ export async function guardDocRequest(
   req: NextRequest,
   documentId: string,
   need: 'read' | 'write',
+  options?: { content?: boolean; signal?: AbortSignal },
 ): Promise<{ ctx: ApiAuthOk } | { error: NextResponse }> {
   pruneRateLimitBuckets()
 
-  const auth = await resolveDocAuth(req, documentId, need)
+  const auth = await resolveDocAuth(req, documentId, need, options)
   if (!auth.ok) return { error: jsonError(auth.status, auth.error) }
 
   const rl = checkRateLimit(auth.credentialId, need)

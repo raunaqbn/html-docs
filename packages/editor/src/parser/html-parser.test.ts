@@ -86,3 +86,10 @@ test('a full document still round-trips its head untouched', () => {
   assert.match(parsed.shellHtml, /<head>/)
   assert.match(parsed.shellHtml, /color:red/)
 })
+
+test('fragment head scripts survive the trusted path and untrusted inline scripts stay stripped', () => {
+  const html = '<script>window.init = true</script><p>Dashboard</p>'
+  const trusted = parseHtml(html, { allowInlineScripts: true })
+  assert.match(trusted.shellHtml, /^<script>window.init = true<\/script>/)
+  assert.doesNotMatch(parseHtml(html).shellHtml, /window.init/)
+})

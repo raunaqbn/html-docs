@@ -24,7 +24,7 @@
  * route handlers, which run server-side.
  */
 
-import { NextRequest } from 'next/server'
+import { after, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { hashApiKey } from '@/lib/agent-keys'
 import {
@@ -48,6 +48,13 @@ const MAX_AGENT_NAME_LEN = 60
 export interface ApiDocument {
   id: string
   owner_id: string | null
+  type: string | null
+  html_content?: string
+  updated_at?: string
+  source_format?: string
+  source_markdown?: string | null
+  content_revision?: number
+  region_sync_engine?: string
   editor_engine: 'regions' | 'structured' | null
   share_token: string | null
   share_code: string | null
@@ -131,6 +138,28 @@ export type BearerPrincipal =
     }
   | { ok: false; status: number; error: string }
 
+// Supabase builders are lazy: discarding a builder with `void` never
+// executes it. Keep usage telemetry off the critical path and avoid writing
+// on every poll. No credential, permission or revocation result is cached.
+function recordUsage(
+  table: 'device_sessions' | 'agent_api_keys' | 'oauth_tokens',
+  row: { id: string; last_used_at: string | null },
+) {
+  const now = Date.now()
+  if (row.last_used_at && now - Date.parse(row.last_used_at) < 300_000) return
+  const id = row.id
+  try {
+    after(async () => {
+      const { error } = await createAdminClient(AbortSignal.timeout(3000))
+        .from(table).update({ last_used_at: new Date(now).toISOString() })
+        .eq('id', id).or('last_used_at.is.null,last_used_at.lt.' + new Date(now - 300_000).toISOString())
+      if (error) console.warn('[auth] usage timestamp unavailable', table, error.code)
+    })
+  } catch {
+    // Outside a Next request (CLI / tests), there is no post-response hook.
+  }
+}
+
 /**
  * Resolve a bearer credential (`hdk_…` agent key, `hds_…` device session,
  * or a Supabase OAuth/JWT access token) to its account-level principal.
@@ -148,12 +177,13 @@ export async function resolveBearerPrincipal(
   const headerAgentName = req.headers.get('x-agent-name')
 
   if (looksLikeDeviceSessionToken(key)) {
-    const { data: session } = await admin
+    const { data: session, error } = await admin
       .from('device_sessions')
-      .select('id, user_id, revoked_at')
+      .select('id, user_id, revoked_at, last_used_at')
       .eq('token_hash', hashDeviceSecret(key))
       .maybeSingle()
 
+    if (error) return { ok: false, status: 503, error: 'Credential lookup unavailable.' }
     if (!session || session.revoked_at) {
       return {
         ok: false,
@@ -162,11 +192,7 @@ export async function resolveBearerPrincipal(
       }
     }
 
-    // Best-effort usage timestamp — never blocks the request.
-    void admin
-      .from('device_sessions')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('id', session.id)
+    recordUsage('device_sessions', session)
 
     const { data: profile } = await admin
       .from('users')
@@ -188,21 +214,18 @@ export async function resolveBearerPrincipal(
   }
 
   if (key.startsWith('hdk_')) {
-    const { data: keyRow } = await admin
+    const { data: keyRow, error } = await admin
       .from('agent_api_keys')
-      .select('id, user_id, agent_name, revoked_at')
+      .select('id, user_id, agent_name, revoked_at, last_used_at')
       .eq('key_hash', hashApiKey(key))
       .maybeSingle()
 
+    if (error) return { ok: false, status: 503, error: 'Credential lookup unavailable.' }
     if (!keyRow || keyRow.revoked_at) {
       return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
     }
 
-    // Best-effort usage timestamp — never blocks the request.
-    void admin
-      .from('agent_api_keys')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('id', keyRow.id)
+    recordUsage('agent_api_keys', keyRow)
 
     return {
       ok: true,
@@ -214,11 +237,12 @@ export async function resolveBearerPrincipal(
   }
 
   if (key.startsWith('hdoa_')) {
-    const { data: tokenRow } = await admin
+    const { data: tokenRow, error } = await admin
       .from('oauth_tokens')
-      .select('id, user_id, resource, scope, access_expires_at, revoked_at')
+      .select('id, user_id, resource, scope, access_expires_at, revoked_at, last_used_at')
       .eq('access_token_hash', hashOAuthSecret(key))
       .maybeSingle()
+    if (error) return { ok: false, status: 503, error: 'Credential lookup unavailable.' }
     if (
       !tokenRow ||
       tokenRow.revoked_at ||
@@ -227,10 +251,7 @@ export async function resolveBearerPrincipal(
     ) {
       return { ok: false, status: 403, error: 'Invalid or expired OAuth access token.' }
     }
-    void admin
-      .from('oauth_tokens')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('id', tokenRow.id)
+    recordUsage('oauth_tokens', tokenRow)
     const { data: profile } = await admin
       .from('users')
       .select('display_name, email')
@@ -280,7 +301,7 @@ export async function resolveBearerPrincipal(
 }
 
 const DOC_COLUMNS =
-  'id, owner_id, editor_engine, share_token, share_code, share_can_edit, title, visibility, folder_id, workspace_id'
+  'id, owner_id, type, editor_engine, share_token, share_code, share_can_edit, title, visibility, folder_id, workspace_id'
 
 /**
  * Resolve a request to an authorization context for one document.
@@ -293,8 +314,23 @@ export async function resolveDocAuth(
   req: NextRequest,
   documentId: string,
   need: 'read' | 'write',
+  options?: { content?: boolean; signal?: AbortSignal },
 ): Promise<ApiAuthContext> {
-  const admin = createAdminClient()
+  const admin = createAdminClient(options?.signal)
+  async function readDocument() {
+    const columns = options?.content
+      ? DOC_COLUMNS + ', html_content, updated_at, source_format, source_markdown, content_revision, region_sync_engine'
+      : DOC_COLUMNS
+    const load = (fields: string) => admin.from('documents').select(fields)
+      .eq('id', documentId).maybeSingle()
+    let result = await load(columns)
+    if (options?.content && ['42703', 'PGRST204'].includes(result.error?.code ?? '')) {
+      // Legacy installations may predate Markdown / Yjs columns.
+      result = await load('*')
+    }
+    if (result.error) throw result.error
+    return result.data as unknown as ApiDocument | null
+  }
   const key = bearerToken(req)
   const token = docToken(req)
 
@@ -316,18 +352,14 @@ export async function resolveDocAuth(
     const principal = await resolveBearerPrincipal(admin, req, key)
     if (!principal.ok) return principal
 
-    const { data: doc } = await admin
-      .from('documents')
-      .select(DOC_COLUMNS)
-      .eq('id', documentId)
-      .maybeSingle()
+    const doc = await readDocument()
 
     // 404 (not 403) for a doc the credential can't reach — don't leak existence.
     if (!doc) {
       return { ok: false, status: 404, error: 'Document not found.' }
     }
 
-    const document = doc as ApiDocument
+    const document = doc
     let authorized = document.owner_id === principal.userId
 
     if (!authorized) {
@@ -398,17 +430,13 @@ export async function resolveDocAuth(
   }
 
   // --- Mode 2: per-doc share token ---
-  const { data: doc } = await admin
-    .from('documents')
-    .select(DOC_COLUMNS)
-    .eq('id', documentId)
-    .maybeSingle()
+  const doc = await readDocument()
 
   if (!doc) {
     return { ok: false, status: 404, error: 'Document not found.' }
   }
 
-  const document = doc as ApiDocument
+  const document = doc
   if (document.visibility === 'private') {
     return { ok: false, status: 403, error: 'Link sharing is disabled for this document.' }
   }

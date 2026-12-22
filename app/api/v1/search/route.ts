@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
         headers:
           site.access === 'private'
             ? { 'Cache-Control': 'private, no-store' }
-            : { 'Cache-Control': 'public, max-age=30' },
+            : { 'Cache-Control': 'public, no-cache, must-revalidate' },
       },
     )
   }
@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
   if (!limit.ok) return jsonError(429, 'Rate limit exceeded. Retry shortly.')
 
   const results = await retrieve({ kind: 'workspace', ownerId: auth.userId }, q, 20)
-  return NextResponse.json({ results: results.map(serialize) })
+  return NextResponse.json({ results: results.map(serialize) }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 function serialize(r: {

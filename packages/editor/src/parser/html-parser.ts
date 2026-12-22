@@ -193,6 +193,8 @@ function sanitizeHtml(html: string, allowInlineScripts = false): string {
   return cleaned
 }
 
+export class RegionPayloadError extends Error {}
+
 /**
  * Parses HTML into a DOM tree and marks editable regions.
  *
@@ -227,6 +229,8 @@ export function parseHtml(
      * to preserve the historical import behavior.
      */
     recollectExistingRegions?: boolean
+    /** A shell alone has no content to import. Reject it before any writes. */
+    rejectRegionPlaceholders?: boolean
   },
 ): ParsedDocument {
   const cleanHtml = sanitizeHtml(rawHtml, options?.allowInlineScripts ?? false)
@@ -265,6 +269,9 @@ export function parseHtml(
       const key = allocateRegionKey($el)
       $el.attr('data-editable-region', key)
       const innerHtml = $el.html() ?? ''
+      if (options.rejectRegionPlaceholders && /\{\{region-[a-z0-9_-]+\}\}/i.test(innerHtml)) {
+        throw new RegionPayloadError('Unresolved region placeholder. Send reconstructed HTML with region content or PATCH individual regions.')
+      }
       // Already in shell form ({{key}} placeholder) — nothing to collect.
       if (innerHtml.trim() === `{{${key}}}`) {
         regions[key] = regions[key] ?? ''
@@ -392,7 +399,7 @@ export function parseHtml(
       shellHtml = $.html()
     } else {
       const headAssets = $('head')
-        .children('style, link[rel="stylesheet"]')
+        .children('style, link[rel="stylesheet"], script')
         .toArray()
         .map((node) => $.html(node))
         .join('\n')

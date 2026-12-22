@@ -1,6 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getRenderedHtml, getPublishedPdfUrl } from '@/lib/actions/documents'
+import { publicResponse } from '@/lib/public-response'
+import { readPages } from '@/lib/db-pages'
+import { renderDocumentHtml } from '@/lib/render-document'
+import { getPublishedPdfUrl } from '@/lib/actions/documents'
 import { folderRoleForUser } from '@/lib/access/folder-access'
 import {
   getSiteBySlugOps,
@@ -34,7 +37,7 @@ import {
  * OG tags and view tracker use.
  *
  * Caching:
- *   public sites / standalone docs → public, max-age=60, SWR 1d (edge)
+ *   public sites / standalone docs → validate on every request (ETag)
  *   private sites (wiki mode)      → private, no-store + noindex —
  *                                    NEVER the public header (a cached
  *                                    private page would leak at the CDN)
@@ -57,12 +60,12 @@ export async function GET(
   if (segments.length === 1) {
     const { data: doc, error } = await admin
       .from('documents')
-      .select('id, title, published_at, type, pdf_storage_path, shared_to_articles')
+      .select('id, title, published_at, html_content, editor_engine, type, pdf_storage_path, shared_to_articles')
       .eq('published_slug', first)
       .maybeSingle()
 
     if (!error && doc && doc.published_at) {
-      return serveStandaloneDoc(doc, first, url)
+      return serveStandaloneDoc(doc, first, url, request, admin)
     }
 
     // Fall through: is it a site? Serve its index page.
@@ -104,10 +107,14 @@ async function serveStandaloneDoc(
     title: string | null
     type: string | null
     pdf_storage_path: string | null
+    html_content: string
+    editor_engine: string | null
     shared_to_articles: boolean | null
   },
   slug: string,
   url: URL,
+  request: Request,
+  admin: ReturnType<typeof createAdminClient>,
 ) {
   const isPrint = url.searchParams.get('print') === '1'
   const indexable =
@@ -123,18 +130,15 @@ async function serveStandaloneDoc(
       url,
       { indexable },
     )
-    return new Response(pdfViewerHtml, {
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
-        'X-Robots-Tag': indexable
-          ? 'index, follow, max-image-preview:large'
-          : 'noindex, nofollow, noarchive',
-      },
+    return publicResponse(request, pdfViewerHtml, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-Robots-Tag': indexable
+        ? 'index, follow, max-image-preview:large'
+        : 'noindex, nofollow, noarchive',
     })
   }
 
-  const html = await getRenderedHtml(doc.id)
+  const html = await renderDocumentHtml(admin, doc.id, doc)
   if (!html) return html404()
 
   const pagePath = `/site/${encodeURIComponent(slug)}`
@@ -150,14 +154,11 @@ async function serveStandaloneDoc(
   const withTracker = skipTracker ? withOg : injectViewTracker(withOg, pagePath)
   const responseHtml = isPrint ? withPrintHelpers(withOg) : withTracker
 
-  return new Response(responseHtml, {
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
-      'X-Robots-Tag': indexable
-        ? 'index, follow, max-image-preview:large'
-        : 'noindex, nofollow, noarchive',
-    },
+  return publicResponse(request, responseHtml, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'X-Robots-Tag': indexable
+      ? 'index, follow, max-image-preview:large'
+      : 'noindex, nofollow, noarchive',
   })
 }
 
@@ -201,14 +202,15 @@ async function serveSitePage(
 
   // Resolve the page: explicit slug, else the index page, else the
   // first page by position.
-  const baseSelect = 'id, title, page_slug, type, pdf_storage_path'
+  const baseSelect = 'id, title, page_slug, type, editor_engine, html_content'
   let page:
     | {
         id: string
         title: string | null
         page_slug: string | null
         type: string | null
-        pdf_storage_path: string | null
+        editor_engine: string | null
+        html_content: string
       }
     | null = null
   if (pageSlug) {
@@ -225,6 +227,7 @@ async function serveSitePage(
       .select(baseSelect)
       .eq('site_id', site.id)
       .eq('id', site.index_document_id)
+      .not('page_slug', 'is', null)
       .maybeSingle()
     page = data
   }
@@ -234,7 +237,7 @@ async function serveSitePage(
       .select(baseSelect)
       .eq('site_id', site.id)
       .not('page_slug', 'is', null)
-      .order('page_position', { ascending: true })
+      .order('page_position').order('id')
       .limit(1)
       .maybeSingle()
     page = data
@@ -242,7 +245,12 @@ async function serveSitePage(
 
   if (!page) return html404()
 
-  const html = await getRenderedHtml(page.id)
+  const isPrint = url.searchParams.get('print') === '1'
+  const needsNav = !isPrint && site.theme?.chrome !== 'none'
+  const [html, nav] = await Promise.all([
+    renderDocumentHtml(admin, page.id, page),
+    needsNav ? getSitePageNavOps(admin, site) : [],
+  ])
   if (!html) return html404()
 
   const effectivePageSlug = page.page_slug ?? ''
@@ -250,7 +258,6 @@ async function serveSitePage(
     ? `${basePath}/${encodeURIComponent(pageSlug)}`
     : basePath || '/'
 
-  const isPrint = url.searchParams.get('print') === '1'
   const skipTracker = isPrint || url.searchParams.get('notrack') === '1'
 
   let out = injectOpenGraphTags(
@@ -262,8 +269,7 @@ async function serveSitePage(
     { indexable: !isPrivate && !isPrint },
   )
 
-  if (!isPrint) {
-    const nav = await getSitePageNavOps(admin, site)
+  if (needsNav) {
     const chrome = buildSiteChrome({
       siteSlug: site.slug,
       siteName: site.name,
@@ -281,19 +287,13 @@ async function serveSitePage(
   if (!skipTracker && !isPrivate) out = injectViewTracker(out, pagePath)
   if (isPrint) out = withPrintHelpers(out)
 
-  return new Response(out, {
-    headers: isPrivate
-      ? {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'private, no-store',
-          'X-Robots-Tag': 'noindex, nofollow',
-        }
-      : {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
-          'X-Robots-Tag': 'index, follow',
-        },
-  })
+  const headers = { 'Content-Type': 'text/html; charset=utf-8' }
+  if (isPrivate) {
+    return new Response(out, {
+      headers: { ...headers, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+    })
+  }
+  return publicResponse(request, out, { ...headers, 'X-Robots-Tag': 'index, follow' })
 }
 
 // ── Per-site sitemap + robots ─────────────────────────────────────────
@@ -307,17 +307,17 @@ async function serveSiteSitemap(site: Site, url: URL, request: Request) {
   const origin = customDomain ? `https://${customDomain}` : url.origin
   const basePath = customDomain ? '' : `/site/${encodeURIComponent(site.slug)}`
 
-  const { data: pages } = await admin
+  const pages = await readPages((from, to) => admin
     .from('documents')
-    .select('page_slug, updated_at')
+    .select('page_slug')
     .eq('site_id', site.id)
     .not('page_slug', 'is', null)
     .is('parent_document_id', null)
-    .order('page_position', { ascending: true })
+    .order('page_position').order('id').range(from, to))
 
   const urls = [
     `${origin}${basePath || '/'}`,
-    ...((pages ?? []) as Array<{ page_slug: string; updated_at: string | null }>).map(
+    ...pages.map(
       (p) => `${origin}${basePath}/${encodeURIComponent(p.page_slug)}`,
     ),
   ]
@@ -325,11 +325,8 @@ async function serveSiteSitemap(site: Site, url: URL, request: Request) {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
 </urlset>`
-  return new Response(body, {
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
-    },
+  return publicResponse(request, body, {
+    'Content-Type': 'application/xml; charset=utf-8',
   })
 }
 
@@ -341,11 +338,8 @@ async function serveSiteRobots(site: Site, url: URL, request: Request) {
     site.access === 'private'
       ? 'User-agent: *\nDisallow: /\n'
       : `User-agent: *\nAllow: /\nSitemap: ${origin}${basePath}/sitemap.xml\n`
-  return new Response(body, {
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
-    },
+  return publicResponse(request, body, {
+    'Content-Type': 'text/plain; charset=utf-8',
   })
 }
 

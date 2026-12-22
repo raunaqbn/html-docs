@@ -82,40 +82,38 @@ create or replace function search_pages(
 )
 language sql stable as $$
   with q as (select websearch_to_tsquery('english', p_query) as tsq),
+  -- Scope before ranking. Carry only the winning region id through the
+  -- sort, then strip markup and generate a headline once per returned hit.
+  scoped as (
+    select d.id, d.title, d.page_slug, d.site_id, d.published_slug, d.title_tsv
+    from documents d
+    where d.parent_document_id is null
+      and (p_site_id is null or (d.site_id = p_site_id and d.page_slug is not null))
+      and (p_owner_id is null or d.owner_id = p_owner_id)
+  ),
   region_hits as (
-    select r.document_id,
-           max(ts_rank(r.tsv, q.tsq)) as region_rank,
-           (array_agg(
-              ts_headline('english',
-                left(html_docs_strip_tags(r.content), 4000), q.tsq,
-                'MaxWords=24, MinWords=8, MaxFragments=1')
-              order by ts_rank(r.tsv, q.tsq) desc
-            ))[1] as best_snippet
-    from editable_regions r, q
+    select distinct on (r.document_id)
+           r.document_id, r.id as region_id, ts_rank(r.tsv, q.tsq) as region_rank
+    from scoped d join editable_regions r on r.document_id = d.id cross join q
     where r.tsv @@ q.tsq
-    group by r.document_id
+    order by r.document_id, region_rank desc, r.id
   ),
-  title_hits as (
-    select d.id as document_id, ts_rank(d.title_tsv, q.tsq) as title_rank
-    from documents d, q
-    where d.title_tsv @@ q.tsq
-  ),
-  merged as (
-    select coalesce(rh.document_id, th.document_id) as document_id,
-           coalesce(th.title_rank, 0) * 4 + coalesce(rh.region_rank, 0) as score,
-           rh.best_snippet
-    from region_hits rh
-    full outer join title_hits th on th.document_id = rh.document_id
+  winners as (
+    select d.id, d.title, d.page_slug, d.site_id, d.published_slug, rh.region_id,
+           (coalesce(ts_rank(d.title_tsv, q.tsq), 0) * 4 +
+             coalesce(rh.region_rank, 0))::real as score
+    from scoped d cross join q left join region_hits rh on rh.document_id = d.id
+    where d.title_tsv @@ q.tsq or rh.region_id is not null
+    order by score desc, d.id
+    limit greatest(1, least(p_limit, 50))
   )
-  select d.id, d.title, d.page_slug, d.site_id, d.published_slug,
-         m.score, m.best_snippet
-  from merged m
-  join documents d on d.id = m.document_id
-  where d.parent_document_id is null
-    and (p_site_id is null or d.site_id = p_site_id)
-    and (p_owner_id is null or d.owner_id = p_owner_id)
-  order by m.score desc
-  limit greatest(1, least(p_limit, 50))
+  select w.id, w.title, w.page_slug, w.site_id, w.published_slug, w.score,
+         case when w.region_id is not null then
+           ts_headline('english', left(html_docs_strip_tags(r.content), 4000),
+                       q.tsq, 'MaxWords=24, MinWords=8, MaxFragments=1')
+         end
+  from winners w cross join q left join editable_regions r on r.id = w.region_id
+  order by w.score desc, w.id
 $$;
 
 -- ── Backfill (batched; re-run until it reports 0 rows) ────────────────

@@ -6,6 +6,8 @@ import {
   DocumentRevisionConflictError,
 } from '@/lib/document-api-ops'
 import { guardDocRequest, jsonError } from '../../_helpers'
+import { RegionPayloadError } from '@/lib/html-parser'
+import { timedRead } from '../../_read'
 import { apiActor } from '../../_auth'
 import { parseDocPayload, buildDocUrl } from '../_shared'
 import { getShareBaseUrl } from '@/lib/share-url'
@@ -51,67 +53,64 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const { id } = await params
-    const guard = await guardDocRequest(req, id, 'read')
-    if ('error' in guard) return guard.error
-    const { admin, document } = guard.ctx
+  return timedRead(req, async (signal, mark) => {
+    try {
+      const { id } = await params
+      const guard = await guardDocRequest(req, id, 'read', { content: true, signal })
+      mark('auth_doc')
+      if ('error' in guard) return guard.error
+      const { admin, document } = guard.ctx
 
-    const { data: full } = await admin
-      .from('documents')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle()
-    if (!full) return jsonError(404, 'Document not found.')
+      const revision = Number(document.content_revision)
+      if (
+        req.headers.get('accept')?.includes('text/markdown') &&
+        document.source_format === 'markdown' &&
+        typeof document.source_markdown === 'string'
+      ) {
+        return new NextResponse(document.source_markdown, {
+          headers: {
+            'Content-Type': 'text/markdown; charset=utf-8',
+            ...(Number.isSafeInteger(revision)
+              ? { ETag: etagForRevision(revision) }
+              : {}),
+          },
+        })
+      }
 
-    const revision = Number(full.content_revision)
-    if (
-      req.headers.get('accept')?.includes('text/markdown') &&
-      full.source_format === 'markdown' &&
-      typeof full.source_markdown === 'string'
-    ) {
-      return new NextResponse(full.source_markdown, {
-        headers: {
-          'Content-Type': 'text/markdown; charset=utf-8',
-          ...(Number.isSafeInteger(revision)
-            ? { ETag: etagForRevision(revision) }
-            : {}),
+      const regions =
+        document.editor_engine === 'structured'
+          ? []
+          : await fetchAllRegionsAdmin(admin, id)
+      mark('regions')
+
+      return NextResponse.json(
+        {
+          id,
+          title: document.title,
+          visibility: document.visibility,
+          editor_engine:
+            document.editor_engine === 'structured' ? 'structured' : 'regions',
+          share_can_edit: Boolean(document.share_can_edit),
+          html_content: document.html_content,
+          source_format:
+            document.source_format === 'markdown' ? 'markdown' : 'html',
+          markdown:
+            document.source_format === 'markdown' ? document.source_markdown : null,
+          regions,
+          updated_at: document.updated_at,
+          revision: Number.isSafeInteger(revision) ? revision : null,
+          region_sync_engine:
+            document.region_sync_engine === 'yjs' ? 'yjs' : 'legacy',
         },
-      })
+        Number.isSafeInteger(revision)
+          ? { headers: { ETag: etagForRevision(revision) } }
+          : undefined,
+      )
+    } catch (error) {
+      console.error('[v1/docs/:id] read failed:', error)
+      return jsonError(500, 'Failed to read document.')
     }
-
-    const regions =
-      document.editor_engine === 'structured'
-        ? []
-        : await fetchAllRegionsAdmin(admin, id)
-
-    return NextResponse.json(
-      {
-        id,
-        title: document.title,
-        visibility: document.visibility,
-        editor_engine:
-          document.editor_engine === 'structured' ? 'structured' : 'regions',
-        share_can_edit: Boolean(document.share_can_edit),
-        html_content: full.html_content,
-        source_format:
-          full.source_format === 'markdown' ? 'markdown' : 'html',
-        markdown:
-          full.source_format === 'markdown' ? full.source_markdown : null,
-        regions,
-        updated_at: full.updated_at,
-        revision: Number.isSafeInteger(revision) ? revision : null,
-        region_sync_engine:
-          full.region_sync_engine === 'yjs' ? 'yjs' : 'legacy',
-      },
-      Number.isSafeInteger(revision)
-        ? { headers: { ETag: etagForRevision(revision) } }
-        : undefined,
-    )
-  } catch (error) {
-    console.error('[v1/docs/:id] read failed:', error)
-    return jsonError(500, 'Failed to read document.')
-  }
+  })
 }
 
 export async function PUT(
@@ -141,7 +140,6 @@ export async function PUT(
     const expectedRevision = ifMatch ?? currentRevision
 
     if (
-      document.editor_engine === 'structured' &&
       ifMatch !== null &&
       ifMatch !== currentRevision
     ) {
@@ -179,16 +177,14 @@ export async function PUT(
       )
     }
 
-    // Snapshot the PRE-update state so the change is restorable from the
-    // version history panel. Best-effort — a snapshot failure is logged
-    // inside the helper and does not block the update.
-    await snapshotDocumentVersion(admin, id, apiActor(guard.ctx))
-
     let replaced: {
       revision: number | null
       regionSyncEngine: 'legacy' | 'yjs'
     }
     if (document.editor_engine === 'structured') {
+      if (!await snapshotDocumentVersion(admin, id, apiActor(guard.ctx))) {
+        return jsonError(503, 'Could not save a version before replacement.')
+      }
       // Narrowed by the validation above.
       const sourceMarkdown = payload.sourceMarkdown!
       const currentProjection = await refreshStructuredProjection(id, {
@@ -224,7 +220,7 @@ export async function PUT(
         id,
         payload.html,
         payload.title,
-        { expectedRevision },
+        { expectedRevision, snapshotAuthor: apiActor(guard.ctx) },
       )
     }
 
@@ -262,6 +258,7 @@ export async function PUT(
           : undefined,
     })
   } catch (error) {
+    if (error instanceof RegionPayloadError) return jsonError(422, error.message)
     console.error('[v1/docs/:id] update failed:', error)
     if (error instanceof DocumentRevisionConflictError) {
       return NextResponse.json(

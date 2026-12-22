@@ -18,7 +18,7 @@ export function isUnconfiguredPreview() {
  * without further filtering. The service role key is in env (`SUPABASE_-
  * SERVICE_ROLE_KEY`) and must never be sent to the browser.
  */
-export function createAdminClient() {
+export function createAdminClient(signal?: AbortSignal) {
   const url = process.env.SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !serviceKey) {
@@ -27,6 +27,14 @@ export function createAdminClient() {
     )
   }
   return createSupabaseClient(url, serviceKey, {
+    // Retain the runtime's pooled fetch and PostgREST idempotent retries.
+    // A shared signal also bounds auth.getUser(), which bypasses PostgREST.
+    global: signal ? {
+      fetch: (input, init) => fetch(input, {
+        ...init,
+        signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal,
+      }),
+    } : undefined,
     auth: { autoRefreshToken: false, persistSession: false },
   })
 }

@@ -6,6 +6,7 @@
  * the user — the same posture as lib/document-api-ops.ts.
  */
 
+import { idBatches, mapBounded, readPages } from './db-pages'
 import { revalidatePath } from 'next/cache'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { getFolderChain } from '@/lib/access/folder-access'
@@ -108,34 +109,32 @@ export async function collectSiteFolderIds(
   admin: AdminClient,
   rootFolderId: string,
 ): Promise<string[]> {
-  const ids: string[] = [rootFolderId]
+  const ids = new Set([rootFolderId])
   let frontier = [rootFolderId]
-  for (let i = 0; i < 25 && frontier.length > 0; i++) {
-    const { data } = await admin
-      .from('folders')
-      .select('id')
-      .in('parent_folder_id', frontier)
-    const next = (data ?? [])
-      .map((r: { id: string }) => r.id)
-      .filter((id) => !ids.includes(id))
-    if (next.length === 0) break
-    ids.push(...next)
-    frontier = next
+  for (let i = 0; i < 25 && frontier.length; i++) {
+    const batches = await mapBounded(idBatches(frontier), 3, ids =>
+      readPages((from, to) => admin.from('folders').select('id')
+        .in('parent_folder_id', ids).order('id').range(from, to)))
+    frontier = []
+    for (const row of batches.flat()) {
+      if (ids.has(row.id)) continue
+      ids.add(row.id)
+      frontier.push(row.id)
+    }
   }
-  return ids
+  return [...ids]
 }
 
 export async function getSitePagesOps(
   admin: AdminClient,
   siteId: string,
 ): Promise<SitePage[]> {
-  const { data } = await admin
+  return readPages((from, to) => admin
     .from('documents')
     .select('id, title, page_slug, page_position, folder_id, published_at')
     .eq('site_id', siteId)
     .is('parent_document_id', null)
-    .order('page_position', { ascending: true })
-  return (data as SitePage[]) ?? []
+    .order('page_position').order('id').range(from, to))
 }
 
 /**
@@ -146,55 +145,48 @@ export async function getSitePageNavOps(
   admin: AdminClient,
   site: Site,
 ): Promise<SitePageNav[]> {
-  const [{ data: docs }, folderIds] = await Promise.all([
-    admin
-      .from('documents')
-      .select('id, title, page_slug, page_position, folder_id')
-      .eq('site_id', site.id)
-      .not('page_slug', 'is', null)
-      .is('parent_document_id', null)
-      .order('page_position', { ascending: true }),
-    collectSiteFolderIds(admin, site.folder_id),
-  ])
-  if (!docs || docs.length === 0) return []
+  const docs = await readPages((from, to) => admin
+    .from('documents')
+    .select('title, page_slug, page_position, folder_id')
+    .eq('site_id', site.id)
+    .not('page_slug', 'is', null)
+    .is('parent_document_id', null)
+    .order('page_position').order('id').range(from, to))
 
-  const { data: folders } = await admin
-    .from('folders')
-    .select('id, title, parent_folder_id')
-    .in('id', folderIds)
-  const folderById = new Map(
-    (folders ?? []).map(
-      (f: { id: string; title: string; parent_folder_id: string | null }) => [f.id, f],
-    ),
-  )
-
-  const sectionOf = (folderId: string | null): string => {
-    if (!folderId || folderId === site.folder_id) return ''
-    let current = folderById.get(folderId)
-    let last: { title: string } | undefined
-    for (let i = 0; current && i < 25; i++) {
-      if (current.id === site.folder_id) return last?.title ?? ''
-      last = current
-      current = current.parent_folder_id
-        ? folderById.get(current.parent_folder_id)
-        : undefined
+  // Walk only the ancestors of folders represented in the nav. A flat site
+  // needs no folder queries. Never display titles from outside the root.
+  type Folder = { id: string; title: string; parent_folder_id: string | null }
+  const folders = new Map<string, Folder>()
+  let pending = new Set<string>(docs.map(doc => doc.folder_id).filter(Boolean))
+  pending.delete(site.folder_id)
+  for (let depth = 0; depth < 25 && pending.size; depth++) {
+    const batches = await mapBounded(idBatches([...pending]), 3, async ids => {
+      const { data, error } = await admin.from('folders')
+        .select('id, title, parent_folder_id').in('id', ids)
+      if (error) throw error
+      return data ?? []
+    })
+    pending = new Set()
+    for (const folder of batches.flat()) folders.set(folder.id, folder)
+    for (const { parent_folder_id: parent } of batches.flat()) {
+      if (parent && parent !== site.folder_id && !folders.has(parent)) pending.add(parent)
     }
-    return last?.title ?? ''
   }
 
-  return (
-    docs as Array<{
-      id: string
-      title: string | null
-      page_slug: string
-      page_position: number
-      folder_id: string | null
-    }>
-  ).map((d) => ({
-    title: d.title || 'Untitled',
-    pageSlug: d.page_slug,
-    position: d.page_position,
-    section: sectionOf(d.folder_id),
+  function sectionOf(folderId: string | null) {
+    let current = folderId && folders.get(folderId)
+    for (let depth = 0; current && depth < 25; depth++) {
+      if (current.parent_folder_id === site.folder_id) return current.title
+      current = current.parent_folder_id ? folders.get(current.parent_folder_id) : undefined
+    }
+    return ''
+  }
+
+  return docs.map(doc => ({
+    title: doc.title || 'Untitled',
+    pageSlug: doc.page_slug,
+    position: doc.page_position,
+    section: sectionOf(doc.folder_id),
   }))
 }
 
@@ -207,27 +199,18 @@ export async function getSitePageNavOps(
  */
 export async function adoptSiteDocuments(admin: AdminClient, site: Site): Promise<void> {
   const folderIds = await collectSiteFolderIds(admin, site.folder_id)
-  const { data: docs } = await admin
-    .from('documents')
-    .select('id, title, page_slug, page_position, site_id')
-    .in('folder_id', folderIds)
-    .is('parent_document_id', null)
-    .order('updated_at', { ascending: true })
-  if (!docs || docs.length === 0) return
-
-  const taken = new Set<string>(
-    docs
-      .map((d: { page_slug: string | null }) => d.page_slug)
-      .filter(Boolean) as string[],
-  )
+  const groups = await mapBounded(idBatches(folderIds), 3, ids =>
+    readPages((from, to) => admin
+      .from('documents')
+      .select('id, title, page_slug, site_id, updated_at')
+      .in('folder_id', ids)
+      .is('parent_document_id', null)
+      .order('updated_at').order('id').range(from, to)))
+  const docs = groups.flat().sort((a, b) =>
+    a.updated_at?.localeCompare(b.updated_at) || a.id.localeCompare(b.id))
+  const taken = new Set(docs.map(doc => doc.page_slug).filter(Boolean))
   let position = 0
-  for (const doc of docs as Array<{
-    id: string
-    title: string | null
-    page_slug: string | null
-    page_position: number
-    site_id: string | null
-  }>) {
+  await mapBounded(docs, 4, async doc => {
     position += 10
     const update: Record<string, unknown> = {}
     if (doc.site_id !== site.id) update.site_id = site.id
@@ -241,9 +224,10 @@ export async function adoptSiteDocuments(admin: AdminClient, site: Site): Promis
       update.page_position = position
     }
     if (Object.keys(update).length > 0) {
-      await admin.from('documents').update(update).eq('id', doc.id)
+      const { error } = await admin.from('documents').update(update).eq('id', doc.id)
+      if (error) throw error
     }
-  }
+  })
 }
 
 /**

@@ -19,7 +19,7 @@ const EMBED_BATCH_SIZE = 100
 export const EMBED_DIM = 1536
 
 /** Batch-embed texts. Returns one vector per input, in order. */
-export async function embedTexts(texts: string[]): Promise<number[][]> {
+export async function embedTexts(texts: string[], timeoutMs = 30_000): Promise<number[][]> {
   if (texts.length === 0) return []
   if (!OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set')
 
@@ -28,6 +28,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
     const batch = texts.slice(start, start + EMBED_BATCH_SIZE)
     const res = await fetch('https://api.openai.com/v1/embeddings', {
       method: 'POST',
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${OPENAI_API_KEY}`,
@@ -52,7 +53,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
 
 /** Embed a single text. */
 export async function embedText(text: string): Promise<number[]> {
-  const [vec] = await embedTexts([text])
+  const [vec] = await embedTexts([text], 5_000)
   return vec
 }
 

@@ -35,7 +35,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { resolveAccountAuth } from '../../../_auth'
+import { apiActor, resolveAccountAuth } from '../../../_auth'
 import { jsonError } from '../../../_helpers'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { markdownToHtmlDoc } from '@/lib/markdown-to-html'
@@ -44,7 +44,8 @@ import {
   replaceDocumentContent,
 } from '@/lib/document-api-ops'
 import { isValidPageSlug, slugifyTitle, type Site } from '@/lib/site-ops'
-import { revalidatePath } from 'next/cache'
+import { revalidateDocumentPaths } from '@/lib/document-cache'
+import { idBatches, mapBounded, readPages } from '@/lib/db-pages'
 
 const MAX_PAGES_PER_CALL = 50
 
@@ -91,7 +92,7 @@ export async function POST(
   } catch {
     return jsonError(400, 'Invalid JSON body.')
   }
-  const pages = body.pages ?? []
+  const pages = body?.pages ?? []
   if (!Array.isArray(pages) || pages.length === 0) {
     return jsonError(400, 'pages array is required.')
   }
@@ -99,166 +100,135 @@ export async function POST(
     return jsonError(413, `At most ${MAX_PAGES_PER_CALL} pages per call — chunk the manifest.`)
   }
 
-  // Existing synced pages, keyed by source path.
-  const { data: existingRows } = await admin
-    .from('documents')
-    .select('id, title, page_slug, sync_source_path, sync_hash')
-    .eq('site_id', site.id)
-    .not('sync_source_path', 'is', null)
-  const existingByPath = new Map(
-    (existingRows ?? []).map(
-      (r: {
-        id: string
-        title: string | null
-        page_slug: string | null
-        sync_source_path: string
-        sync_hash: string | null
-      }) => [r.sync_source_path, r],
-    ),
-  )
-
-  // Section folders (direct children of the site root), created on demand.
-  const { data: childFolders } = await admin
-    .from('folders')
-    .select('id, title')
-    .eq('parent_folder_id', site.folder_id)
-  const sectionFolders = new Map(
-    (childFolders ?? []).map((f: { id: string; title: string }) => [f.title, f.id]),
-  )
-  const folderForSection = async (section: string | undefined): Promise<string> => {
-    if (!section) return site.folder_id
-    const hit = sectionFolders.get(section)
-    if (hit) return hit
-    const { data: created, error } = await admin
-      .from('folders')
-      .insert({ owner_id: site.owner_id, title: section, parent_folder_id: site.folder_id })
-      .select('id')
-      .single()
-    if (error || !created) return site.folder_id
-    sectionFolders.set(section, created.id)
-    return created.id
-  }
-
-  // Taken page slugs within the site (for collision-free assignment).
-  const { data: slugRows } = await admin
-    .from('documents')
-    .select('id, page_slug')
-    .eq('site_id', site.id)
-    .not('page_slug', 'is', null)
-  const takenSlugs = new Map(
-    (slugRows ?? []).map((r: { id: string; page_slug: string }) => [r.page_slug, r.id]),
-  )
-
-  const results: PageResult[] = []
   const seenPaths = new Set<string>()
-
   for (const page of pages) {
-    if (!page.path) {
-      results.push({ path: '', status: 'error', error: 'path is required' })
-      continue
+    if (typeof page?.path !== 'string' || !page.path.trim() || seenPaths.has(page.path)) {
+      return jsonError(400, 'Each page must have a unique, non-empty path.')
     }
     seenPaths.add(page.path)
-    const existing = existingByPath.get(page.path)
+  }
 
-    // Unchanged → skip.
-    if (existing && page.hash && existing.sync_hash === page.hash) {
-      results.push({
-        path: page.path,
-        status: 'skipped',
-        document_id: existing.id,
-        page_slug: existing.page_slug ?? undefined,
+  // One paginated inventory supplies both path lookup and slug reservation.
+  // A failed inventory must never be mistaken for an empty site.
+  const inventory = await readPages((from, to) => admin.from('documents')
+    .select('id, page_slug, sync_source_path, sync_hash')
+    .eq('site_id', site.id).order('id').range(from, to))
+  const existingByPath = new Map<string, typeof inventory[number]>()
+  const takenSlugs = new Map<string, string>()
+  for (const row of inventory) {
+    if (row.page_slug) takenSlugs.set(row.page_slug, row.id)
+    if (row.sync_source_path) existingByPath.set(row.sync_source_path, row)
+  }
+
+  const sections = new Map<string, Promise<string>>()
+  if (pages.some(page => page.section && !existingByPath.has(page.path))) {
+    const folders = await readPages((from, to) => admin.from('folders')
+      .select('id, title').eq('parent_folder_id', site.folder_id)
+      .order('id').range(from, to))
+    for (const folder of folders) sections.set(folder.title, Promise.resolve(folder.id))
+  }
+
+  async function folderForSection(section?: string): Promise<string> {
+    if (!section) return site.folder_id
+    const existing = sections.get(section)
+    if (existing) return existing
+    const pending = admin.from('folders')
+      .insert({ owner_id: site.owner_id, title: section, parent_folder_id: site.folder_id })
+      .select('id').single().then(({ data, error }) => {
+        if (error || !data) throw new Error('Failed to create section folder.')
+        return String(data.id)
       })
-      continue
-    }
+    const folder = Promise.resolve(pending)
+    sections.set(section, folder)
+    return folder
+  }
 
-    const title = page.title || titleFromPath(page.path)
-    const html =
-      page.html ?? (page.markdown != null ? markdownToHtmlDoc(page.markdown, title) : null)
-    if (html == null) {
-      results.push({
-        path: page.path,
-        status: 'error',
-        error: 'markdown or html is required for new/changed pages',
-      })
-      continue
+  // Reserve slugs synchronously in input order, before each worker's first
+  // await. Bound parallelism: some pages can start a headless browser.
+  const results = await mapBounded(pages, 3, async (page): Promise<PageResult> => {
+    const path = page.path
+    const existing = existingByPath.get(path)
+    if (existing?.page_slug && page.hash && existing.sync_hash === page.hash) {
+      return { path, status: 'skipped', document_id: existing.id, page_slug: existing.page_slug }
     }
-
+    let documentId = existing?.id
     try {
-      if (existing) {
-        // Changed → replace content (snapshots a version first).
-        await replaceDocumentContent(admin, existing.id, html, title)
-        const update: Record<string, unknown> = {
-          sync_hash: page.hash ?? null,
-        }
-        if (page.order !== undefined) update.page_position = page.order
-        if (page.slug && isValidPageSlug(page.slug) && page.slug !== existing.page_slug) {
-          const holder = takenSlugs.get(page.slug)
-          if (!holder || holder === existing.id) {
-            update.page_slug = page.slug
-            takenSlugs.set(page.slug, existing.id)
-          }
-        }
-        await admin.from('documents').update(update).eq('id', existing.id)
-        results.push({
-          path: page.path,
-          status: 'updated',
-          document_id: existing.id,
-          page_slug: (update.page_slug as string) ?? existing.page_slug ?? undefined,
-        })
-      } else {
-        // New → create in the right section folder.
-        const created = await createDocumentFromApi(admin, html, title, site.owner_id)
-        const folderId = await folderForSection(page.section)
-        let slug =
-          page.slug && isValidPageSlug(page.slug) ? page.slug : slugifyTitle(title)
-        let candidate = slug
-        let n = 2
-        while (takenSlugs.has(candidate)) candidate = `${slug}-${n++}`
-        takenSlugs.set(candidate, created.id)
+      const title = page.title || titleFromPath(path)
+      const html = page.html ?? (page.markdown != null ? markdownToHtmlDoc(page.markdown, title) : null)
+      if (!html?.trim()) throw new Error('markdown or html is required for new/changed pages')
 
-        await admin
-          .from('documents')
-          .update({
-            folder_id: folderId,
-            site_id: site.id,
-            page_slug: candidate,
-            page_position: page.order ?? nextPosition(takenSlugs.size),
-            sync_source_path: page.path,
-            sync_hash: page.hash ?? null,
-          })
-          .eq('id', created.id)
-        results.push({
-          path: page.path,
-          status: 'created',
-          document_id: created.id,
-          page_slug: candidate,
-        })
+      const requested = page.slug && isValidPageSlug(page.slug) ? page.slug : null
+      let slug = existing?.page_slug
+      if (requested && (!takenSlugs.has(requested) || takenSlugs.get(requested) === existing?.id)) {
+        slug = requested
       }
-    } catch (e) {
-      console.error('[sites/sync] page failed:', page.path, e)
-      results.push({
-        path: page.path,
-        status: 'error',
-        error: e instanceof Error ? e.message : 'sync failed',
-      })
+      if (!slug) {
+        const base = requested || slugifyTitle(title)
+        slug = base
+        let n = 2
+        while (takenSlugs.has(slug)) {
+          const suffix = '-' + n++
+          slug = base.slice(0, 60 - suffix.length) + suffix
+        }
+      }
+      takenSlugs.set(slug, existing?.id ?? 'reserved')
+      const update: Record<string, unknown> = { sync_hash: page.hash ?? null, page_slug: slug }
+      if (page.order !== undefined) update.page_position = page.order
+      let revision: number | null
+      if (existing) {
+        const replaced = await replaceDocumentContent(admin, existing.id, html, title, {
+          snapshotAuthor: apiActor(auth),
+        })
+        revision = replaced.revision
+      } else {
+        update.page_position ??= nextPosition(takenSlugs.size)
+        update.folder_id = await folderForSection(page.section)
+        update.site_id = site.id
+        update.sync_source_path = path
+        const created = await createDocumentFromApi(admin, html, title, site.owner_id)
+        documentId = created.id
+        revision = created.contentRevision
+      }
+      let write = admin.from('documents').update(update).eq('id', documentId)
+      if (existing) write = write.eq('site_id', site.id).eq('sync_source_path', path)
+      if (revision !== null) write = write.eq('content_revision', revision)
+      const { error } = await write.select('id').single()
+      if (error) throw new Error('Could not save page metadata. Check the document before retrying.')
+      return { path, status: existing ? 'updated' : 'created', document_id: documentId, page_slug: slug }
+    } catch (error) {
+      console.error('[sites/sync] page failed:', path, error)
+      return { path, status: 'error', document_id: documentId,
+        error: error instanceof Error ? error.message : 'sync failed' }
     }
-  }
+  })
 
-  // Prune: archive synced pages missing from the manifest. Never deletes.
-  if (body.prune) {
-    for (const [path, row] of existingByPath) {
-      if (seenPaths.has(path)) continue
-      await admin
-        .from('documents')
+  // Never prune following a partial sync. Scope every archive to this site.
+  if (body.prune && !results.some(result => result.status === 'error')) {
+    const missing = [...existingByPath].filter(([path]) => !seenPaths.has(path))
+    const archived = new Set<string>()
+    for (const ids of idBatches(missing.map(([, row]) => row.id))) {
+      const { data, error } = await admin.from('documents')
         .update({ page_slug: null, sync_hash: null })
-        .eq('id', row.id)
-      results.push({ path, status: 'archived', document_id: row.id })
+        .eq('site_id', site.id).in('id', ids).select('id')
+      if (!error) for (const row of data ?? []) archived.add(row.id)
+    }
+    for (const [path, row] of missing) {
+      results.push(archived.has(row.id)
+        ? { path, status: 'archived', document_id: row.id }
+        : { path, status: 'error', document_id: row.id, error: 'Archive failed.' })
     }
   }
 
-  // Index page + freshness: revalidate the site root; individual pages
-  // ride the 60s SWR window (nav fan-out is intentionally not attempted).
-  revalidatePath(`/site/${site.slug}`)
+  const paths = new Set<string>()
+  for (const result of results) {
+    if (result.status === 'skipped') continue
+    const root = `/site/${site.slug}`
+    paths.add(root)
+    const old = existingByPath.get(result.path)?.page_slug
+    if (old) paths.add(`${root}/${old}`)
+    if (result.page_slug) paths.add(`${root}/${result.page_slug}`)
+  }
+  if (paths.size) await revalidateDocumentPaths(...paths)
 
   const counts = results.reduce(
     (acc, r) => {

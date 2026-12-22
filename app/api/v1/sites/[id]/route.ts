@@ -13,7 +13,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { resolveAccountAuth } from '../../_auth'
 import { jsonError } from '../../_helpers'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { getSitePagesOps, type Site } from '@/lib/site-ops'
+import { readPages } from '@/lib/db-pages'
+import { type Site } from '@/lib/site-ops'
 import { revalidatePath } from 'next/cache'
 
 async function loadOwnedSite(
@@ -46,14 +47,16 @@ export async function GET(
   const guard = await loadOwnedSite(req, id, 'read')
   if ('error' in guard) return guard.error
 
-  const { data: pages } = await guard.admin
+  const pages = await readPages((from, to) => guard.admin
     .from('documents')
     .select('id, title, page_slug, page_position, sync_source_path, sync_hash, updated_at')
     .eq('site_id', guard.site.id)
     .is('parent_document_id', null)
-    .order('page_position', { ascending: true })
+    .order('page_position').order('id').range(from, to))
 
-  return NextResponse.json({ site: guard.site, pages: pages ?? [] })
+  return NextResponse.json({ site: guard.site, pages }, {
+    headers: { 'Cache-Control': 'private, no-store' },
+  })
 }
 
 export async function PATCH(

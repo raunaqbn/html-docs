@@ -1,3 +1,4 @@
+import { timedRead } from '../../../_read'
 import { NextRequest, NextResponse } from 'next/server'
 import {
   listCommentsAdmin,
@@ -37,25 +38,29 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const { id } = await params
-    const guard = await guardDocRequest(req, id, 'read')
-    if ('error' in guard) return guard.error
-    const { admin } = guard.ctx
+  return timedRead(req, async (signal, mark) => {
+    try {
+      const { id } = await params
+      const guard = await guardDocRequest(req, id, 'read', { signal })
+      mark('auth_doc')
+      if ('error' in guard) return guard.error
+      const { admin } = guard.ctx
 
-    const resolvedParam = req.nextUrl.searchParams.get('resolved')
-    const resolved =
-      resolvedParam === 'true' || resolvedParam === 'false'
-        ? (resolvedParam as 'true' | 'false')
-        : 'all'
-    const regionKey = req.nextUrl.searchParams.get('region_key') || undefined
+      const resolvedParam = req.nextUrl.searchParams.get('resolved')
+      const resolved =
+        resolvedParam === 'true' || resolvedParam === 'false'
+          ? (resolvedParam as 'true' | 'false')
+          : 'all'
+      const regionKey = req.nextUrl.searchParams.get('region_key') || undefined
 
-    const comments = await listCommentsAdmin(admin, id, { resolved, regionKey })
-    return NextResponse.json({ comments })
-  } catch (error) {
-    console.error('[v1/docs/:id/comments] list failed:', error)
-    return jsonError(500, 'Failed to list comments.')
-  }
+      const comments = await listCommentsAdmin(admin, id, { resolved, regionKey })
+      mark('comments')
+      return NextResponse.json({ comments })
+    } catch (error) {
+      console.error('[v1/docs/:id/comments] list failed:', error)
+      return jsonError(500, 'Failed to list comments.')
+    }
+  })
 }
 
 export async function POST(
@@ -84,12 +89,7 @@ export async function POST(
         ? body.structured_node_id
         : null
     const parentId = typeof body.parent_id === 'string' ? body.parent_id : null
-    const { data: document } = await admin
-      .from('documents')
-      .select('editor_engine, type')
-      .eq('id', id)
-      .maybeSingle()
-    if (!document) return jsonError(404, 'Document not found.')
+    const { document } = guard.ctx
 
     // A region anchor must name a region that exists on this doc.
     const isNativePdfAnchor =

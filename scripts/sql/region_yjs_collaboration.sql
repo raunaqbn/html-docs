@@ -98,6 +98,9 @@ begin
 end;
 $$;
 
+-- A replay restores the original trigger. Reapply document_hot_paths.sql last.
+drop trigger if exists editable_regions_insert_revision on public.editable_regions;
+drop trigger if exists editable_regions_delete_revision on public.editable_regions;
 drop trigger if exists editable_regions_content_revision
   on public.editable_regions;
 
