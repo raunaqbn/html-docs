@@ -1,3 +1,4 @@
+import { ReviewTemplates } from './review-templates'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -109,37 +110,38 @@ export function ShowcaseContent() {
       <AppNav />
 
       <section className="overflow-hidden border-b bg-[#11130f] text-white">
-        <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 md:py-24">
+        <div className="mx-auto max-w-[1240px] px-5 py-10 sm:px-8 md:py-14">
           <div className="grid gap-10 lg:grid-cols-[1fr_420px] lg:items-end">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-[#d8ff45]/25 bg-[#d8ff45]/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
                 <Sparkles className="size-3.5" />
-                Made entirely with webdocs
+                webdocs showcase
               </div>
               <h1 className="mt-6 max-w-3xl font-sans text-[clamp(2.25rem,5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
-                Boring source material, rebuilt for understanding.
+                Review templates and real examples.
               </h1>
             </div>
             <div>
               <p className="text-base leading-7 text-white/60">
-                These are real engine outputs: live HTML scenes, final narration,
-                captions, transcripts, source evidence, MP4 fallbacks, and
-                editable project bundles.
+                Start with a prompt, or explore published work including a servo code walkthrough and the Robot Learning, Gently course.
               </p>
               <Link
-                href="/agents"
+                href="#examples"
                 className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#d8ff45] px-5 py-3 text-sm font-bold text-[#11130f] hover:bg-[#e5ff7c]"
               >
-                Make one with your agent <ArrowRight className="size-4" />
+                See the examples <ArrowRight className="size-4" />
               </Link>
             </div>
           </div>
         </div>
       </section>
 
+      <ReviewTemplates />
+
       {FEATURED.map((example, index) => (
         <section
           key={example.number}
+          id={index === 0 ? 'examples' : undefined}
           className={`border-b ${index % 2 === 1 ? 'bg-[#f4f2e8]' : 'bg-background'}`}
         >
           <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-24">

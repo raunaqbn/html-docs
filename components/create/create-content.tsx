@@ -1,5 +1,6 @@
 'use client'
 
+import { INSTALL_ONE_LINER } from '@/lib/install-command'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -64,11 +65,6 @@ const INSTALL_AGENTS = [
     note: 'Discovered from workspace skills directory.',
   },
 ]
-
-// The fastest path: one command auto-detects installed agents (Claude Code,
-// Cursor, Codex, Windsurf, Cline) and configures the html-docs MCP server for
-// each. No per-agent copy-paste, no manual config edits.
-const INSTALL_ONE_LINER = 'npx @html-docs/cli install'
 
 const MCP_CONFIG = `{
   "mcpServers": {

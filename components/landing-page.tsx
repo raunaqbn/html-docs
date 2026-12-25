@@ -1,3 +1,6 @@
+import { CopyTextButton } from '@/components/copy-text-button'
+import { INSTALL_ONE_LINER } from '@/lib/install-command'
+import { getDemoDocUrl } from '@/lib/share-url'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -5,7 +8,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bot,
-  Check,
   FileCode2,
   FileText,
   Film,
@@ -15,7 +17,6 @@ import {
   LockKeyhole,
   MessageCircle,
   RefreshCw,
-  Share2,
   Users,
 } from 'lucide-react'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
@@ -68,80 +69,44 @@ const testimonials = [...productTestimonials, ...htmlPerspective]
 const linkFocus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2'
 
-function HeroDriveDiagram() {
-  const rows = [
-    { name: 'launch-brief.html', format: 'HTML', icon: FileCode2 },
-    { name: 'research-notes.md', format: 'MD', icon: FileText },
-    { name: 'product-demo.mp4', format: 'MP4', icon: Film },
-    { name: 'voice-note.mp3', format: 'MP3', icon: AudioLines },
-  ]
-
+function ProductLinks() {
   return (
-    <figure
-      className="relative mx-auto w-full max-w-[30rem] pb-10 pt-4 lg:pb-8"
-      role="img"
-      aria-label="An illustrative webdocs drive containing HTML, Markdown, video, and audio artifacts with sharing controls and comments."
-    >
-      <div className="relative mr-8 overflow-hidden rounded-xl border border-foreground/10 bg-card sm:mr-14">
-        <div className="flex items-center justify-between border-b border-foreground/10 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="grid size-6 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
-              <span className="text-citron-signal">$</span>
-            </span>
-            <span className="text-xs font-semibold">Artifact drive</span>
-          </div>
-          <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-            <LockKeyhole className="size-3" aria-hidden="true" />
-            Private by default
-          </span>
-        </div>
+    <nav aria-label="Explore webdocs" className="flex flex-wrap items-center justify-center gap-x-4 text-sm text-muted-foreground sm:gap-x-6">
+      {[
+        ['Pricing', '/pricing'],
+        ['Demo', getDemoDocUrl('comments')],
+        ['Examples', '/showcase'],
+        ['Install', '/create#install'],
+        ['GitHub', 'https://github.com/raunaqbn/html-docs'],
+      ].map(([label, href]) => (
+        <a key={label} className={`py-2 hover:text-foreground ${linkFocus}`} href={href}>{label}</a>
+      ))}
+    </nav>
+  )
+}
 
-        <div className="p-3 sm:p-4">
-          <div className="mb-2 grid grid-cols-[minmax(0,1fr)_5rem] px-2 text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            <span>Artifact</span>
-            <span className="text-right">Format</span>
+function ReviewDiagram() {
+  return (
+    <figure aria-label="Illustration of a launch brief before and after review" className="relative mx-auto w-full max-w-[29rem] text-left">
+      <div className="absolute inset-1 rotate-3 rounded-2xl bg-citron-signal" />
+      <div className="relative overflow-hidden rounded-2xl border bg-card shadow-lg">
+        <figcaption className="flex items-center gap-2 border-b px-5 py-4 text-xs font-medium">
+          <FileText className="size-4" aria-hidden />
+          launch-brief.html
+          <span className="ml-auto text-muted-foreground">Review example</span>
+        </figcaption>
+        <div className="p-6 sm:p-8">
+          <p className="font-serif text-3xl tracking-tight">Pilot rollout</p>
+          <p className="mt-3 text-sm leading-6">We’ll open the beta to <mark className="bg-[#fff0a6] px-1 text-black">a small group</mark> on Monday.</p>
+          <div className="my-5 ml-5 space-y-1 rounded-xl border bg-muted/40 p-4 text-sm">
+            <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><MessageCircle className="size-4" aria-hidden /> Reviewer</p>
+            <p>How many teams? Who gets the first invites?</p>
           </div>
-          {rows.map((row, index) => {
-            const FormatIcon = row.icon
-            return (
-              <div
-                key={row.name}
-                className={`grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-3 rounded-lg px-2.5 py-2.5 ${
-                  index === 0 ? 'bg-citron-wash/70' : 'border-t border-foreground/8'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <FormatIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="truncate text-[11px] font-medium sm:text-xs">{row.name}</span>
-                </div>
-                <span className="text-right font-mono text-[9px] font-medium text-muted-foreground">
-                  {row.format}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="absolute right-0 top-2 w-40 rounded-lg bg-card p-3 shadow-[0_12px_28px_rgba(21,21,19,0.10)] sm:w-44">
-        <div className="flex items-center gap-2">
-          <Share2 className="size-3.5" aria-hidden="true" />
-          <p className="text-[11px] font-semibold">Share artifact</p>
-        </div>
-        <div className="mt-3 flex items-center justify-between border-t border-foreground/10 pt-2.5">
-          <div className="flex -space-x-1.5" aria-hidden="true">
-            <span className="size-5 rounded-full border-2 border-card bg-[#d9d5c7]" />
-            <span className="size-5 rounded-full border-2 border-card bg-[#b8c6bc]" />
-            <span className="grid size-5 place-items-center rounded-full border-2 border-card bg-foreground text-[7px] text-background">+2</span>
+          <div className="border-t pt-5">
+            <p className="flex items-center gap-2 text-xs font-semibold"><Bot className="size-4" aria-hidden /> Agent revision · v2</p>
+            <p className="mt-2 text-sm leading-6">We’ll open the beta to <mark className="bg-citron-signal px-1 text-black">the first 20 teams on the waitlist</mark> on Monday.</p>
           </div>
-          <span className="rounded-md bg-foreground px-2 py-1 text-[9px] font-semibold text-background">Copy link</span>
         </div>
-      </div>
-
-      <div className="absolute bottom-0 left-6 flex items-center gap-2 rounded-lg bg-card px-3 py-2 shadow-[0_10px_24px_rgba(21,21,19,0.09)] sm:left-10">
-        <MessageCircle className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        <span className="text-[10px] font-medium">2 comments resolved</span>
-        <Check className="size-3.5 text-foreground" aria-hidden="true" />
       </div>
     </figure>
   )
@@ -1188,8 +1153,9 @@ function Voices() {
 export function LandingPage() {
   return (
     <main className="min-h-dvh bg-background text-foreground">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-y-3 px-5 py-5 sm:px-8">
         <HtmlDocsLogo href="/" variant="storage" size="sm" />
+        <div className="order-last w-full md:order-none md:w-auto"><ProductLinks /></div>
         <nav className="flex items-center gap-1" aria-label="Account">
           <Link
             href="/auth/login"
@@ -1213,36 +1179,40 @@ export function LandingPage() {
         >
           <div>
             <p className="mb-4 text-xs font-semibold tracking-[0.14em] text-muted-foreground">
-              Think Google Drive—for AI artifacts
+              Claude Code · Codex · Cursor
             </p>
             <h1
               id="landing-heading"
               className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
             >
-              The simple, powerful way to share AI artifacts without losing team feedback.
+              Your agent drafts. Your reviewers comment. Your agent revises.
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg lg:mx-0">
-              Keep documents, images, audio, video, and webpages in one place. Invite your team to
-              edit, comment, review versions, and share the same artifact with people and agents.
+              Share a spec, report, or proposal with a client. They can comment on the exact passage
+              without signing up. Ask your agent to revise the same doc and keep the link.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <Link
                 href="/auth/sign-up"
                 className={`group inline-flex min-h-11 items-center gap-3 rounded-md bg-foreground px-5 text-sm font-semibold text-background transition-colors hover:bg-foreground/85 ${linkFocus}`}
               >
-                Create your shared drive
+                Create a document
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
-              <Link
-                href="#collaboration"
-                className={`rounded-md px-1 py-2 text-sm font-medium text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground hover:decoration-foreground ${linkFocus}`}
+              <a
+                href={getDemoDocUrl('comments')}
+                className={`inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-semibold hover:bg-muted ${linkFocus}`}
               >
-                See how teams collaborate
-              </Link>
+                Try demo, no signup
+              </a>
+            </div>
+            <div className="mx-auto mt-4 flex w-fit flex-wrap items-center justify-center gap-2 rounded-lg border bg-muted/40 p-1.5 lg:mx-0">
+              <code className="select-all px-1 text-xs sm:px-2 sm:text-sm">{INSTALL_ONE_LINER}</code>
+              <CopyTextButton text={INSTALL_ONE_LINER} label="Copy" name="install command" />
             </div>
           </div>
 
-          <HeroDriveDiagram />
+          <ReviewDiagram />
         </section>
 
         <div className="mt-10 sm:mt-12">
@@ -1255,8 +1225,10 @@ export function LandingPage() {
           <Voices />
         </div>
 
-        <footer className="flex items-center gap-5 border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 md:justify-between border-t border-foreground/10 pt-5 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} webdocs</span>
+          <ProductLinks />
+          <Link href="/security" className="hover:text-foreground">Security</Link>
           <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
           <Link href="/terms" className="hover:text-foreground">Terms</Link>
         </footer>
