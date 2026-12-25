@@ -10,6 +10,7 @@
  * can only ever be called from server code (the API route handlers).
  */
 
+import { reviewEvent } from '@/lib/review-events'
 import { fetchAllRegions as fetchAllRegionsAdmin, insertRegionsBatched } from '@/lib/region-rows'
 import { randomUUID } from 'crypto'
 import type { createAdminClient } from '@/lib/supabase/admin'
@@ -310,6 +311,7 @@ export async function replaceDocumentContent(
   }
 
   await bustDocumentCache(documentId)
+  reviewEvent('document_revised')
   return { revision, regionSyncEngine, regionCount: Object.keys(regions).length }
 }
 
@@ -387,6 +389,7 @@ export async function updateRegionContentAdmin(
     .eq('id', documentId)
 
   await bustDocumentCache(documentId)
+  reviewEvent('document_revised')
   return { ok: true }
 }
 
@@ -417,8 +420,8 @@ export interface CreateDocumentFromApiOptions {
  *
  * This is the right path for agent-created content: agents building
  * dashboards, interactive sites, and JS-driven apps need their scripts to
- * survive the import pipeline. The shadow DOM isolation in the editor is the
- * security boundary — not script stripping.
+ * survive the import pipeline. The block editor disables script tags, but
+ * Shadow DOM itself does not isolate untrusted scripts.
  *
  * When `userId` is provided, the doc is created as private + owned (the
  * agent authenticated with an API key). When null, the doc is anonymous +

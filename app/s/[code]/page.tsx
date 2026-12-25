@@ -1,7 +1,8 @@
+import { reviewEvent } from '@/lib/review-events'
 import { ReviewFooter } from '@/components/review-footer'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
 import { FileText, Lock } from 'lucide-react'
@@ -241,6 +242,12 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     isAdminViewer ||
     isCollaboratorEditor ||
     (document.share_can_edit === true && document.visibility !== 'private')
+
+  const requestHeaders = await headers()
+  if (!isOwner && !isAdminViewer && document.visibility !== 'private' &&
+      !requestHeaders.has('next-router-prefetch') && requestHeaders.get('purpose') !== 'prefetch') {
+    reviewEvent('document_viewed')
+  }
 
   // Saving the doc to a viewer's "Shared with me" is handled in the
   // editor via the exit prompt — see DocumentViewer.

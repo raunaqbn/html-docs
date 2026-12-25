@@ -10,6 +10,7 @@
  * Row mapping / tree building is shared via lib/comment-shape.ts.
  */
 
+import { reviewEvent } from '@/lib/review-events'
 import { idBatches, mapBounded, readPages } from './db-pages'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import type { Comment, DbCommentRow } from '@/lib/comment-shape'
@@ -186,6 +187,7 @@ export async function createCommentAdmin(
     console.error('[comments-api-ops] create error:', error)
     return null
   }
+  reviewEvent('document_commented')
   return rowToComment(data)
 }
 

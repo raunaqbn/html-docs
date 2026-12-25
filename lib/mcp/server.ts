@@ -1,3 +1,4 @@
+import { recordCreation } from '@/lib/review-events'
 import { documentSharingApi, sharingInputSchema } from '@/lib/document-sharing-api'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
@@ -527,6 +528,7 @@ export function createHtmlDocsMcpServer(req: NextRequest): McpServer {
       const auth = await resolveAccountAuth(req)
       if (!auth.ok) return toolError(auth.error)
       const doc = await createDocumentFromApi(auth.admin, html, title, auth.userId)
+      recordCreation(auth.admin, auth.userId, doc.id)
       return result({
         id: doc.id,
         title: doc.title,

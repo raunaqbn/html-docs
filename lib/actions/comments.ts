@@ -1,5 +1,6 @@
 'use server'
 
+import { reviewEvent } from '@/lib/review-events'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
@@ -146,6 +147,8 @@ export async function createComment(
   // editor (`/documents/[id]`) and the shared/public viewer (`/d/[id]`).
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
+
+  reviewEvent('document_commented')
 
   // Notify @-mentioned people, and (for a reply) the thread's participants.
   // Best-effort + fire-and-forget so it never blocks or fails the comment write.

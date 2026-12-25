@@ -1,5 +1,6 @@
 'use server'
 
+import { recordCreation, reviewEvent } from '@/lib/review-events'
 import { replaceDocumentContent } from '@/lib/document-api-ops'
 import { fetchAllRegions, insertRegionsBatched } from '@/lib/region-rows'
 import { createClient } from '@/lib/supabase/server'
@@ -1916,6 +1917,7 @@ export async function importDocument(
         throw projectionError
       }
 
+      recordCreation(admin, document.owner_id, document.id)
       console.log(`[markdown] importDocument → doc ${document.id}`)
       return {
         ...document,
@@ -2067,6 +2069,7 @@ export async function importDocument(
       }
     }
 
+    recordCreation(admin, document.owner_id, document.id)
     console.log(
       `[v0] importDocument → doc ${document.id}, ${regionInserts.length} regions, html ${shellHtml.length} bytes`,
     )
@@ -2164,6 +2167,7 @@ export async function createBlankDocument(
       throw projectionError
     }
 
+    recordCreation(admin, document.owner_id, document.id)
     console.log(`[structured] createBlankDocument → doc ${document.id}`)
     return { ...document, editor_engine: 'structured' } as Document
   }
@@ -2218,6 +2222,7 @@ export async function createBlankDocument(
     throw regionError
   }
 
+  recordCreation(admin, document.owner_id, document.id)
   console.log(`[v0] createBlankDocument → doc ${document.id}`)
   return document as Document
 }
@@ -3211,6 +3216,7 @@ export async function updateRegion(
       .update({ updated_at: new Date().toISOString() })
       .eq('id', documentId)
     await bustDocumentCache(documentId)
+    reviewEvent('document_revised')
   }
 
   return true

@@ -13,6 +13,7 @@
  *   invoice.paid, invoice.payment_failed
  */
 
+import { reviewEvent } from '@/lib/review-events'
 import { NextResponse, type NextRequest } from 'next/server'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
             ? subField
             : ((subField as Stripe.Subscription | undefined)?.id ?? null)
         if (subId) {
+          if (event.type === 'invoice.paid' && invoice.amount_paid > 0) reviewEvent('paid')
           await syncSubscriptionState(admin, stripe, subId, event.created)
         }
         break

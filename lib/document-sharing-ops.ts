@@ -1,3 +1,4 @@
+import { reviewEvent } from '@/lib/review-events'
 import type { User } from '@supabase/supabase-js'
 import { revalidatePath, revalidateTag } from 'next/cache'
 import type { createAdminClient } from '@/lib/supabase/admin'
@@ -104,6 +105,10 @@ export async function updateDocumentSharingAdmin(
     })
     .eq('id', documentId)
   if (error) throw new Error('Failed to update sharing')
+
+  if (context.document.visibility === 'private' && input.visibility !== 'private') {
+    reviewEvent('document_shared')
+  }
 
   await recordWorkspaceShareEvent(
     admin,

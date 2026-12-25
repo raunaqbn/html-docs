@@ -1,3 +1,4 @@
+import { reviewEvent } from '@/lib/review-events'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import type { NextRequest } from 'next/server'
@@ -82,6 +83,7 @@ export function createPublicHtmlDocsMcpServer(req: NextRequest): McpServer {
     },
     async ({ title, html }) => {
       const doc = await createDocumentFromApi(createAdminClient(), html, title, null)
+      reviewEvent('document_created')
       const url = buildDocUrl(req, doc.id, doc.shareCode, doc.shareToken)
       const value = {
         id: doc.id,

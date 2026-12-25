@@ -1,3 +1,4 @@
+import { recordCreation } from '@/lib/review-events'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RegionPayloadError } from '@/lib/html-parser'
@@ -178,6 +179,8 @@ export async function POST(req: NextRequest) {
         sourceMarkdown: payload.sourceMarkdown,
       },
     )
+
+    recordCreation(admin, userId, doc.id)
 
     // Optional: file the new doc directly into a folder (agents only). The
     // caller must own the target folder. Accepts an `X-Folder-Id` header
