@@ -135,7 +135,7 @@ export function AppNav({
 
         <nav
           data-nav-zone="right"
-          className="col-start-2 flex items-center gap-1 justify-self-end lg:col-start-3"
+          className="col-start-2 flex items-center gap-1 justify-self-end whitespace-nowrap lg:col-start-3"
           aria-label="Primary navigation"
         >
           {links.map((link, index) => (

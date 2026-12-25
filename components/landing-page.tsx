@@ -1183,13 +1183,15 @@ export function LandingPage() {
             </p>
             <h1
               id="landing-heading"
-              className="text-balance font-sans text-[clamp(2.25rem,4.5vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
+              className="text-balance font-sans text-[clamp(1.875rem,9vw,2.25rem)] lg:text-[clamp(2.25rem,4vw,3rem)] font-semibold leading-[1.04] tracking-[-0.035em]"
             >
-              Your agent drafts. Your reviewers comment. Your agent revises.
+              <span className="block">Your agent drafts.</span>{' '}
+              <span className="block">People comment.</span>{' '}
+              <span className="block">Your agent revises.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg lg:mx-0">
-              Share a spec, report, or proposal with a client. They can comment on the exact passage
-              without signing up. Ask your agent to revise the same doc and keep the link.
+              Share a spec, report, or proposal. Clients and teammates can comment on a passage
+              without signing up. Ask your agent to update the same doc, with one link and version history.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <Link
