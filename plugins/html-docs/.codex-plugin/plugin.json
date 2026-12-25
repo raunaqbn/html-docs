@@ -1,30 +1,30 @@
 {
   "name": "html-docs",
-  "version": "1.1.0",
-  "description": "Search and read permission-scoped webdocs knowledge from Codex and ChatGPT.",
+  "version": "1.2.0",
+  "description": "Search webdocs, create private HTML drafts, and revise the same document from inline feedback.",
   "author": {
     "name": "webdocs",
     "email": "support@html-docs.com",
-    "url": "https://html-docs.com"
+    "url": "https://www.html-docs.com"
   },
-  "homepage": "https://html-docs.com/developers",
+  "homepage": "https://www.html-docs.com/developers",
   "repository": "https://github.com/raunaqbn/html-docs",
-  "keywords": ["documents", "knowledge", "rag", "search", "mcp"],
+  "keywords": ["documents", "knowledge", "review", "comments", "search", "mcp"],
   "skills": "./skills/",
   "interface": {
     "displayName": "webdocs",
-    "shortDescription": "Use your webdocs as agent context.",
-    "longDescription": "Search personal or workspace webdocs with hybrid semantic retrieval, inspect cited passages, and read the live document state when a task needs deeper context.",
+    "shortDescription": "Draft, review and revise HTML documents.",
+    "longDescription": "Search personal or workspace documents, draft a private spec, and collect feedback with an approved review link. Read comments and update selected blocks in the same HTML document.",
     "developerName": "webdocs",
     "category": "Productivity",
     "capabilities": ["Search", "Read", "Write"],
-    "websiteURL": "https://html-docs.com",
-    "privacyPolicyURL": "https://html-docs.com/privacy",
-    "termsOfServiceURL": "https://html-docs.com/terms",
+    "websiteURL": "https://www.html-docs.com",
+    "privacyPolicyURL": "https://www.html-docs.com/privacy",
+    "termsOfServiceURL": "https://www.html-docs.com/terms",
     "defaultPrompt": [
       "Find our prior decisions before I draft this plan.",
-      "Search my webdocs for relevant customer research.",
-      "Summarize what our workspace knows about this topic."
+      "Draft a private webdocs spec from my notes. Ask before sharing.",
+      "Read the comments on this document and propose revisions for my approval."
     ],
     "brandColor": "#F0DC55",
     "composerIcon": "./assets/icon.png",

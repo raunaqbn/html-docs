@@ -13,6 +13,15 @@ API key so maintainers can test the same tools from Codex before submission.
 The MCP server uses the key owner's document and workspace permissions. Search
 results never cross workspace membership boundaries.
 
+## Review an HTML draft
+
+Ask for a private draft with `create_document`. After the owner authorizes a
+review link, use `get_document_sharing` and `update_document_sharing` to select
+unlisted access with editing off where permitted. Reviewers can comment on a
+passage. Use `list_comments` and `fetch` to propose changes. Once approved,
+pass the existing document ID and exact region key to `update_block`.
+Structured documents require the web editor for this step.
+
 ## Knowledge tools
 
 - `list_workspaces` discovers searchable team workspaces.

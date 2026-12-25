@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.raunaqbn/html-docs",
+  "title": "webdocs",
+  "description": "Create private HTML docs, share for review, read comments and revise blocks in the same document.",
+  "version": "1.3.0",
+  "websiteUrl": "https://www.html-docs.com/plugins",
+  "repository": {
+    "url": "https://github.com/raunaqbn/html-docs",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.html-docs.com/mcp"
+    }
+  ]
+}

@@ -98,3 +98,16 @@ test('public MCP is no-auth, narrow, and explicit about unlisted link access', a
   assert.match(server, /published: false as const/)
   assert.doesNotMatch(server, /resolveAccountAuth|search_docs|list_documents/)
 })
+
+test('registry metadata uses the authenticated plugin endpoint and current MCP version', async () => {
+  const [registry, config, server] = await Promise.all([
+    readFile(path.join(root, 'server.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(root, 'plugins/html-docs/.mcp.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8'),
+  ])
+  assert.equal(registry.name, 'io.github.raunaqbn/html-docs')
+  assert.equal(registry.version, server.match(/new McpServer\(\{[^}]*version: '([^']+)'/)?.[1])
+  assert.deepEqual(registry.remotes, [
+    { type: 'streamable-http', url: config.mcpServers['html-docs'].url },
+  ])
+})
