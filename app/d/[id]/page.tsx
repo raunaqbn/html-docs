@@ -1,3 +1,4 @@
+import { ReviewFooter } from '@/components/review-footer'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -267,5 +268,11 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
 
   // Saving the doc to a viewer's "Shared with me" is handled in the
   // editor via the exit prompt — see DocumentViewer.
-  return <DocumentViewer document={document} isShared={!canEdit} />
+  return (
+    <DocumentViewer
+      document={document}
+      isShared={!canEdit}
+      reviewFooter={<ReviewFooter document={document} canEdit={canEdit} />}
+    />
+  )
 }

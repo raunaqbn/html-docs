@@ -325,6 +325,7 @@ type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refin
 interface DocumentViewerProps {
   document: DocumentWithRegions
   isShared?: boolean
+  reviewFooter?: React.ReactNode
 }
 
 // Image picker — opens the system file dialog and resolves with the
@@ -472,11 +473,13 @@ function readNotionPageSettings(html: string): NotionPageSettings {
   }
 }
 
-function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
+function DocumentViewerContent({ document: initialDocument, reviewFooter, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, loading: authLoading } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+  const footer = isShared && document.id === initialDocument.id &&
+    (document.visibility === 'public' || document.visibility === 'unlisted') ? reviewFooter : null
   const documentRef = useRef(document)
   useEffect(() => {
     documentRef.current = document
@@ -5863,6 +5866,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </div>
             )}
           </div>
+          {footer}
         </div>
       )}
 
@@ -7102,6 +7106,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
         {/* Transcription panel — DEPRECATED, hidden from UI. */}
       </div>
+      {!(showPresentDialog && presentHtml) && footer}
     </div>
   )
 }
@@ -7116,7 +7121,7 @@ function CollaborativeCursors({ containerRef }: { containerRef: React.RefObject<
   return <Cursors />
 }
 
-export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
+export function DocumentViewer({ document, reviewFooter, isShared = false }: DocumentViewerProps) {
   if (document.editor_engine === 'structured') {
     const projection = document.structured_projection
     if (!projection) {
@@ -7125,6 +7130,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
           key={document.id}
           document={document}
           isShared={isShared}
+          reviewFooter={reviewFooter}
           collaborative={false}
         />
       )
@@ -7149,6 +7155,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
         key={document.id}
         document={document}
         isShared={isShared}
+        reviewFooter={reviewFooter}
         collaborative={false}
       />
     )
@@ -7165,6 +7172,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
         key={document.id}
         document={document}
         isShared={isShared}
+        reviewFooter={reviewFooter}
         collaborative={false}
       />
     )
@@ -7194,6 +7202,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
         key={document.id}
         document={document}
         isShared={isShared}
+        reviewFooter={reviewFooter}
         collaborative={showCollabUI}
       />
     </Room>
