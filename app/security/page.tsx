@@ -128,6 +128,29 @@ export default function SecurityPage() {
               more useful than a screenshot—and why the source deserves review.
             </p>
             <p>
+              The block editor uses Shadow DOM to contain styles and removes
+              script tags when rendering. The content still shares the app’s
+              origin. Present loads a same-origin page in an iframe without a
+              sandbox. Published HTML on the webdocs domain can also run scripts
+              on that origin. Avoid opening or publishing untrusted HTML.
+            </p>
+            <p>
+              The default Content Security Policy restricts base URLs, framing
+              and form submissions to the same origin and blocks embedded
+              objects. It does not restrict script sources.
+            </p>
+            <p>
+              Standard document review links have no automatic expiry. Set the
+              document to private to end general link access. Check collaborator
+              permissions separately and unpublish any public copies.
+            </p>
+            <p>
+              To report abuse or request a takedown, email{' '}
+              <a className="underline" href="mailto:support@html-docs.com">support@html-docs.com</a>{' '}
+              with a description and the public page address. Omit private
+              links, access tokens and sensitive content.
+            </p>
+            <p>
               Publish only content you trust. Remove API keys, credentials, private
               datasets, internal endpoints, and any secret embedded in markup or
               scripts. A browser-delivered secret is not a secret.
