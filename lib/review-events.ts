@@ -16,6 +16,14 @@ export function reviewEvent(event: ReviewEvent) {
   console.info(JSON.stringify({ metric: 'review', event }))
 }
 
+// Server actions can refresh the route after a comment or edit. Count the
+// original navigation, not that refresh or a speculative route fetch.
+export function recordReviewView(request: Pick<Headers, 'has' | 'get'>) {
+  if (request.has('next-action') || request.has('next-router-prefetch')) return
+  if (request.get('purpose') === 'prefetch') return
+  reviewEvent('document_viewed')
+}
+
 export function recordCreation(
   admin: ReturnType<typeof createAdminClient>,
   ownerId: string | null,

@@ -1,4 +1,4 @@
-import { reviewEvent } from '@/lib/review-events'
+import { recordReviewView } from '@/lib/review-events'
 import { ReviewFooter } from '@/components/review-footer'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -243,10 +243,8 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     isCollaboratorEditor ||
     (document.share_can_edit === true && document.visibility !== 'private')
 
-  const requestHeaders = await headers()
-  if (!isOwner && !isAdminViewer && document.visibility !== 'private' &&
-      !requestHeaders.has('next-router-prefetch') && requestHeaders.get('purpose') !== 'prefetch') {
-    reviewEvent('document_viewed')
+  if (!isOwner && !isAdminViewer && document.visibility !== 'private') {
+    recordReviewView(await headers())
   }
 
   // Saving the doc to a viewer's "Shared with me" is handled in the
